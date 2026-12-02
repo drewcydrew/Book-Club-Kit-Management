@@ -1,6 +1,7 @@
 import { addDays, daysBetween, today, validDate } from './dates';
 import type { Assignment, Club, Cycle, Data, Event, Kit, Slot } from './model';
 import { meetingDate, pickupDate, previousMonth, returnDate } from './meeting-rule';
+import { type AssignmentIssue, describeIssue, meetingLabel } from './assignment-issue';
 
 export function id(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -41,12 +42,17 @@ export function windowFor(data: Data, club: Club, meeting: string, previousMeeti
 }
 
 // Overruns are reported as warnings rather than blocking problems, so generation does not treat them as conflicts.
-// The allowance is the loan period plus the turnaround buffer.
-export function loanOverrun(data: Data, window: Pick<Assignment, 'ready' | 'due'>): string | null {
+// The allowance is the loan period plus the cleaning and checking gap.
+export function longLoanIssue(data: Data, window: Pick<Assignment, 'ready' | 'due'>): AssignmentIssue | null {
   if (!validDate(window.ready) || !validDate(window.due)) return null;
   const days = daysBetween(window.ready, window.due);
   const allowed = data.library.loanDays + data.library.bufferDays;
-  return days > allowed ? `Pickup runs ${days} days, longer than the ${data.library.loanDays}-day loan period plus ${data.library.bufferDays}-day turnaround buffer.` : null;
+  return days > allowed ? { kind: 'longLoan', days, loanDays: data.library.loanDays, bufferDays: data.library.bufferDays } : null;
+}
+
+export function loanOverrun(data: Data, window: Pick<Assignment, 'ready' | 'due'>): string | null {
+  const issue = longLoanIssue(data, window);
+  return issue ? describeIssue(data, issue) : null;
 }
 
 export function assignmentProblem(data: Data, assignment: Assignment, others: Assignment[]): string | null {
@@ -54,44 +60,49 @@ export function assignmentProblem(data: Data, assignment: Assignment, others: As
 }
 
 export function assignmentProblems(data: Data, assignment: Assignment, others: Assignment[], kitsById?: ReadonlyMap<string, Kit>): string[] {
-  const problems: string[] = [];
+  return [...new Set(assignmentIssues(data, assignment, others, kitsById).map((issue) => describeIssue(data, issue)))];
+}
+
+export function assignmentIssues(data: Data, assignment: Assignment, others: Assignment[], kitsById?: ReadonlyMap<string, Kit>): AssignmentIssue[] {
+  const issues: AssignmentIssue[] = [];
   const findKit = (kitId: string) => kitsById ? kitsById.get(kitId) : data.kits.find((item) => item.id === kitId);
   const kit = findKit(assignment.kitId);
   const club = data.clubs.find((item) => item.id === assignment.clubId);
   const cycle = data.cycles.find((item) => item.id === assignment.cycleId);
   const slot = cycle?.slots.find((item) => item.id === assignment.slotId);
   const slotMatches = slot?.meeting ? slot.meeting === assignment.meeting : assignment.meeting.startsWith(`${slot?.month}-`);
-  if (!kit || !club || !cycle || !slot || slot.clubId !== club.id || !slotMatches) return ['Assignment no longer matches an existing meeting, kit and club.'];
+  if (!kit || !club || !cycle || !slot || slot.clubId !== club.id || !slotMatches) return [{ kind: 'mismatch' }];
   if (!validDate(assignment.ready) || !validDate(assignment.meeting) || !validDate(assignment.due) ||
-      assignment.ready > assignment.meeting || assignment.meeting > assignment.due) return ['The loan dates are invalid.'];
-  if (kit.status === 'inspection' || kit.status === 'unavailable') problems.push('Kit is currently unavailable.');
+      assignment.ready > assignment.meeting || assignment.meeting > assignment.due) return [{ kind: 'invalidDates' }];
+  if (kit.status === 'inspection' || kit.status === 'unavailable') issues.push({ kind: 'kitUnavailable', kitId: kit.id });
   if (kit.status === 'out') {
     const active = others.filter((a) => a.kitId === kit.id && a.ready <= today() &&
       data.cycles.some((c) => c.id === a.cycleId && c.status === 'published'))
       .sort((a, b) => b.ready.localeCompare(a.ready))[0];
-    if (!active) problems.push('Kit is picked up without a current published assignment.');
-    else if (!validDate(active.ready) || !validDate(active.due)) problems.push('The current published kit loan has invalid dates.');
+    if (!active) issues.push({ kind: 'kitOnLoan', kitId: kit.id });
+    else if (!validDate(active.ready) || !validDate(active.due)) issues.push({ kind: 'loanDatesUnknown', kitId: kit.id });
     else if (active.id !== assignment.id && (assignment.ready <= addDays(active.due, data.library.bufferDays) ||
-      (active.due < today() && assignment.ready <= addDays(today(), data.library.bufferDays)))) problems.push('A picked-up or overdue kit blocks this assignment.');
+      (active.due < today() && assignment.ready <= addDays(today(), data.library.bufferDays)))) issues.push({ kind: 'kitOnLoan', kitId: kit.id });
   }
-  if (club.history.includes(kit.titleId)) problems.push('The club has already read this title.');
+  if (club.history.includes(kit.titleId)) issues.push({ kind: 'alreadyRead', clubId: club.id, titleId: kit.titleId });
   for (const other of others) {
     if (other.id === assignment.id) continue;
-    if (other.cycleId === assignment.cycleId && other.slotId === assignment.slotId) problems.push('Meeting already has an assignment.');
+    if (other.cycleId === assignment.cycleId && other.slotId === assignment.slotId) issues.push({ kind: 'meetingTaken' });
     if (other.cycleId === assignment.cycleId && other.clubId === assignment.clubId &&
       findKit(other.kitId)?.titleId === kit.titleId) {
-      problems.push('The club already has this title in the cycle.');
+      issues.push({ kind: 'titleRepeated', clubId: club.id, titleId: kit.titleId });
     }
     if (other.kitId === assignment.kitId) {
       if (!validDate(other.ready) || !validDate(other.due)) {
-        problems.push(`Kit loan dates are invalid for slot ${other.slotId} in cycle ${other.cycleId}.`);
+        issues.push({ kind: 'loanDatesUnknown', kitId: kit.id });
       } else if (assignment.ready <= addDays(other.due, data.library.bufferDays) &&
           other.ready <= addDays(assignment.due, data.library.bufferDays)) {
-        problems.push(`Kit loan windows conflict with slot ${other.slotId} in cycle ${other.cycleId}, including the turnaround buffer.`);
+        issues.push({ kind: 'loanClash', kitId: kit.id, clubId: club.id, ready: assignment.ready, due: assignment.due,
+          otherClubId: other.clubId, otherCycleId: other.cycleId, otherReady: other.ready, otherDue: other.due });
       }
     }
   }
-  return [...new Set(problems)];
+  return issues;
 }
 
 export function fairness(data: Data, cycle: Cycle, clubId: string, assignments: Assignment[]): { score: number | null; assigned: number; slots: number } {
@@ -168,7 +179,7 @@ function* draftSteps(data: Data, cycle: Cycle, continueWithInvalidLocks = false,
   const problems: string[] = [];
   for (const locked of retained.filter((a) => a.cycleId === cycle.id && a.locked && (!scope || a.clubId === scope.clubId))) {
     const problem = assignmentProblem(data, locked, retained);
-    if (problem) problems.push(`Locked assignment ${locked.slotId}: ${problem}`);
+    if (problem) problems.push(`Locked meeting ${meetingLabel(data, cycle, locked.slotId)}: ${problem}`);
   }
   if (problems.length && !continueWithInvalidLocks) return { assignments: data.assignments, problems };
   const clubs = new Map(data.clubs.map((club) => [club.id, club]));
@@ -428,7 +439,7 @@ function* draftSteps(data: Data, cycle: Cycle, continueWithInvalidLocks = false,
   for (const assignment of current.values()) {
     if (assignment.locked) continue;
     const problem = assignmentProblems(data, assignment, related(assignment), kits)[0];
-    if (problem) throw new Error(`Generated assignment ${assignment.slotId} is invalid: ${problem}`);
+    if (problem) throw new Error(`Generated meeting ${meetingLabel(data, cycle, assignment.slotId)} is invalid: ${problem}`);
   }
   const assignments = [...retained.filter((item) => item.cycleId !== cycle.id || !slotById.has(item.slotId)),
     ...slots.map((slot) => current.get(slot.id)).filter((item): item is Assignment => !!item)];

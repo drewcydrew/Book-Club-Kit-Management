@@ -97,17 +97,18 @@ test('local schedule overrides require current specific validation and explicit 
   assert.equal((await req(`${route}/validate`, 'POST', { ...body, unlockIds:[] })).status, 409);
   result = await req(`${route}/validate`, 'POST', body);
   assert.equal(result.status, 200, JSON.stringify(result.json));
-  assert.ok(result.json.warnings.some((w) => /unavailable/.test(w.message)));
-  assert.ok(result.json.warnings.some((w) => /already read/.test(w.message)));
-  assert.ok(result.json.warnings.some((w) => /already has title/.test(w.message)));
-  assert.ok(result.json.warnings.some((w) => /other/.test(w.message)));
+  assert.ok(result.json.warnings.some((w) => w.issue.kind === 'kitUnavailable'));
+  assert.ok(result.json.warnings.some((w) => w.issue.kind === 'alreadyRead'));
+  assert.ok(result.json.warnings.some((w) => w.issue.kind === 'titleRepeated'));
+  assert.ok(result.json.warnings.some((w) => w.issue.kind === 'loanClash'));
+
   const token = result.json.token;
   assert.equal((await req(route, 'PUT', { ...body, validationToken:token })).status, 409);
   assert.equal((await req(route, 'PUT', { ...body, validationToken:token, acknowledge:true, assignments:assignments.slice(0, 3) })).status, 409);
   await pool.query("UPDATE kits SET status='out' WHERE id='k5'");
   assert.equal((await req(route, 'PUT', { ...body, validationToken:token, acknowledge:true })).status, 409);
   result = await req(`${route}/validate`, 'POST', body);
-  assert.ok(result.json.warnings.some((w) => /Checked-out/.test(w.message)));
+  assert.ok(result.json.warnings.some((w) => w.issue.kind === 'kitOnLoan'));
   await pool.query("UPDATE kits SET status='unavailable' WHERE id='k5'");
   result = await req(`${route}/validate`, 'POST', body);
   const saved = await req(route, 'PUT', { ...body, validationToken:result.json.token, acknowledge:true });

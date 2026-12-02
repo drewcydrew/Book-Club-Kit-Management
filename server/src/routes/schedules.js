@@ -102,7 +102,7 @@ async function schedule(req, res, validateOnly) {
     const enriched = [];
     const dateless = [];
     const warnings = [];
-    const warn = (a, message) => warnings.push({ slotId:a.slotId, message });
+    const warn = (a, issue) => warnings.push({ slotId:a.slotId, issue });
     for (const a of assignments) {
       const slot = found(slotById,a.slotId,'Slot');
       if (slot.clubId !== a.clubId) throw new HttpError(409,'Assignment does not match the meeting slot.');
@@ -113,28 +113,29 @@ async function schedule(req, res, validateOnly) {
         dateless.push({ slotId:a.slotId, meeting:a.meeting });
       }
       const kit = found(kitById,a.kitId,'Kit');
-      if (['inspection','unavailable'].includes(kit.status)) warn(a,`Kit ${a.kitId} is currently unavailable.`);
+      if (['inspection','unavailable'].includes(kit.status)) warn(a,{ kind:'kitUnavailable', kitId:a.kitId });
       const previous = existingById.get(a.id);
       const changed = !previous || previous.ready !== a.ready || previous.meeting !== a.meeting || previous.due !== a.due;
       if (changed && a.ready >= a.meeting) throw new HttpError(409,'Pickup must be before the meeting.');
       if (changed && a.due !== addDays(a.meeting,7)) throw new HttpError(409,'Return must be 7 days after the meeting.');
       const loanLength = (Date.parse(`${a.due}T00:00:00Z`) - Date.parse(`${a.ready}T00:00:00Z`)) / 86400000;
-      if (loanLength > settings.loan_days + settings.buffer_days) warn(a,`Pickup runs ${loanLength} days, longer than the ${settings.loan_days}-day loan period plus ${settings.buffer_days}-day turnaround buffer.`);
+      if (loanLength > settings.loan_days + settings.buffer_days) warn(a,{ kind:'longLoan', days:loanLength, loanDays:settings.loan_days, bufferDays:settings.buffer_days });
       if (readTitles.has(`${a.clubId}|${kit.titleId}`)) {
         const historic = previous && previous.clubId === a.clubId && previous.kitId === a.kitId && previous.meeting === a.meeting && previous.meeting < dbToday;
-        if (cycle.status !== 'published' || !historic) warn(a,`Club ${a.clubId} has already read title ${kit.titleId}.`);
+        if (cycle.status !== 'published' || !historic) warn(a,{ kind:'alreadyRead', clubId:a.clubId, titleId:kit.titleId });
       }
       if (kit.status === 'out') {
         const current = activeByKit.get(a.kitId);
         if (!current || (current.id !== a.id && (a.ready <= addDays(current.due,settings.buffer_days) || (current.due < dbToday && a.ready <= addDays(dbToday,settings.buffer_days))))) {
-          warn(a,`Picked-up or overdue kit ${a.kitId} blocks this assignment.`);
+          warn(a,{ kind:'kitOnLoan', kitId:a.kitId });
         }
       }
       const candidate = { ...a, titleId: kit.titleId };
       for (const other of [...allOther,...enriched]) {
-        if (other.cycleId === cycleId && other.clubId === a.clubId && other.titleId === kit.titleId) warn(a,`Club ${a.clubId} already has title ${kit.titleId} in slot ${other.slotId}.`);
+        if (other.cycleId === cycleId && other.clubId === a.clubId && other.titleId === kit.titleId) warn(a,{ kind:'titleRepeated', clubId:a.clubId, titleId:kit.titleId });
         if (other.kitId === a.kitId && a.ready <= addDays(other.due,settings.buffer_days) && other.ready <= addDays(a.due,settings.buffer_days)) {
-          warn(a,`Kit ${a.kitId} overlaps slot ${other.slotId} in cycle ${other.cycleId}, including the turnaround buffer.`);
+          warn(a,{ kind:'loanClash', kitId:a.kitId, clubId:a.clubId, ready:a.ready, due:a.due,
+            otherClubId:other.clubId, otherCycleId:other.cycleId, otherReady:other.ready, otherDue:other.due });
         }
       }
       enriched.push(candidate);
@@ -146,7 +147,7 @@ async function schedule(req, res, validateOnly) {
     if (validateOnly) return { warnings, token };
     if (b.validationToken === undefined) {
       if (unlockIds.length) throw new HttpError(409,'Validate and confirm unlocked assignments before saving.');
-      if (warnings.length) throw new HttpError(409,warnings[0].message);
+      if (warnings.length) throw new HttpError(409,'Validate the schedule and review its warnings before saving.');
     } else if (typeof b.validationToken !== 'string' || b.validationToken !== token || (warnings.length && b.acknowledge !== true)) {
       throw new HttpError(409,'Schedule validation changed or warnings were not acknowledged. Review and validate again.');
     }

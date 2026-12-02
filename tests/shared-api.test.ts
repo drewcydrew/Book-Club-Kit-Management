@@ -290,7 +290,7 @@ test('schedule validation binds acknowledged saves to revision, unlocks and snap
   globalThis.fetch = async (input, init) => {
     const path = new URL(String(input)).pathname;
     requests.push({ path, method: init?.method, body: JSON.parse(String(init?.body)) });
-    return new Response(JSON.stringify(path.endsWith('/validate') ? { token: 'token', warnings: [{ slotId: 's1', message: 'Conflict' }] } : { revision: 3 }), { status: 200 });
+    return new Response(JSON.stringify(path.endsWith('/validate') ? { token: 'token', warnings: [{ slotId: 's1', issue: { kind: 'kitUnavailable', kitId: 'k1' } }] } : { revision: 3 }), { status: 200 });
   };
   try {
     const basis = { cycles: [{ id: 'cycle1', revision: 2 }], kits: [], clubs: [], settings: 1 };

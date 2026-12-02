@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { addDays, today } from '../src/domain/dates';
+import { describeIssue } from '../src/domain/assignment-issue';
 import { assignmentProblem, assignmentProblems, circulate, draft, fairness, meetingFor, rankings, satisfactionDebt } from '../src/domain/logic';
 import { filterOptions, type PickerOption } from '../src/domain/search';
 import { seed } from '../src/domain/seed';
@@ -213,7 +214,8 @@ test('schedule grid orders club rows A-Z by name, then branch', () => {
 test('schedule grid covers every cycle month per club and flags clashes on assigned cells', () => {
   const data = {
     library: { bufferDays: 0 },
-    clubs: [{ id: 'c1', history: ['t1'] }],
+    clubs: [{ id: 'c1', name: 'Club One', history: ['t1'] }],
+    titles: [{ id: 't1', name: 'Book One' }],
     kits: [{ id: 'k1', titleId: 't1', status: 'available' }],
     cycles: [],
     assignments: [{ id: 'a1', cycleId: 'cy', slotId: 's1', clubId: 'c1', kitId: 'k1', ready: '2026-01-05', meeting: '2026-01-10', due: '2026-01-20', locked: false }],
@@ -226,7 +228,7 @@ test('schedule grid covers every cycle month per club and flags clashes on assig
   const [row] = grid.rows;
   assert.equal(row.clubId, 'c1');
   assert.equal(row.cells[0].assignment?.id, 'a1');
-  assert.equal(row.cells[0].problem, 'The club has already read this title.');
+  assert.equal(row.cells[0].problem, 'Club One has already read "Book One".');
   assert.equal(row.cells[1].slot, undefined);
   assert.equal(row.cells[1].assignment, undefined);
   assert.equal(row.cells[2].slot?.id, 's2');
@@ -666,7 +668,19 @@ test('local assignment warnings include multiple issues and other cycles', () =>
   const problems = assignmentProblems(data, assignment, [assignment, other]);
   assert.ok(problems.some((problem) => problem.includes('unavailable')));
   assert.ok(problems.some((problem) => problem.includes('already read')));
-  assert.ok(problems.some((problem) => problem.includes('other-cycle')));
+  assert.ok(!problems.some((problem) => problem.includes('other-cycle')));
+});
+
+test('a short-gap loan clash is described with club names, the title and plain dates', () => {
+  const data = {
+    library: { bufferDays: 3 },
+    clubs: [{ id: 'a', name: 'Harbour Readers' }, { id: 'b', name: 'Riverside Club' }],
+    titles: [{ id: 't1', name: 'The Lantern Garden' }],
+    kits: [{ id: 'k1', titleId: 't1' }],
+  } as unknown as Parameters<typeof describeIssue>[0];
+  const sentence = describeIssue(data, { kind: 'loanClash', kitId: 'k1', clubId: 'a', ready: '2027-01-01', due: '2027-02-01',
+    otherClubId: 'b', otherCycleId: 'c2', otherReady: '2027-02-03', otherDue: '2027-02-20' });
+  assert.equal(sentence, 'Harbour Readers returns "The Lantern Garden" on 1 Feb 2027, only 2 days before Riverside Club collects it on 3 Feb 2027. The library needs more than 3 days between loans for cleaning and checking.');
 });
 
 test('buffer boundary and invalid locks are reported', () => {
@@ -678,11 +692,11 @@ test('buffer boundary and invalid locks are reported', () => {
   const meeting = addDays(ready, 1);
   cycle.slots.push({ id: 'other-slot', clubId: 'c2', month: meeting.slice(0, 7), meeting });
   const conflicting = { ...assignment, id: 'other', slotId: 'other-slot', clubId: 'c2', ready, meeting, due: addDays(ready, 5), locked: true };
-  assert.match(assignmentProblem(data, conflicting, [assignment]) ?? '', /buffer/);
+  assert.match(assignmentProblem(data, conflicting, [assignment]) ?? '', /cleaning and checking/);
   data.assignments = [{ ...assignment, locked: true }, conflicting];
-  assert.ok(draft(data, cycle).problems.some((p) => p.startsWith('Locked assignment')));
+  assert.ok(draft(data, cycle).problems.some((p) => p.startsWith('Locked meeting')));
   const editable = draft(data, cycle, true);
-  assert.ok(editable.problems.some((p) => p.startsWith('Locked assignment')));
+  assert.ok(editable.problems.some((p) => p.startsWith('Locked meeting')));
   assert.ok(editable.assignments.some((item) => item.slotId !== assignment.slotId && item.slotId !== conflicting.slotId));
 });
 
@@ -729,7 +743,7 @@ test('history and duplicate meeting assignments are rejected', () => {
   data.clubs.find((club) => club.id === assignment.clubId)!.history.push(assignedTitle);
   assert.match(assignmentProblem(data, assignment, []) ?? '', /already read/);
   data.clubs.find((club) => club.id === assignment.clubId)!.history = [];
-  assert.match(assignmentProblem(data, { ...assignment, id: 'duplicate' }, [assignment]) ?? '', /already has an assignment/);
+  assert.match(assignmentProblem(data, { ...assignment, id: 'duplicate' }, [assignment]) ?? '', /Another book is already assigned/);
 });
 
 test('fairness debt only considers published cycles and keeps historic ranks', () => {

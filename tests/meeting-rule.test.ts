@@ -64,15 +64,15 @@ test('draft picks up before the meeting and reports a loan overrun as a warning,
   assert.equal(assignment.ready, '2026-12-07');
   assert.equal(assignment.due, returnDate(assignment.meeting));
   assert.ok(assignment.ready < assignment.meeting);
-  assert.match(loanOverrun(data, assignment) ?? '', /longer than the 1-day loan period/);
+  assert.match(loanOverrun(data, assignment) ?? '', /longer than the 1 day loan period/);
   assert.ok(!result.problems.some((problem) => problem.includes('loan period')));
 });
 
-test('loan overrun allows the loan period plus the turnaround buffer before warning', () => {
+test('loan overrun allows the loan period plus the cleaning and checking gap before warning', () => {
   const data = seed();
   data.library = { ...data.library, loanDays: 28, bufferDays: 3 };
   assert.equal(loanOverrun(data, { ready: '2027-01-01', due: '2027-02-01' }), null);
-  assert.match(loanOverrun(data, { ready: '2027-01-01', due: '2027-02-02' }) ?? '', /loan period plus 3-day turnaround buffer/);
+  assert.match(loanOverrun(data, { ready: '2027-01-01', due: '2027-02-02' }) ?? '', /plus the 3 days cleaning and checking gap/);
 });
 
 test('explicit and staged dates take precedence over a changed club rule', () => {

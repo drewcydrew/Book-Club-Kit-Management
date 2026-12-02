@@ -50,8 +50,8 @@ test('kit previews replace the current slot and preserve its loan window when ch
   const preview = (kitId: string, meeting = current.meeting, stale = false) =>
     previewScheduleKit(data, cycle, slot, meeting, current, kits.get(kitId)!, [current, other], stale, kits, titles);
   assert.equal(preview('k1').state, 'warning');
-  assert.match(preview('k1').messages.join(' '), /longer than the .*-day loan period/);
-  assert.match(preview('k2').messages.join(' '), /other-cycle|cycle other/);
+  assert.match(preview('k1').messages.join(' '), /longer than the 28 days loan period/);
+  assert.match(preview('k2').messages.join(' '), /before it is back/);
   assert.equal(preview('k1', 'bad-date').state, 'unknown');
   assert.equal(preview('k1', current.meeting, true).state, 'unknown');
   other.due = 'invalid';
@@ -72,11 +72,11 @@ test('kit previews flag duplicate titles in the local proposal, even when other 
   const titles = new Map(data.titles.map((title) => [title.id, title]));
   const preview = previewScheduleKit(data, cycle, slot, current.meeting, current, kits.get('k3')!,
     [current, duplicate], false, kits, titles);
-  assert.match(preview.messages.join(' '), /already has this title/);
+  assert.match(preview.messages.join(' '), /already has "A Map of Small Things" in this schedule/);
   const hidden: Assignment = { ...current, id: 'hidden', slotId: 's3', clubId: 'c2', kitId: 'k2', meeting: '2026-01-25' };
   const conflict = previewScheduleKit(data, cycle, slot, current.meeting, current, kits.get('k2')!,
     [current, hidden], false, kits, titles);
-  assert.match(conflict.messages.join(' '), /loan windows conflict/);
+  assert.match(conflict.messages.join(' '), /before it is back/);
   const missingKit = { ...duplicate, kitId: 'missing' };
   assert.equal(previewScheduleKit(data, cycle, slot, current.meeting, current, kits.get('k1')!,
     [current, missingKit], false, kits, titles).state, 'unknown');
@@ -90,5 +90,5 @@ test('changing a flexible meeting date recalculates its loan window', () => {
   const titles = new Map(data.titles.map((title) => [title.id, title]));
   const preview = previewScheduleKit(data, cycle, slot, '2026-01-05', current, kits.get('k2')!,
     [current, other], false, kits, titles);
-  assert.match(preview.messages.join(' '), /Pickup runs 42 days/);
+  assert.match(preview.messages.join(' '), /loan from pickup to return is 42 days/);
 });

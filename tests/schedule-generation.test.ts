@@ -170,7 +170,7 @@ test('preserves an invalid lock and avoids its kit when continuing', () => {
   const result = draft(data, data.cycles[0], true);
   assert.deepEqual(result.assignments.find((item) => item.id === locked.id), locked);
   assert.deepEqual(assignedTitles(data, result.assignments), { s1: 't1', s2: 't2' });
-  assert.ok(result.problems.some((message) => message.startsWith('Locked assignment s1')));
+  assert.ok(result.problems.some((message) => message.startsWith('Locked meeting')));
 });
 
 test('scoped generation fills every empty slot of the chosen club and keeps existing assignments', () => {
@@ -314,7 +314,7 @@ test('retains and reports an invalid locked assignment even if its slot is missi
     ready: '2026-12-14', meeting: '2027-01-04', due: '2027-01-11', locked: true };
   data.assignments = [locked];
   const result = draft(data, data.cycles[0], true);
-  assert.ok(result.problems.some((message) => message.startsWith('Locked assignment missing')));
+  assert.ok(result.problems.some((message) => message.startsWith('Locked meeting')));
   assert.deepEqual(result.assignments.find((item) => item.id === locked.id), locked);
 });
 

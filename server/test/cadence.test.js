@@ -146,11 +146,11 @@ test('validated draft removes an assigned slot atomically only with the required
   const febBoundary = makeRuleAssignment('feb-rule', 'c2', '2027-02-04');
   const ruleBody = { revision: 1, assignments: [jan, febBoundary], publish: false };
   const boundary = await req('/api/cycles/rule-cycle/schedule/validate', 'POST', ruleBody);
-  assert.ok(boundary.json.warnings.some((warning) => warning.message.includes('turnaround buffer')));
+  assert.ok(boundary.json.warnings.some((warning) => warning.issue.kind === 'loanClash'));
   const febAfter = makeRuleAssignment('feb-rule', 'c2', '2027-02-05');
   const clearBody = { ...ruleBody, assignments: [jan, febAfter] };
   const clear = await req('/api/cycles/rule-cycle/schedule/validate', 'POST', clearBody);
   assert.equal(clear.status, 200);
-  assert.ok(!clear.json.warnings.some((warning) => warning.message.includes('turnaround buffer')));
+  assert.ok(!clear.json.warnings.some((warning) => warning.issue.kind === 'loanClash'));
   assert.equal((await req('/api/cycles/rule-cycle/schedule', 'PUT', { ...clearBody, validationToken: clear.json.token })).status, 200);
 });

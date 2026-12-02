@@ -76,7 +76,7 @@ test('focused schedule retains conflicts with assignments outside the focused cl
   const assignment = data.assignments[0];
   data.assignments = [assignment, { ...assignment, id: 'other-cycle', cycleId: 'published', slotId: 's4' }];
   const row = scheduleGrid(data, cycle, ['c1'], data.assignments).rows[0];
-  assert.match(row.cells.find((cell) => cell.assignment?.id === assignment.id)?.problem ?? '', /Kit loan windows conflict/);
+  assert.match(row.cells.find((cell) => cell.assignment?.id === assignment.id)?.problem ?? '', /before it is back/);
 });
 
 test('staff export uses selected clubs, local cycle slots and local assignments', () => {

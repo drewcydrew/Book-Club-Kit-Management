@@ -1,4 +1,5 @@
 import type { Assignment, Ballot, Club, Cycle, Event, Kit, KitLabel, Library, Mark, Membership, Person, Title } from '../domain/model';
+import type { AssignmentIssue } from '../domain/assignment-issue';
 
 export type SharedTitle = Title & { revision: number };
 export type SharedKit = Kit & { revision: number };
@@ -560,7 +561,7 @@ export async function saveSchedule(cycleId: string, assignments: Assignment[], r
   return requireRevision(await request(`/api/cycles/${encodeURIComponent(cycleId)}/schedule`, 'PUT', { assignments, revision, publish }));
 }
 
-export type ScheduleValidation = { token: string; warnings: { slotId: string; message: string }[] };
+export type ScheduleValidation = { token: string; warnings: { slotId: string; issue: AssignmentIssue }[] };
 export type ScheduleBasis = { cycles: { id: string; revision: number }[]; kits: { id: string; revision: number }[]; clubs: { id: string; revision: number }[]; settings: number };
 export type SlotChanges = { newSlots: { id: string; clubId: string; month: string }[]; removedSlotIds: string[]; datedSlots: { id: string; meeting: string }[] };
 export const noSlotChanges: SlotChanges = { newSlots: [], removedSlotIds: [], datedSlots: [] };
@@ -568,7 +569,7 @@ export const noSlotChanges: SlotChanges = { newSlots: [], removedSlotIds: [], da
 export async function validateSchedule(cycleId: string, assignments: Assignment[], revision: number, publish: boolean, unlockIds: string[], basis?: ScheduleBasis, slotChanges: SlotChanges = noSlotChanges): Promise<ScheduleValidation> {
   const value = await request(`/api/cycles/${encodeURIComponent(cycleId)}/schedule/validate`, 'POST', { assignments, revision, publish, unlockIds, ...slotChanges, ...(basis ? { basis } : {}) });
   if (!isObject(value) || !isString(value.token) || !Array.isArray(value.warnings) ||
-      !value.warnings.every((warning: unknown) => isObject(warning) && isString(warning.slotId) && isString(warning.message))) {
+      !value.warnings.every((warning: unknown) => isObject(warning) && isString(warning.slotId) && isObject(warning.issue) && isString(warning.issue.kind))) {
     throw new Error('Server returned invalid schedule validation; refresh before retrying.');
   }
   return { token: value.token, warnings: value.warnings };

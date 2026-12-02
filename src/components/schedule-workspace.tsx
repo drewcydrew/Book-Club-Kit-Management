@@ -373,7 +373,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     const summary = result.changes.length
       ? `Re-dated ${result.changes.length} meeting${result.changes.length === 1 ? '' : 's'} to the club rules. Kits and titles are unchanged. Save draft to check for warnings.`
       : 'All meetings already match the club rules. Nothing was changed.';
-    const lines = [summary, ...result.skipped.map((item) => `Skipped: ${item}`), ...result.warnings.map((item) => `Warning: ${item}`)];
+    const lines = [summary, ...result.skipped.map((item) => `Not moved: ${item}`), ...result.warnings.map((item) => `Check: ${item}`)];
     setMessage(lines.join('\n'));
   }
 
