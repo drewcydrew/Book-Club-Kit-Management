@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { bySeverity, difficultyScore, filterScheduleTitleGroups, kitTier, previewScheduleKit, scheduleTitleGroups, titleTier, type KitPreview, type ScheduleTier, type ScheduleTitleGroup } from '../domain/schedule-options';
-import { describeGap } from '../domain/assignment-issue';
+import { bySeverity, difficultReason, difficultyScore, filterScheduleTitleGroups, kitTier, previewScheduleKit, scheduleTitleGroups, titleTier, type KitPreview, type ScheduleTier, type ScheduleTitleGroup } from '../domain/schedule-options';
 import type { Assignment, Cycle, Data, Slot } from '../domain/model';
 import { TitleCover } from './title-cover';
 import { Action, Actions, Label, Note, styles as uiStyles } from './ui';
@@ -84,7 +83,7 @@ function TitleGroup({ group, tier, score, previews, selected, pendingKitId, onSe
 }) {
   const [expanded, setExpanded] = useState(false);
   const reason = tier === 'available' ? null
-    : tier === 'difficult' ? `Every kit has a conflict. ${score === null ? 'You can still choose one.' : describeGap(score)}`
+    : tier === 'difficult' ? `Every kit has a conflict. ${difficultReason([...previews.values()], score)}`
     : !group.title ? 'This title is missing from the library.'
     : group.kits.length ? 'Its kits cannot be checked right now.' : 'No physical kits available.';
   return <View style={styles.group}>

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seed } from '../src/domain/seed';
-import { bySeverity, difficultyScore, filterScheduleTitleGroups, kitTier, previewScheduleKit, scheduleTitleGroups, titleTier } from '../src/domain/schedule-options';
+import { bySeverity, difficultReason, difficultyScore, filterScheduleTitleGroups, kitTier, previewScheduleKit, scheduleTitleGroups, titleTier } from '../src/domain/schedule-options';
 import type { Assignment } from '../src/domain/model';
 
 function fixture() {
@@ -139,4 +139,21 @@ test('difficult titles order from largest gap to overlaps, with unmeasured title
   assert.equal(difficultyScore(titles.c), null);
   const ordered = Object.keys(titles).sort((x, y) => bySeverity(difficultyScore(titles[x]), difficultyScore(titles[y])));
   assert.deepEqual(ordered, ['d', 'a', 'b', 'c']);
+});
+
+test('a skipped-month slot explains a long loan with its days, not a generic conflict', () => {
+  const { data, cycle } = fixture();
+  Object.assign(cycle, { startsOn: '2026-12-01', endsOn: '2027-02-28', deadline: '2026-11-01' });
+  cycle.slots = [
+    { id: 's0', clubId: 'c1', month: '2026-12', meeting: '2026-12-10' },
+    { id: 'sj', clubId: 'c1', month: '2027-01', meeting: null },
+    { id: 's2', clubId: 'c1', month: '2027-02', meeting: '2027-02-10' },
+  ];
+  data.assignments = [];
+  const kits = new Map(data.kits.map((kit) => [kit.id, kit]));
+  const titles = new Map(data.titles.map((title) => [title.id, title]));
+  const previews = data.kits.map((kit) => previewScheduleKit(data, cycle, cycle.slots[1], '2027-01-14', undefined, kit,
+    data.assignments, false, kits, titles));
+  assert.equal(difficultyScore(previews), null);
+  assert.match(difficultReason(previews, null), /49 days/);
 });

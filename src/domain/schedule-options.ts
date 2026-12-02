@@ -1,5 +1,5 @@
 import { validDate } from './dates';
-import { clashGap, describeIssue, type LoanClashIssue } from './assignment-issue';
+import { clashGap, describeGap, describeIssue, type LoanClashIssue } from './assignment-issue';
 import { assignmentIssues, longLoanIssue, previousMeetingFor, rankings, windowFor } from './logic';
 import type { Assignment, Cycle, Data, Kit, Slot, Title } from './model';
 
@@ -30,6 +30,14 @@ export function titleTier(previews: KitPreview[]): ScheduleTier {
 export function difficultyScore(previews: KitPreview[]): number | null {
   const gaps = previews.flatMap((preview) => preview.gap === undefined ? [] : [preview.gap]);
   return gaps.length ? Math.max(...gaps) : null;
+}
+
+// Explains a difficult title: its gap when it has a timing clash, otherwise the best kit's own readable problem.
+export function difficultReason(previews: KitPreview[], score: number | null): string {
+  if (score !== null) return describeGap(score);
+  const best = previews.filter((preview) => preview.messages.length > 0)
+    .sort((a, b) => a.messages.length - b.messages.length)[0];
+  return best?.messages[0] ?? 'You can still choose one.';
 }
 
 // Orders from least to most problematic: largest gap first, overlaps (negative) last, unmeasured titles at the end.
