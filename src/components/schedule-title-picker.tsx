@@ -22,7 +22,7 @@ type Props = {
 export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, pendingKitId, meeting, stale, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [tierFilter, setTierFilter] = useState<ScheduleTier | 'all'>('all');
-  const groups = useMemo(() => scheduleTitleGroups(data, cycle, slot, assignments), [data, cycle, slot, assignments]);
+  const groups = useMemo(() => scheduleTitleGroups(data, cycle, slot, assignments).filter((group) => !group.alreadyAssigned), [data, cycle, slot, assignments]);
   const kitsById = useMemo(() => new Map(data.kits.map((kit) => [kit.id, kit])), [data.kits]);
   const titlesById = useMemo(() => new Map(data.titles.map((title) => [title.id, title])), [data.titles]);
   const allAssignments = useMemo(() => [...data.assignments.filter((a) => a.cycleId !== cycle.id), ...assignments], [data.assignments, cycle.id, assignments]);
@@ -97,7 +97,7 @@ function TitleGroup({ group, tier, score, previews, selected, pendingKitId, onSe
         <Text style={styles.title}>{group.title?.name ?? 'Unavailable title'} {expanded ? '−' : '+'}</Text>
         <Text style={[styles.tierBadge, tierStyle[tier]]}>{tierLabel[tier]}</Text>
         <Note>{group.title?.author ?? `Missing title ${group.titleId}`} · {group.rank === null ? 'Unranked' : `Priority ${group.rank}`}
-          {group.alreadyAssigned ? ' · Assigned to another meeting' : ''}{group.kits.some((kit) => kit.id === selected?.kitId) ? ' · Current title' : ''}</Note>
+          {group.kits.some((kit) => kit.id === selected?.kitId) ? ' · Current title' : ''}</Note>
         {reason && <Note>{reason}</Note>}
       </View>
     </Pressable>
