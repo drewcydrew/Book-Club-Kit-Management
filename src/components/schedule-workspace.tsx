@@ -362,14 +362,18 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   }
 
   function reconcile() {
-    if (!workspace || busy) return;
-    if (stale) { setMessage('Shared data changed. Discard local changes and start again from refreshed data before reconciling.'); return; }
-    const result = reconcileSchedule(workspace);
+    if (busy || !currentCycle) return;
+    if (stale && dirty) { setMessage('Shared data changed. Discard local changes and start again from refreshed data before reconciling.'); return; }
+    const source = workspace && (dirty || !stale) ? workspace : createWorkspace(currentCycle);
+    if (source.cycle.status !== 'collecting' && source.cycle.status !== 'drafted') { setMessage('Meetings can only change before publication.'); return; }
+    const result = reconcileSchedule(source);
     if (selectedSlotId) closeSlot();
-    setWorkspace({ ...workspace, cycle: result.cycle, assignments: result.assignments, generationProblems: [] });
+    setWorkspace({ ...source, cycle: result.cycle, assignments: result.assignments, generationProblems: [] });
     setValidation(null);
-    const lines = [`Re-dated ${result.changes.length} meeting${result.changes.length === 1 ? '' : 's'} to the club rules. Kits and titles are unchanged. Save draft to check for warnings.`,
-      ...result.skipped.map((item) => `Skipped: ${item}`), ...result.warnings.map((item) => `Warning: ${item}`)];
+    const summary = result.changes.length
+      ? `Re-dated ${result.changes.length} meeting${result.changes.length === 1 ? '' : 's'} to the club rules. Kits and titles are unchanged. Save draft to check for warnings.`
+      : 'All meetings already match the club rules. Nothing was changed.';
+    const lines = [summary, ...result.skipped.map((item) => `Skipped: ${item}`), ...result.warnings.map((item) => `Warning: ${item}`)];
     setMessage(lines.join('\n'));
   }
 
