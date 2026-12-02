@@ -37,7 +37,7 @@ export function YearPreview({ club }: { club: Club }) {
         ))}
         <Text style={styles.legendText}>Grey month = skipped</Text>
       </View>
-      <Note>Indicative only: shows what the current rules produce for {year}, Monday-first weeks. Dated assignments are not moved by these edits.</Note>
+      <Note>Indicative only: shows what the current rules produce for {year}. Dated assignments are not moved by these edits.</Note>
     </View>
   );
 }

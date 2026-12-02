@@ -10,10 +10,10 @@ const datesWith = (months: ReturnType<typeof clubYearPreview>, mark: string) => 
 test('monthly preview marks meeting, return (+7 days) and pickup (previous meeting plus offset)', () => {
   const months = clubYearPreview(monthly, 2027);
   assert.equal(months.length, 12);
-  assert.deepEqual(months[0].marks['2027-01-06'], ['meeting']);
-  assert.deepEqual(months[0].marks['2027-01-13'], ['return']);
+  assert.deepEqual(months[0].marks['2027-01-13'], ['meeting']);
+  assert.deepEqual(months[0].marks['2027-01-20'], ['return']);
   assert.deepEqual(months[1].marks['2027-02-10'], ['meeting']);
-  assert.deepEqual(months[1].marks['2027-02-03'], ['pickup']);
+  assert.deepEqual(months[0].marks['2027-01-06'], ['pickup']);
 });
 
 test('skipped months have no meeting and are flagged for greying', () => {
@@ -27,7 +27,7 @@ test('skipped months have no meeting and are flagged for greying', () => {
 test('every-6-weeks preview starts in February when January is skipped and moves steps that land in a skipped month', () => {
   const every6 = { ...monthly, cadence: 2 as const, skipMonths: skipMonths(3) };
   const meetings = datesWith(clubYearPreview(every6, 2027), 'meeting').sort();
-  assert.deepEqual(meetings, ['2027-01-06', '2027-02-17', '2027-04-07', '2027-05-19', '2027-06-30',
+  assert.deepEqual(meetings, ['2027-01-13', '2027-02-24', '2027-04-07', '2027-05-19', '2027-06-30',
     '2027-08-11', '2027-09-22', '2027-11-03', '2027-12-15']);
 });
 

@@ -26,7 +26,7 @@ export function skipMonthsLabel(skipMonths: number): string {
   return skipped.length ? `Skips ${skipped.join(', ')}` : 'No skipped months';
 }
 
-// Skipped months are treated as if they do not exist. The schedule starts at the week-of-month rule in the cycle's
+// Skipped months are treated as if they do not exist. The schedule starts at the meeting rule's date in the cycle's
 // first active month, then steps 42 days. A step that lands in a skipped month moves the meeting to the rule date
 // in the next active month, and stepping continues from there.
 export function recurringMeetingDates(cycle: Pick<Cycle, 'startsOn' | 'endsOn'>, club: Pick<Club, 'meetingWeekday' | 'meetingOccurrence' | 'skipMonths'>): string[] {

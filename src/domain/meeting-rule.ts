@@ -15,7 +15,7 @@ export function meetingRuleLabel(club: Pick<Club, 'meetingWeekday' | 'meetingOcc
   const weekday = meetingWeekdays.find((item) => item.value === club.meetingWeekday);
   const occurrence = meetingOccurrences.find((item) => item.value === club.meetingOccurrence);
   if (!weekday || !occurrence) throw new Error('Club meeting rule is invalid.');
-  return `${occurrence.label} week, ${weekday.label}`;
+  return club.meetingOccurrence === -1 ? `Last ${weekday.label}` : `${occurrence.label} ${weekday.label}`;
 }
 
 export const maxPickupOffsetDays = 7;
@@ -30,13 +30,11 @@ export function pickupOffsetLabel(days: number): string {
 export function isPickupOffset(days: unknown): days is number {
   return Number.isInteger(days) && Math.abs(days as number) <= maxPickupOffsetDays;
 }
-// Days back to the Monday of the Monday-first week containing the date.
-function mondayOffset(date: string): number {
-  return (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+function dayOfWeek(date: string): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay();
 }
 
-// Week n is the nth Monday-first week, where week 1 contains the 1st. The weekday is chosen within that week.
-// A date outside the month is moved one week inward so it keeps the requested weekday.
+// The nth occurrence of the weekday counted from the 1st of the month; -1 is the last occurrence in the month.
 function nthWeekdayOfMonth(month: string, weekday: MeetingWeekday, occurrence: MeetingOccurrence): string {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
       !meetingWeekdays.some((item) => item.value === weekday) ||
@@ -46,13 +44,8 @@ function nthWeekdayOfMonth(month: string, weekday: MeetingWeekday, occurrence: M
   const [year, monthNumber] = month.split('-').map(Number);
   const first = `${month}-01`;
   const last = addDays(first, new Date(Date.UTC(year, monthNumber, 0)).getUTCDate() - 1);
-  const weekStart = occurrence === -1
-    ? addDays(last, -mondayOffset(last))
-    : addDays(first, -mondayOffset(first) + 7 * (occurrence - 1));
-  const dayInWeek = (weekday + 6) % 7;
-  const date = addDays(weekStart, dayInWeek);
-  if (date < first) return addDays(date, 7);
-  return date > last ? addDays(date, -7) : date;
+  if (occurrence === -1) return addDays(last, -((dayOfWeek(last) - weekday + 7) % 7));
+  return addDays(first, (weekday - dayOfWeek(first) + 7) % 7 + 7 * (occurrence - 1));
 }
 
 export function meetingDate(month: string, club: Pick<Club, 'meetingWeekday' | 'meetingOccurrence'>): string {

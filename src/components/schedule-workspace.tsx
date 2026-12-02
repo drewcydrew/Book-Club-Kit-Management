@@ -10,7 +10,7 @@ import { validDate } from '../domain/dates';
 import { generationConfirmation, scheduleSelectionPending } from '../domain/schedule-pending';
 import type { Assignment, Cycle, Data, Title } from '../domain/model';
 import { saveValidatedSchedule, validateSchedule, type ScheduleBasis, type ScheduleValidation } from '../state/api';
-import { moveSlotDate } from '../domain/schedule-redate';
+import { moveSlotDate, reconcileSchedule } from '../domain/schedule-redate';
 import { useShared } from '../state/shared';
 import { useNavigationGuard } from './navigation-guard';
 import { SearchPickerPanel } from './search-picker';
@@ -361,6 +361,18 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     try { await save(token); } finally { setChecking(false); }
   }
 
+  function reconcile() {
+    if (!workspace || busy) return;
+    if (stale) { setMessage('Shared data changed. Discard local changes and start again from refreshed data before reconciling.'); return; }
+    const result = reconcileSchedule(workspace);
+    if (selectedSlotId) closeSlot();
+    setWorkspace({ ...workspace, cycle: result.cycle, assignments: result.assignments, generationProblems: [] });
+    setValidation(null);
+    const lines = [`Re-dated ${result.changes.length} meeting${result.changes.length === 1 ? '' : 's'} to the club rules. Kits and titles are unchanged. Save draft to check for warnings.`,
+      ...result.skipped.map((item) => `Skipped: ${item}`), ...result.warnings.map((item) => `Warning: ${item}`)];
+    setMessage(lines.join('\n'));
+  }
+
   function renderSelectedSlot() {
     if (!workspace || !selectedSlotId) return null;
     const { base, cycle, assignments } = workspace;
@@ -488,7 +500,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   return {
     workspace, proposalData, dirty, stale, busy, message, clubResult, validation, selectedSlotId, pendingAction, activePicker, hasPending, generationMode,
     setGenerationMode,
-    selectSlot, closeSlot, requestCloseSlot, requestDiscard, requestCycleChange, requestGenerate, requestGenerateClub, toggleSlot, validate, confirmSave, renderSelectedSlot,
+    selectSlot, closeSlot, requestCloseSlot, requestDiscard, requestCycleChange, requestGenerate, requestGenerateClub, toggleSlot, validate, confirmSave, reconcile, renderSelectedSlot,
     cancelValidation: () => setValidation(null),
     confirmAction: () => { const action = pendingAction; setPendingAction(null); action?.run(); },
     cancelAction: () => setPendingAction(null),

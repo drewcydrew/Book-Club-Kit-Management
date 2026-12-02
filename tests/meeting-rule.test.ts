@@ -3,7 +3,7 @@ import test from 'node:test';
 import { meetingDate, meetingRuleLabel, pickupDate, pickupOffsetLabel, preserveUnassignedMeetingDates, returnDate } from '../src/domain/meeting-rule';
 import { draft, loanOverrun, meetingFor } from '../src/domain/logic';
 import { slotChanges } from '../src/domain/cycle-overview';
-import { moveSlotDate } from '../src/domain/schedule-redate';
+import { moveSlotDate, reconcileSchedule } from '../src/domain/schedule-redate';
 import { staffCalendarMonths } from '../src/domain/staff-calendar';
 import { seed } from '../src/domain/seed';
 import type { Assignment, Cycle, MeetingWeekday } from '../src/domain/model';
@@ -15,10 +15,13 @@ test('monthly rules calculate every weekday and the last occurrence in leap and 
   assert.equal(meetingDate('2024-02', { meetingWeekday: 4, meetingOccurrence: 4 }), '2024-02-22');
   assert.equal(meetingDate('2024-02', { meetingWeekday: 4, meetingOccurrence: -1 }), '2024-02-29');
   assert.equal(meetingDate('2025-02', { meetingWeekday: 4, meetingOccurrence: -1 }), '2025-02-27');
-  assert.equal(meetingDate('2026-12', { meetingWeekday: 1, meetingOccurrence: 2 }), '2026-12-07');
-  assert.equal(meetingDate('2027-01', { meetingWeekday: 4, meetingOccurrence: 3 }), '2027-01-14');
-  assert.equal(meetingRuleLabel({ meetingWeekday: 4, meetingOccurrence: -1 }), 'Last week, Thursday');
-  assert.equal(meetingDate('2027-06', { meetingWeekday: 1, meetingOccurrence: 3 }), '2027-06-14');
+  assert.equal(meetingDate('2026-12', { meetingWeekday: 1, meetingOccurrence: 2 }), '2026-12-14');
+  assert.equal(meetingDate('2027-01', { meetingWeekday: 4, meetingOccurrence: 3 }), '2027-01-21');
+  assert.equal(meetingDate('2027-01', { meetingWeekday: 3, meetingOccurrence: 3 }), '2027-01-20');
+  assert.equal(meetingDate('2027-06', { meetingWeekday: 3, meetingOccurrence: -1 }), '2027-06-30');
+  assert.equal(meetingRuleLabel({ meetingWeekday: 4, meetingOccurrence: -1 }), 'Last Thursday');
+  assert.equal(meetingRuleLabel({ meetingWeekday: 4, meetingOccurrence: 3 }), '3rd Thursday');
+  assert.equal(meetingDate('2027-06', { meetingWeekday: 1, meetingOccurrence: 3 }), '2027-06-21');
   assert.equal(meetingDate('2027-06', { meetingWeekday: 3, meetingOccurrence: 3 }), '2027-06-16');
   assert.throws(() => meetingDate('2027-13', { meetingWeekday: 4, meetingOccurrence: 1 }), /invalid/);
 });
@@ -28,7 +31,7 @@ test('pickup is an offset from the previous meeting, and falls back to the month
   assert.equal(pickupDate('2027-02-15', rule, '2027-01-14'), '2027-01-07');
   assert.equal(pickupDate('2027-06-15', { ...rule, pickupOffsetDays: 3 }, '2027-03-16'), '2027-03-19');
   assert.equal(pickupDate('2027-06-15', { ...rule, pickupOffsetDays: 0 }, '2027-03-16'), '2027-03-16');
-  assert.equal(pickupDate('2027-02-15', rule), '2027-01-07');
+  assert.equal(pickupDate('2027-02-15', rule), '2027-01-14');
   assert.equal(pickupDate('2027-01-21', rule), '2026-12-10');
   assert.equal(pickupDate('2027-01-21', { meetingWeekday: 2, meetingOccurrence: 3, pickupOffsetDays: 0 }), '2026-12-15');
   assert.throws(() => pickupDate('2027-13-01', rule), /invalid/);
@@ -76,7 +79,7 @@ test('explicit and staged dates take precedence over a changed club rule', () =>
   const data = seed();
   const club = { ...data.clubs[0], meetingWeekday: 4 as const, meetingOccurrence: 3 as const };
   const slot = { id: 's', clubId: club.id, month: '2027-01', meeting: null };
-  assert.equal(meetingFor(slot, club), '2027-01-14');
+  assert.equal(meetingFor(slot, club), '2027-01-21');
   assert.equal(meetingFor(slot, club, '2027-01-11'), '2027-01-11');
   assert.equal(meetingFor({ ...slot, meeting: '2027-01-04' }, club, '2027-01-11'), '2027-01-04');
   assert.deepEqual(slotChanges([slot], [{ ...slot, meeting: '2027-01-11' }]).datedSlots, [{ id: 's', meeting: '2027-01-11' }]);
@@ -120,6 +123,53 @@ test('moving a dated meeting validates against its new date and supports a manua
   const reset = moveSlotDate({ base: data, cycle: manual.cycle, assignments: manual.assignments }, 'jan', '2027-01-18');
   assert.ok(!('error' in reset));
   assert.equal(reset.assignments[0].ready, moved.assignments[0].ready);
+});
+
+test('reconcile re-dates a meeting to the current rule and recalculates its loan without reassigning the kit', () => {
+  const data = seed();
+  data.clubs = [{ ...data.clubs[0], history: [], meetingWeekday: 4 as const, meetingOccurrence: 3 as const }];
+  data.kits = data.kits.filter((kit) => kit.id === 'k1');
+  data.ballots = [];
+  data.assignments = [];
+  const cycle = { ...data.cycles[0], deadline: '2026-12-01', startsOn: '2027-01-01', endsOn: '2027-02-28',
+    finalized: { c1: ['t1'] }, slots: [{ id: 'jan', clubId: 'c1', month: '2027-01', meeting: '2027-01-11' }] };
+  data.cycles = [cycle];
+  const assignment: Assignment = { id: 'a', cycleId: cycle.id, slotId: 'jan', clubId: 'c1', kitId: 'k1',
+    ready: '2026-12-21', meeting: '2027-01-11', due: '2027-01-18', locked: false };
+  const result = reconcileSchedule({ base: data, cycle, assignments: [assignment] });
+  assert.deepEqual(result.changes, [{ slotId: 'jan', from: '2027-01-11', to: '2027-01-21' }]);
+  assert.deepEqual(result.skipped, []);
+  assert.equal(result.cycle.slots[0].meeting, '2027-01-21');
+  const [moved] = result.assignments;
+  assert.equal(moved.kitId, 'k1');
+  assert.equal(moved.meeting, '2027-01-21');
+  assert.equal(moved.due, returnDate('2027-01-21'));
+  assert.equal(moved.ready, pickupDate('2027-01-21', data.clubs[0]));
+});
+
+test('reconcile leaves locked assignments and meetings that would fall on or before the deadline unchanged', () => {
+  const data = seed();
+  data.clubs = [{ ...data.clubs[0], history: [], meetingWeekday: 4 as const, meetingOccurrence: 3 as const }];
+  data.kits = data.kits.filter((kit) => kit.id === 'k1');
+  data.ballots = [];
+  data.assignments = [];
+  const cycle = { ...data.cycles[0], deadline: '2027-01-25', startsOn: '2027-01-01', endsOn: '2027-02-28',
+    finalized: { c1: ['t1'] }, slots: [{ id: 'jan', clubId: 'c1', month: '2027-01', meeting: '2027-01-11' }] };
+  data.cycles = [cycle];
+  const assignment: Assignment = { id: 'a', cycleId: cycle.id, slotId: 'jan', clubId: 'c1', kitId: 'k1',
+    ready: '2026-12-21', meeting: '2027-01-11', due: '2027-01-18', locked: false };
+  const deadlineBlocked = reconcileSchedule({ base: data, cycle, assignments: [assignment] });
+  assert.deepEqual(deadlineBlocked.changes, []);
+  assert.equal(deadlineBlocked.cycle.slots[0].meeting, '2027-01-11');
+  assert.equal(deadlineBlocked.skipped.length, 1);
+
+  const lockedCycle = { ...cycle, deadline: '2026-12-01' };
+  data.cycles = [lockedCycle];
+  const locked = { ...assignment, locked: true };
+  const lockedResult = reconcileSchedule({ base: data, cycle: lockedCycle, assignments: [locked] });
+  assert.deepEqual(lockedResult.changes, []);
+  assert.equal(lockedResult.assignments[0], locked);
+  assert.equal(lockedResult.skipped.length, 1);
 });
 
 test('staff calendar marks meeting, pickup and return dates for shown clubs and lists undated meetings separately', () => {

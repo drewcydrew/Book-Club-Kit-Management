@@ -278,7 +278,9 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
         <Action title={editor.dirty ? 'Regenerate locally' : 'Generate locally'} disabled={editor.busy || validating || !!publication || !generationScope.shownCount || !!generationScope.missingClubIds.length || (editor.stale && editor.dirty) || (cycle.status !== 'collecting' && cycle.status !== 'drafted')} onPress={requestGenerate} />
         <Action tone="primary" title="Save draft" disabled={!editor.dirty || editor.busy || validating || editor.stale} onPress={() => { void editor.validate(); }} />
         <Action title="Discard changes" disabled={!editor.dirty || editor.busy || validating} onPress={requestDiscard} />
+        <Action title="Reconcile to rules" disabled={editor.busy || validating || !!publication || (editor.stale) || (cycle.status !== 'collecting' && cycle.status !== 'drafted')} onPress={editor.reconcile} />
       </Actions>
+      <Note>Reconcile to rules re-dates every fixed meeting to its club&apos;s current meeting rule and recalculates pickup and return dates. Kits and titles are never reassigned, and locked assignments are left unchanged. Meetings that would fall on or before the deadline stay as they are. Clashes are listed as warnings; Save draft still lets you save them.</Note>
       {(!editor.stale || editor.dirty) && editor.workspace?.generationProblems.map((problem, index) => <Text key={`${problem}-${index}`} style={{ color: '#a22525' }}>{problem}</Text>)}
       {editor.validation && editor.workspace && <>
         <Label>Review before saving</Label>

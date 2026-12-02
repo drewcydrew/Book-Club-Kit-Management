@@ -14,7 +14,7 @@ test('full regeneration replaces participating slots and dates in both modes whi
   ];
   data.ballots = [];
   const hidden = { id: 'hidden', clubId: 'c2', month: '2027-01', meeting: null };
-  const cycle = { ...data.cycles[0], startsOn: '2027-01-01', endsOn: '2027-04-30', deadline: '2027-01-14',
+  const cycle = { ...data.cycles[0], startsOn: '2027-01-01', endsOn: '2027-04-30', deadline: '2027-01-21',
     finalized: { c1: ['t1'] }, slots: [
       { id: 'old-jan', clubId: 'c1', month: '2027-01', meeting: '2027-01-25' },
       { id: 'old-feb', clubId: 'c1', month: '2027-02', meeting: '2027-02-01' }, hidden,
@@ -40,7 +40,7 @@ test('full regeneration replaces participating slots and dates in both modes whi
     assert.equal(byMonth.get('2027-01')?.meeting, null);
     assert.equal(byMonth.get('2027-02')?.meeting, '2027-02-18');
     assert.equal(byMonth.get('2027-04')?.meeting, '2027-04-15');
-    assert.ok(result.problems.some((problem) => problem.includes('2027-01-07') && problem.includes('deadline')));
+    assert.ok(result.problems.some((problem) => problem.includes('2027-01-21') && problem.includes('deadline')));
     assert.ok(!result.assignments.some((item) => item.slotId === byMonth.get('2027-01')?.id));
     assert.ok(!result.assignments.some((item) => item.meeting === '2027-02-18'));
     assert.ok(result.assignments.some((item) => item.meeting === '2027-04-15'));
@@ -151,7 +151,7 @@ test('full regeneration staggers six-week clubs for both scheduling modes', () =
     let sequence = 0;
     const prepared = prepareFullRegeneration(data, cycle, [], () => `${mode}-${++sequence}`);
     assert.deepEqual(prepared.cycle.slots.filter((slot) => slot.clubId === 'c1').map((slot) => slot.month), ['2027-01', '2027-02', '2027-03']);
-    assert.deepEqual(prepared.cycle.slots.filter((slot) => slot.clubId === 'c2').map((slot) => slot.month), ['2027-01', '2027-02', '2027-03']);
+    assert.deepEqual(prepared.cycle.slots.filter((slot) => slot.clubId === 'c2').map((slot) => slot.month), ['2027-01', '2027-02', '2027-04']);
     const generated = draft(prepared.data, prepared.cycle, false, undefined, mode);
     for (const assignment of generated.assignments.filter((item) => item.cycleId === cycle.id)) {
       assert.ok(prepared.cycle.slots.some((slot) => slot.id === assignment.slotId && slot.clubId === assignment.clubId));
