@@ -19,9 +19,11 @@ type Props = {
   onClose: () => void;
 };
 
+type ListFilter = 'all' | 'ranked' | 'unranked';
+
 export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, pendingKitId, meeting, stale, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('');
-  const [tierFilter, setTierFilter] = useState<ScheduleTier | 'all'>('all');
+  const [listFilter, setListFilter] = useState<ListFilter>('all');
   const groups = useMemo(() => scheduleTitleGroups(data, cycle, slot, assignments).filter((group) => !group.alreadyAssigned), [data, cycle, slot, assignments]);
   const kitsById = useMemo(() => new Map(data.kits.map((kit) => [kit.id, kit])), [data.kits]);
   const titlesById = useMemo(() => new Map(data.titles.map((title) => [title.id, title])), [data.titles]);
@@ -33,17 +35,15 @@ export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, 
   }), [groups, data, cycle, slot, meeting, selected, allAssignments, stale, kitsById, titlesById]);
   const matchedIds = useMemo(() => new Set(filterScheduleTitleGroups(groups, query).map((group) => group.titleId)), [groups, query]);
   const searched = analysed.filter((item) => matchedIds.has(item.group.titleId));
-  const counts: Record<ScheduleTier | 'all', number> = {
+  const counts: Record<ListFilter, number> = {
     all: searched.length,
-    available: searched.filter((item) => item.tier === 'available').length,
-    difficult: searched.filter((item) => item.tier === 'difficult').length,
-    impossible: searched.filter((item) => item.tier === 'impossible').length,
+    ranked: searched.filter((item) => item.group.rank !== null).length,
+    unranked: searched.filter((item) => item.group.rank === null).length,
   };
-  const shown = tierFilter === 'all' ? searched : searched.filter((item) => item.tier === tierFilter);
-  const ordered = tierFilter === 'difficult' ? [...shown].sort((a, b) => bySeverity(a.score, b.score)) : shown;
-  const tierOptions: { value: ScheduleTier | 'all'; label: string }[] = [
-    { value: 'all', label: 'All' }, { value: 'available', label: 'Available' },
-    { value: 'difficult', label: 'Difficult' }, { value: 'impossible', label: 'Not possible' },
+  const shown = listFilter === 'all' ? searched : searched.filter((item) => (item.group.rank !== null) === (listFilter === 'ranked'));
+  const ordered = [...shown].sort((a, b) => Number(a.group.rank === null) - Number(b.group.rank === null) || bySeverity(a.score, b.score));
+  const listOptions: { value: ListFilter; label: string }[] = [
+    { value: 'all', label: 'All' }, { value: 'ranked', label: 'Ranked' }, { value: 'unranked', label: 'Unranked' },
   ];
 
   return <View style={styles.panel}>
@@ -51,17 +51,17 @@ export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, 
         <TextInput autoFocus accessibilityLabel="Search titles and kits" placeholder="Search title, author, barcode or branch" value={query} onChangeText={setQuery} style={uiStyles.input} />
         <Note>Checked against the other loans and meetings in this schedule. Available titles have no conflicts. Difficult titles can still be chosen, but every kit has a conflict. Not possible titles cannot be chosen. Warnings do not block selection.</Note>
         <View accessibilityRole="tablist" style={styles.tiers}>
-          {tierOptions.map((option) => {
-            const active = tierFilter === option.value;
+          {listOptions.map((option) => {
+            const active = listFilter === option.value;
             return <Pressable key={option.value} accessibilityRole="tab" accessibilityState={{ selected: active }}
-              onPress={() => setTierFilter(option.value)} style={({ pressed }) => [styles.tier, active && styles.tierActive, pressed && uiStyles.pressed]}>
+              onPress={() => setListFilter(option.value)} style={({ pressed }) => [styles.tier, active && styles.tierActive, pressed && uiStyles.pressed]}>
               <Text style={[styles.tierText, active && styles.tierTextActive]}>{option.label} ({counts[option.value]})</Text>
             </Pressable>;
           })}
         </View>
-        <Note>{shown.length} of {groups.length} titles shown{tierFilter === 'difficult' ? '. Least problematic first: the longest gap between a return and the next pickup comes first, overlaps last.' : ''}</Note>
+        <Note>{shown.length} of {groups.length} titles shown. Least severe first: the longest gap between a return and the next pickup comes first, overlaps last.</Note>
         <FlatList data={ordered} keyExtractor={(item) => item.group.titleId} keyboardShouldPersistTaps="handled" style={styles.list}
-          ListEmptyComponent={<Note>{query.trim() || tierFilter !== 'all' ? 'Nothing matches this search and filter.' : 'No titles to choose from.'}</Note>}
+          ListEmptyComponent={<Note>{query.trim() || listFilter !== 'all' ? 'Nothing matches this search and filter.' : 'No titles to choose from.'}</Note>}
           renderItem={({ item }) => <TitleGroup group={item.group} tier={item.tier} score={item.score} previews={item.previews} selected={selected} pendingKitId={pendingKitId}
             onSelect={(id) => { onSelect(id); onClose(); }} />} />
         <Actions><Action title="Close picker" onPress={onClose} /></Actions>
