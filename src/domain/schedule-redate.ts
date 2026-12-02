@@ -4,9 +4,27 @@ import { slotMeetingDate } from './cadence';
 import { formatDay, meetingLabel } from './assignment-issue';
 import type { Assignment, Cycle, Data, Slot } from './model';
 
-// Re-dates one fixed meeting and recalculates its pickup and return. A blank pickup date uses the automatic rule.
+type Workspace = { base: Data; cycle: Cycle; assignments: Assignment[] };
+
+// The rule's pickup and return for a dated slot, using the same previous-meeting lookup as moveSlotDate.
+function ruleWindowFor(workspace: Workspace, slot: Slot, club: Data['clubs'][number]) {
+  const previousMeeting = previousMeetingFor(workspace.cycle, slot, club, (slotId) => workspace.assignments.find((item) => item.slotId === slotId)?.meeting);
+  return windowFor(workspace.base, club, slot.meeting ?? '', previousMeeting);
+}
+
+// Pickup and return dates that were set by hand, as editable text. Empty means the value follows the rule.
+export function manualDatesFor(workspace: Workspace, slotId: string): { pickup: string; return: string } {
+  const slot = workspace.cycle.slots.find((item) => item.id === slotId);
+  const club = workspace.base.clubs.find((item) => item.id === slot?.clubId);
+  const assignment = workspace.assignments.find((item) => item.slotId === slotId);
+  if (!slot?.meeting || !club || !assignment) return { pickup: '', return: '' };
+  const rule = ruleWindowFor(workspace, slot, club);
+  return { pickup: assignment.ready !== rule.ready ? assignment.ready : '', return: assignment.due !== rule.due ? assignment.due : '' };
+}
+
+// Re-dates one fixed meeting and recalculates its pickup and return. Blank pickup or return dates use the automatic rule.
 // Returns the problems the new dates would create.
-export function moveSlotDate(workspace: { base: Data; cycle: Cycle; assignments: Assignment[] }, slotId: string, date: string, pickupDate?: string):
+export function moveSlotDate(workspace: Workspace, slotId: string, date: string, pickupDate?: string, returnOn?: string):
   { error: string } | { cycle: Cycle; assignments: Assignment[]; problems: string[] } {
   const { base, cycle, assignments } = workspace;
   const slot = cycle.slots.find((item) => item.id === slotId);
@@ -31,9 +49,14 @@ export function moveSlotDate(workspace: { base: Data; cycle: Cycle; assignments:
     if (!validDate(manualPickup)) return { error: 'Enter a valid pickup date (YYYY-MM-DD).' };
     if (manualPickup > date) return { error: 'The pickup date must be on or before the meeting.' };
   }
+  const manualReturn = returnOn?.trim() ? returnOn.trim() : null;
+  if (manualReturn !== null) {
+    if (!validDate(manualReturn)) return { error: 'Enter a valid return date (YYYY-MM-DD).' };
+    if (manualReturn < date) return { error: 'The return date must be on or after the meeting.' };
+  }
   const ready = manualPickup ?? pickup.ready;
   if (ready <= cycle.deadline) return { error: `The pickup date ${formatDay(ready)} must be after the preference deadline.` };
-  const next: Assignment = { ...current, ...pickup, ready };
+  const next: Assignment = { ...current, ...pickup, ready, due: manualReturn ?? pickup.due };
   const nextAssignments = assignments.map((item) => item.id === next.id ? next : item);
   const others = [...base.assignments.filter((item) => item.cycleId !== cycle.id), ...nextAssignments];
   // Validate against the moved cycle so the slot's new meeting date is the one checked.
@@ -92,7 +115,11 @@ export function reconcileSchedule(workspace: { base: Data; cycle: Cycle; assignm
     const club = base.clubs.find((item) => item.id === current.clubId);
     if (current.locked || !slot?.meeting || !club) return current;
     const previousMeeting = previousMeetingFor(nextCycle, slot, club, () => undefined);
-    return { ...current, ...windowFor(base, club, slot.meeting, previousMeeting) };
+    const rule = windowFor(base, club, slot.meeting, previousMeeting);
+    // Manual dates are kept while the meeting stays put. A moved meeting takes the rule again.
+    const stayed = cycle.slots.find((item) => item.id === slot.id)?.meeting === slot.meeting;
+    const manual = stayed ? manualDatesFor(workspace, slot.id) : { pickup: '', return: '' };
+    return { ...current, ...rule, ready: manual.pickup || rule.ready, due: manual.return || rule.due };
   });
   const others = [...base.assignments.filter((item) => item.cycleId !== cycle.id), ...nextAssignments];
   const warnings: string[] = [];

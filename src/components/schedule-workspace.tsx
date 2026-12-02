@@ -10,7 +10,7 @@ import { validDate } from '../domain/dates';
 import { generationConfirmation, scheduleSelectionPending } from '../domain/schedule-pending';
 import type { Assignment, Cycle, Data, Title } from '../domain/model';
 import { saveValidatedSchedule, validateSchedule, type ScheduleBasis, type ScheduleValidation } from '../state/api';
-import { moveSlotDate, reconcileSchedule } from '../domain/schedule-redate';
+import { manualDatesFor, moveSlotDate, reconcileSchedule } from '../domain/schedule-redate';
 import { useShared } from '../state/shared';
 import { useNavigationGuard } from './navigation-guard';
 import { SearchPickerPanel } from './search-picker';
@@ -56,6 +56,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   const [initialMeeting, setInitialMeeting] = useState('');
   const [moveDate, setMoveDate] = useState('');
   const [movePickup, setMovePickup] = useState('');
+  const [moveReturn, setMoveReturn] = useState('');
   const [kitId, setKitId] = useState('');
   const [swapId, setSwapId] = useState('');
   const [activePicker, setActivePicker] = useState<'title' | 'swap' | null>(null);
@@ -159,7 +160,8 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     setSelectedSlotId(slotId);
     setMeeting(meetingFor(slot, club, assignment?.meeting));
     setInitialMeeting(meetingFor(slot, club, assignment?.meeting));
-    setMoveDate(slot.meeting ?? ''); setMovePickup('');
+    const manual = manualDatesFor(next, slotId);
+    setMoveDate(slot.meeting ?? ''); setMovePickup(manual.pickup); setMoveReturn(manual.return);
     setKitId(assignment?.kitId ?? '');
     setSwapId('');
     setMessage('');
@@ -417,14 +419,16 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
       if (selected && selected.meeting === meeting) { next.ready = selected.ready; next.due = selected.due; }
       change([...assignments.filter((item) => item.slotId !== selectedSlot.id), next]);
     }
-    const moveChanged = !!slot.meeting && (moveDate !== slot.meeting || movePickup.trim() !== '');
-    const movePreview = moveChanged ? moveSlotDate(workspace, selectedSlot.id, moveDate, movePickup) : null;
+    const manualNow = manualDatesFor(workspace, selectedSlot.id);
+    const moveChanged = !!slot.meeting && (moveDate !== slot.meeting || movePickup.trim() !== manualNow.pickup || moveReturn.trim() !== manualNow.return);
+    const movePreview = moveChanged ? moveSlotDate(workspace, selectedSlot.id, moveDate, movePickup, moveReturn) : null;
     const requestMove = () => {
-      const result = moveSlotDate(workspace, selectedSlot.id, moveDate, movePickup);
+      const result = moveSlotDate(workspace, selectedSlot.id, moveDate, movePickup, moveReturn);
       if ('error' in result) { setMessage(result.error); return; }
       const apply = () => {
         setWorkspace({ ...workspace, cycle: result.cycle, assignments: result.assignments, generationProblems: [] });
-        setMeeting(moveDate); setInitialMeeting(moveDate); setMovePickup(''); setValidation(null); setMessage('');
+        const manual = manualDatesFor({ base: workspace.base, cycle: result.cycle, assignments: result.assignments }, selectedSlot.id);
+        setMeeting(moveDate); setInitialMeeting(moveDate); setMovePickup(manual.pickup); setMoveReturn(manual.return); setValidation(null); setMessage('');
       };
       if (result.problems.length) setPendingAction({ description: [...result.problems, 'Move this meeting anyway?'].join('\n'), confirmLabel: 'Move anyway', run: apply });
       else apply();
@@ -474,10 +478,11 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
       </View>}
       {!slot.meeting && <Field label="Meeting date (YYYY-MM-DD)" value={meeting} onChangeText={setMeeting} editable={!busy && !selected?.locked} />}
       {slot.meeting && <View style={{ gap: 5 }}>
-        <Field label="Move meeting to (YYYY-MM-DD)" value={moveDate} onChangeText={(value) => { setMoveDate(value); setMovePickup(''); }} editable={!busy && !selected?.locked} />
+        <Field label="Move meeting to (YYYY-MM-DD)" value={moveDate} onChangeText={(value) => { setMoveDate(value); setMovePickup(''); setMoveReturn(''); }} editable={!busy && !selected?.locked} />
         <Field label="Pickup date (YYYY-MM-DD, blank for automatic)" value={movePickup} onChangeText={setMovePickup} editable={!busy && !selected?.locked && !!selected} />
+        <Field label="Return date (YYYY-MM-DD, blank for automatic)" value={moveReturn} onChangeText={setMoveReturn} editable={!busy && !selected?.locked && !!selected} />
         {movePreview && !('error' in movePreview) && movePreview.assignments.find((item) => item.slotId === selectedSlot.id) && <Note>
-          Pickup {movePreview.assignments.find((item) => item.slotId === selectedSlot.id)?.ready} to {movePreview.assignments.find((item) => item.slotId === selectedSlot.id)?.due}
+          Pickup {movePreview.assignments.find((item) => item.slotId === selectedSlot.id)?.ready}, return {movePreview.assignments.find((item) => item.slotId === selectedSlot.id)?.due}
         </Note>}
         {movePreview && 'error' in movePreview && <Text style={{ color: '#a22525' }}>{movePreview.error}</Text>}
         {movePreview && !('error' in movePreview) && movePreview.problems.map((problem) => <Text key={problem} style={{ color: '#9a5b00' }}>{problem}</Text>)}

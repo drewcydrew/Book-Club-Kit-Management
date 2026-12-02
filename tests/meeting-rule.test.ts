@@ -3,7 +3,7 @@ import test from 'node:test';
 import { meetingDate, meetingRuleLabel, pickupDate, pickupOffsetLabel, preserveUnassignedMeetingDates, returnDate } from '../src/domain/meeting-rule';
 import { draft, loanOverrun, meetingFor } from '../src/domain/logic';
 import { slotChanges } from '../src/domain/cycle-overview';
-import { moveSlotDate, reconcileSchedule } from '../src/domain/schedule-redate';
+import { moveSlotDate, manualDatesFor, reconcileSchedule } from '../src/domain/schedule-redate';
 import { staffCalendarMonths } from '../src/domain/staff-calendar';
 import { seed } from '../src/domain/seed';
 import type { Assignment, Cycle, MeetingWeekday } from '../src/domain/model';
@@ -170,6 +170,35 @@ test('reconcile leaves locked assignments and meetings that would fall on or bef
   assert.deepEqual(lockedResult.changes, []);
   assert.equal(lockedResult.assignments[0], locked);
   assert.equal(lockedResult.skipped.length, 1);
+});
+
+test('manual pickup and return dates survive reconcile while the meeting stays put, and reset when reconcile moves it', () => {
+  const data = seed();
+  data.clubs = [{ ...data.clubs[0], history: [], meetingWeekday: 1 as const, meetingOccurrence: 1 as const }];
+  data.kits = data.kits.filter((kit) => kit.id === 'k1');
+  data.ballots = [];
+  data.assignments = [];
+  const slots = (meeting: string) => [{ id: 'jan', clubId: 'c1', month: '2027-01', meeting }];
+  const cycle = { ...data.cycles[0], deadline: '2026-12-01', startsOn: '2027-01-01', endsOn: '2027-02-28', finalized: { c1: ['t1'] }, slots: slots('2027-01-04') };
+  data.cycles = [cycle];
+  const assignment: Assignment = { id: 'a', cycleId: cycle.id, slotId: 'jan', clubId: 'c1', kitId: 'k1',
+    ready: pickupDate('2027-01-04', data.clubs[0]), meeting: '2027-01-04', due: returnDate('2027-01-04'), locked: false };
+
+  const edited = moveSlotDate({ base: data, cycle, assignments: [assignment] }, 'jan', '2027-01-04', '2026-12-28', '2027-01-20');
+  assert.ok(!('error' in edited));
+  assert.deepEqual(manualDatesFor({ base: data, cycle: edited.cycle, assignments: edited.assignments }, 'jan'), { pickup: '2026-12-28', return: '2027-01-20' });
+  assert.ok('error' in moveSlotDate({ base: data, cycle, assignments: [assignment] }, 'jan', '2027-01-04', '', '2027-01-03'));
+  const stayed = reconcileSchedule({ base: data, cycle: edited.cycle, assignments: edited.assignments });
+  assert.deepEqual(stayed.changes, []);
+  assert.equal(stayed.assignments[0].ready, '2026-12-28');
+  assert.equal(stayed.assignments[0].due, '2027-01-20');
+
+  const offRule = { ...cycle, slots: slots('2027-01-11') };
+  const offRuleAssignment: Assignment = { ...assignment, meeting: '2027-01-11', ready: '2026-12-28', due: '2027-01-20' };
+  const moved = reconcileSchedule({ base: data, cycle: offRule, assignments: [offRuleAssignment] });
+  assert.deepEqual(moved.changes, [{ slotId: 'jan', from: '2027-01-11', to: '2027-01-04' }]);
+  assert.equal(moved.assignments[0].ready, pickupDate('2027-01-04', data.clubs[0]));
+  assert.equal(moved.assignments[0].due, returnDate('2027-01-04'));
 });
 
 test('staff calendar marks meeting, pickup and return dates for shown clubs and lists undated meetings separately', () => {
