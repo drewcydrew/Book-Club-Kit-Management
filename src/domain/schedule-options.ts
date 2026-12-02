@@ -115,10 +115,11 @@ export function previewScheduleKit(data: Data, cycle: Cycle, slot: Slot, meeting
   const candidate: Assignment = { id: previewId, cycleId: cycle.id, slotId: slot.id, clubId: slot.clubId,
     kitId: kit.id, ...fresh, locked: false };
   if (selected && selected.meeting === meeting) { candidate.ready = selected.ready; candidate.due = selected.due; }
-  const issues = assignmentIssues(data, candidate, [...others, candidate], kitsById);
-  const overrun = longLoanIssue(data, candidate);
+  const scoped: Data = { ...data, cycles: [...data.cycles.filter((item) => item.id !== cycle.id), cycle] };
+  const issues = assignmentIssues(scoped, candidate, [...others, candidate], kitsById);
+  const overrun = longLoanIssue(scoped, candidate);
   if (overrun) issues.push(overrun);
-  const messages = [...new Set(issues.map((issue) => describeIssue(data, issue)))];
+  const messages = [...new Set(issues.map((issue) => describeIssue(scoped, issue)))];
   if (!(selected && selected.meeting === meeting) && fresh.ready <= cycle.deadline) {
     messages.unshift(`The pickup date ${fresh.ready} must be after the preference deadline.`);
   }

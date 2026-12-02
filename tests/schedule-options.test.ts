@@ -150,9 +150,11 @@ test('a skipped-month slot explains a long loan with its days, not a generic con
     { id: 's2', clubId: 'c1', month: '2027-02', meeting: '2027-02-10' },
   ];
   data.assignments = [];
+  const serverData = { ...data, cycles: data.cycles.map((item) => item.id === cycle.id
+    ? { ...item, slots: item.slots.filter((slot) => slot.id !== 'sj') } : item) };
   const kits = new Map(data.kits.map((kit) => [kit.id, kit]));
   const titles = new Map(data.titles.map((title) => [title.id, title]));
-  const previews = data.kits.map((kit) => previewScheduleKit(data, cycle, cycle.slots[1], '2027-01-14', undefined, kit,
+  const previews = data.kits.map((kit) => previewScheduleKit(serverData, cycle, cycle.slots[1], '2027-01-14', undefined, kit,
     data.assignments, false, kits, titles));
   assert.equal(difficultyScore(previews), null);
   assert.match(difficultReason(previews, null), /49 days/);
