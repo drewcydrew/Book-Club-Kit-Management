@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seed } from '../src/domain/seed';
-import { filterScheduleTitleGroups, previewScheduleKit, scheduleTitleGroups } from '../src/domain/schedule-options';
+import { bySeverity, difficultyScore, filterScheduleTitleGroups, kitTier, previewScheduleKit, scheduleTitleGroups, titleTier } from '../src/domain/schedule-options';
 import type { Assignment } from '../src/domain/model';
 
 function fixture() {
@@ -52,6 +52,7 @@ test('kit previews replace the current slot and preserve its loan window when ch
   assert.equal(preview('k1').state, 'warning');
   assert.match(preview('k1').messages.join(' '), /longer than the 28 days loan period/);
   assert.match(preview('k2').messages.join(' '), /before it is back/);
+  assert.ok((preview('k2').gap ?? 0) < 0);
   assert.equal(preview('k1', 'bad-date').state, 'unknown');
   assert.equal(preview('k1', current.meeting, true).state, 'unknown');
   other.due = 'invalid';
@@ -91,4 +92,27 @@ test('changing a flexible meeting date recalculates its loan window', () => {
   const preview = previewScheduleKit(data, cycle, slot, '2026-01-05', current, kits.get('k2')!,
     [current, other], false, kits, titles);
   assert.match(preview.messages.join(' '), /loan from pickup to return is 42 days/);
+});
+
+test('title tiers: available when any kit is clear, difficult when all kits conflict, impossible otherwise', () => {
+  const clear = { state: 'clear' as const, messages: [] };
+  const warning = { state: 'warning' as const, messages: ['conflict'] };
+  const unknown = { state: 'unknown' as const, messages: ['unavailable'] };
+  assert.equal(kitTier(clear), 'available');
+  assert.equal(kitTier(warning), 'difficult');
+  assert.equal(kitTier(unknown), 'impossible');
+  assert.equal(titleTier([warning, clear]), 'available');
+  assert.equal(titleTier([warning, warning]), 'difficult');
+  assert.equal(titleTier([warning, unknown]), 'difficult');
+  assert.equal(titleTier([unknown]), 'impossible');
+  assert.equal(titleTier([]), 'impossible');
+});
+
+test('difficult titles order from largest gap to overlaps, with unmeasured titles last', () => {
+  const kit = (gap?: number) => ({ state: 'warning' as const, messages: [], gap });
+  const titles: Record<string, ReturnType<typeof kit>[]> = { a: [kit(-4), kit(2)], b: [kit(-1)], c: [kit()], d: [kit(10)] };
+  assert.equal(difficultyScore(titles.a), 2);
+  assert.equal(difficultyScore(titles.c), null);
+  const ordered = Object.keys(titles).sort((x, y) => bySeverity(difficultyScore(titles[x]), difficultyScore(titles[y])));
+  assert.deepEqual(ordered, ['d', 'a', 'b', 'c']);
 });

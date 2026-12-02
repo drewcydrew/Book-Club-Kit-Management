@@ -16,6 +16,8 @@ export type AssignmentIssue =
       otherClubId: string; otherCycleId: string; otherReady: string; otherDue: string }
   | { kind: 'longLoan'; days: number; loanDays: number; bufferDays: number };
 
+export type LoanClashIssue = Extract<AssignmentIssue, { kind: 'loanClash' }>;
+
 const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -40,6 +42,18 @@ const clubName = (data: Data, clubId: string) => data.clubs.find((item) => item.
 const titleName = (data: Data, titleId: string) => data.titles.find((item) => item.id === titleId)?.name ?? 'this book';
 const kitTitle = (data: Data, kitId: string) => titleName(data, data.kits.find((item) => item.id === kitId)?.titleId ?? '');
 const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`;
+
+// Days from one club returning a book to the other club collecting it. Negative means the pickup is before the return.
+export function clashGap(issue: LoanClashIssue): number {
+  const thisReturnsFirst = issue.due <= issue.otherDue;
+  return thisReturnsFirst ? daysBetween(issue.due, issue.otherReady) : daysBetween(issue.otherDue, issue.ready);
+}
+
+export function describeGap(gap: number): string {
+  if (gap < 0) return `Its best kit still overlaps: a club collects it ${days(-gap)} before it is back.`;
+  if (gap === 0) return 'Its best kit is returned on the day the next club collects it.';
+  return `Its best kit is returned ${days(gap)} before the next club collects it.`;
+}
 
 export function describeIssue(data: Data, issue: AssignmentIssue): string {
   switch (issue.kind) {
@@ -67,7 +81,7 @@ export function describeIssue(data: Data, issue: AssignmentIssue): string {
       const nextClub = thisReturnsFirst ? otherClub : thisClub;
       const returnDay = thisReturnsFirst ? issue.due : issue.otherDue;
       const nextPickup = thisReturnsFirst ? issue.otherReady : issue.ready;
-      const gap = daysBetween(returnDay, nextPickup);
+      const gap = clashGap(issue);
       const title = kitTitle(data, issue.kitId);
       if (gap < 0) {
         return `${returnClub} is due to return "${title}" on ${formatDay(returnDay)}, but ${nextClub} is due to collect it on ${formatDay(nextPickup)}, before it is back.`;

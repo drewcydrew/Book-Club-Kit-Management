@@ -1,5 +1,6 @@
 import { validDate } from './dates';
-import { assignmentProblems, loanOverrun, previousMeetingFor, rankings, windowFor } from './logic';
+import { clashGap, describeIssue, type LoanClashIssue } from './assignment-issue';
+import { assignmentIssues, longLoanIssue, previousMeetingFor, rankings, windowFor } from './logic';
 import type { Assignment, Cycle, Data, Kit, Slot, Title } from './model';
 
 export type ScheduleTitleGroup = {
@@ -10,7 +11,32 @@ export type ScheduleTitleGroup = {
   kits: Kit[];
 };
 
-export type KitPreview = { state: 'clear' | 'warning' | 'unknown'; messages: string[] };
+// gap: days between the worst return-to-pickup clash and the next pickup. Negative means an overlap.
+export type KitPreview = { state: 'clear' | 'warning' | 'unknown'; messages: string[]; gap?: number };
+export type ScheduleTier = 'available' | 'difficult' | 'impossible';
+
+export function kitTier(preview: KitPreview): ScheduleTier {
+  return preview.state === 'clear' ? 'available' : preview.state === 'warning' ? 'difficult' : 'impossible';
+}
+
+const tierRank: Record<ScheduleTier, number> = { available: 0, difficult: 1, impossible: 2 };
+
+// A title is only as hard to choose as its easiest kit. No kits means it cannot be chosen.
+export function titleTier(previews: KitPreview[]): ScheduleTier {
+  return previews.map(kitTier).sort((a, b) => tierRank[a] - tierRank[b])[0] ?? 'impossible';
+}
+
+// The easiest kit sets the title's score, so a title is scored by its largest gap. Null when no kit has a timing clash.
+export function difficultyScore(previews: KitPreview[]): number | null {
+  const gaps = previews.flatMap((preview) => preview.gap === undefined ? [] : [preview.gap]);
+  return gaps.length ? Math.max(...gaps) : null;
+}
+
+// Orders from least to most problematic: largest gap first, overlaps (negative) last, unmeasured titles at the end.
+export function bySeverity(a: number | null, b: number | null): number {
+  if (a === null || b === null) return (a === null ? 1 : 0) - (b === null ? 1 : 0);
+  return b - a;
+}
 
 export function scheduleTitleGroups(data: Data, cycle: Cycle, slot: Slot, assignments: Assignment[]): ScheduleTitleGroup[] {
   const priority = cycle.finalized[slot.clubId] ?? rankings(data, cycle, slot.clubId, true);
@@ -81,11 +107,13 @@ export function previewScheduleKit(data: Data, cycle: Cycle, slot: Slot, meeting
   const candidate: Assignment = { id: previewId, cycleId: cycle.id, slotId: slot.id, clubId: slot.clubId,
     kitId: kit.id, ...fresh, locked: false };
   if (selected && selected.meeting === meeting) { candidate.ready = selected.ready; candidate.due = selected.due; }
-  const messages = assignmentProblems(data, candidate, [...others, candidate], kitsById);
-  const overrun = loanOverrun(data, candidate);
-  if (overrun) messages.push(overrun);
+  const issues = assignmentIssues(data, candidate, [...others, candidate], kitsById);
+  const overrun = longLoanIssue(data, candidate);
+  if (overrun) issues.push(overrun);
+  const messages = [...new Set(issues.map((issue) => describeIssue(data, issue)))];
   if (!(selected && selected.meeting === meeting) && fresh.ready <= cycle.deadline) {
     messages.unshift(`The pickup date ${fresh.ready} must be after the preference deadline.`);
   }
-  return { state: messages.length ? 'warning' : 'clear', messages };
+  const gaps = issues.filter((issue): issue is LoanClashIssue => issue.kind === 'loanClash').map(clashGap);
+  return { state: messages.length ? 'warning' : 'clear', messages, gap: gaps.length ? Math.min(...gaps) : undefined };
 }
