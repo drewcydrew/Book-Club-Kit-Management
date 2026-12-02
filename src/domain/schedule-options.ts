@@ -78,7 +78,7 @@ export function previewScheduleKit(data: Data, cycle: Cycle, slot: Slot, meeting
   if (!Number.isFinite(data.library.loanDays) || !Number.isFinite(data.library.bufferDays)) {
     return { state: 'unknown', messages: ['Loan settings are unavailable.'] };
   }
-  if (!data.cycles.some((item) => item.id === cycle.id && item.slots.some((value) => value.id === slot.id && value.clubId === slot.clubId)) ||
+  if (!cycle.slots.some((value) => value.id === slot.id && value.clubId === slot.clubId) ||
       !data.clubs.some((club) => club.id === slot.clubId) || !kitsById.has(kit.id) || !titlesById.has(kit.titleId)) {
     return { state: 'unknown', messages: ['A meeting, club, kit or title is unavailable.'] };
   }
@@ -87,7 +87,7 @@ export function previewScheduleKit(data: Data, cycle: Cycle, slot: Slot, meeting
       selected.ready > meeting || selected.due < meeting)) ||
       others.some((a) => {
         const otherKit = kitsById.get(a.kitId);
-        const otherCycle = data.cycles.find((item) => item.id === a.cycleId);
+        const otherCycle = a.cycleId === cycle.id ? cycle : data.cycles.find((item) => item.id === a.cycleId);
         const otherSlot = otherCycle?.slots.find((item) => item.id === a.slotId && item.clubId === a.clubId);
         return (a.kitId === kit.id && (!validDate(a.ready) || !validDate(a.meeting) || !validDate(a.due) ||
           a.ready > a.meeting || a.meeting > a.due || !otherSlot ||

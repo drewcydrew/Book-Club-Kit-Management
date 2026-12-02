@@ -94,6 +94,30 @@ test('changing a flexible meeting date recalculates its loan window', () => {
   assert.match(preview.messages.join(' '), /loan from pickup to return is 42 days/);
 });
 
+test('kit previews accept a meeting added locally to a cycle the saved data does not yet contain', () => {
+  const { data, cycle, current, other } = fixture();
+  const local = { ...cycle, slots: [...cycle.slots, { id: 'new-slot', clubId: 'c1', month: '2026-03', meeting: '2026-03-10' }] };
+  const slot = local.slots[3];
+  const kits = new Map(data.kits.map((kit) => [kit.id, kit]));
+  const titles = new Map(data.titles.map((title) => [title.id, title]));
+  const preview = previewScheduleKit(data, local, slot, '2026-03-10', undefined, kits.get('k2')!,
+    [current, other], false, kits, titles);
+  assert.notEqual(preview.state, 'unknown');
+  assert.doesNotMatch(preview.messages.join(' '), /unavailable/);
+});
+
+test('kit previews use a same-cycle assignment moved locally, not its saved meeting', () => {
+  const { data, cycle, slot, current, duplicate } = fixture();
+  const local = { ...cycle, slots: cycle.slots.map((item) => item.id === 's2' ? { ...item, meeting: '2026-02-15' } : item) };
+  const movedDuplicate = { ...duplicate, meeting: '2026-02-15' };
+  const kits = new Map(data.kits.map((kit) => [kit.id, kit]));
+  const titles = new Map(data.titles.map((title) => [title.id, title]));
+  const preview = previewScheduleKit(data, local, slot, current.meeting, current, kits.get('k3')!,
+    [current, movedDuplicate], false, kits, titles);
+  assert.match(preview.messages.join(' '), /already has "A Map of Small Things" in this schedule/);
+});
+
+
 test('title tiers: available when any kit is clear, difficult when all kits conflict, impossible otherwise', () => {
   const clear = { state: 'clear' as const, messages: [] };
   const warning = { state: 'warning' as const, messages: ['conflict'] };
