@@ -46,6 +46,19 @@ export function bySeverity(a: number | null, b: number | null): number {
   return b - a;
 }
 
+// Available first, then difficult, then not possible. Within a tier, ranked titles come before unranked, then least severe first.
+export function compareScheduleTitles(a: { tier: ScheduleTier; rank: number | null; score: number | null }, b: { tier: ScheduleTier; rank: number | null; score: number | null }): number {
+  return tierRank[a.tier] - tierRank[b.tier] || Number(a.rank === null) - Number(b.rank === null) || bySeverity(a.score, b.score);
+}
+
+// Null for available titles; otherwise the reason a title is difficult or cannot be chosen.
+export function titleReason(group: ScheduleTitleGroup, tier: ScheduleTier, previews: KitPreview[], score: number | null): string | null {
+  return tier === 'available' ? null
+    : tier === 'difficult' ? `Every kit has a conflict. ${difficultReason(previews, score)}`
+    : !group.title ? 'This title is missing from the library.'
+    : group.kits.length ? 'Its kits cannot be checked right now.' : 'No physical kits available.';
+}
+
 export function scheduleTitleGroups(data: Data, cycle: Cycle, slot: Slot, assignments: Assignment[]): ScheduleTitleGroup[] {
   const priority = cycle.finalized[slot.clubId] ?? rankings(data, cycle, slot.clubId, true);
   const ranks = new Map(priority.map((titleId, index) => [titleId, index + 1]));

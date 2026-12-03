@@ -117,7 +117,6 @@ async function schedule(req, res, validateOnly) {
       const previous = existingById.get(a.id);
       const changed = !previous || previous.ready !== a.ready || previous.meeting !== a.meeting || previous.due !== a.due;
       if (changed && a.ready >= a.meeting) throw new HttpError(409,'Pickup must be before the meeting.');
-      if (changed && a.due !== addDays(a.meeting,7)) throw new HttpError(409,'Return must be 7 days after the meeting.');
       const loanLength = (Date.parse(`${a.due}T00:00:00Z`) - Date.parse(`${a.ready}T00:00:00Z`)) / 86400000;
       if (loanLength > settings.loan_days + settings.buffer_days) warn(a,{ kind:'longLoan', days:loanLength, loanDays:settings.loan_days, bufferDays:settings.buffer_days });
       if (readTitles.has(`${a.clubId}|${kit.titleId}`)) {

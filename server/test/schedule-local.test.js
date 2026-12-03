@@ -171,3 +171,47 @@ test('local schedule overrides require current specific validation and explicit 
   await pool.query("UPDATE cycles SET status='published' WHERE id='regen'");
   assert.equal((await req(`${regenRoute}/validate`, 'POST', { ...replacement, revision:regenSaved.json.revision, publish:true })).status, 409);
 });
+
+test('a changed return date may be earlier than seven days after the meeting', { skip: !enabled, timeout: 30000 }, async (t) => {
+  const schema = `schedule_${randomBytes(8).toString('hex')}`;
+  const admin = new Pool({ connectionString: url });
+  await admin.query(`CREATE SCHEMA "${schema}"`);
+  process.env.DATABASE_URL = url;
+  process.env.PGOPTIONS = `-c search_path=${schema}`;
+  const pool = require('../src/db').getPool();
+  let server;
+  t.after(async () => {
+    if (server) await new Promise((resolve) => server.close(resolve));
+    await pool.end();
+    await admin.query(`DROP SCHEMA "${schema}" CASCADE`);
+    await admin.end();
+  });
+  await require('../src/migrate').migrate(pool);
+  await require('../src/seed').seed(pool);
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}`;
+  async function req(path, method = 'GET', body) {
+    const response = await fetch(base + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {},
+      ...(body ? { body: JSON.stringify(body) } : {}) });
+    return { status: response.status, json: response.status === 204 ? null : await response.json() };
+  }
+  const plus = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86400000).toISOString().slice(0, 10);
+  const route = '/api/cycles/cycle1/schedule';
+  const cycle = (await req('/api/shared')).json.cycles.find((item) => item.id === 'cycle1');
+  const slot = cycle.slots.find((item) => item.id === 's1');
+  const ready = plus(slot.meeting, -21);
+  const earlyReturn = { id:`a-${slot.id}`, cycleId:cycle.id, slotId:slot.id, clubId:slot.clubId, kitId:'k3', ready,
+    meeting:slot.meeting, due:plus(slot.meeting, 3), locked:false };
+  const body = { revision:cycle.revision, assignments:[earlyReturn], publish:false, unlockIds:[] };
+
+  const validation = await req(`${route}/validate`, 'POST', body);
+  assert.equal(validation.status, 200, JSON.stringify(validation.json));
+  const saved = await req(route, 'PUT', { ...body, validationToken:validation.json.token, acknowledge:true });
+  assert.equal(saved.status, 200, JSON.stringify(saved.json));
+  const stored = (await req('/api/shared')).json.assignments.find((item) => item.id === earlyReturn.id);
+  assert.equal(stored.due, earlyReturn.due);
+
+  const beforeMeeting = { ...earlyReturn, due:plus(slot.meeting, -1) };
+  assert.equal((await req(route, 'PUT', { ...body, revision:saved.json.revision, assignments:[beforeMeeting] })).status, 400);
+});

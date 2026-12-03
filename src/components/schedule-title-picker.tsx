@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { bySeverity, difficultReason, difficultyScore, filterScheduleTitleGroups, kitTier, previewScheduleKit, scheduleTitleGroups, titleTier, type KitPreview, type ScheduleTier, type ScheduleTitleGroup } from '../domain/schedule-options';
+import { compareScheduleTitles, difficultyScore, filterScheduleTitleGroups, kitTier, previewScheduleKit, scheduleTitleGroups, titleReason, titleTier, type KitPreview, type ScheduleTier, type ScheduleTitleGroup } from '../domain/schedule-options';
+import { titlePickerCsv, type TitlePickerRow } from '../domain/schedule-export';
 import type { Assignment, Cycle, Data, Slot } from '../domain/model';
 import { TitleCover } from './title-cover';
+import { deliver } from './export-files';
 import { Action, Actions, Label, Note, styles as uiStyles } from './ui';
 
 type Props = {
@@ -23,6 +25,8 @@ type ListFilter = 'all' | 'ranked' | 'unranked';
 export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, pendingKitId, meeting, stale, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [listFilter, setListFilter] = useState<ListFilter>('all');
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const groups = useMemo(() => scheduleTitleGroups(data, cycle, slot, assignments).filter((group) => !group.alreadyAssigned), [data, cycle, slot, assignments]);
   const kitsById = useMemo(() => new Map(data.kits.map((kit) => [kit.id, kit])), [data.kits]);
   const titlesById = useMemo(() => new Map(data.titles.map((title) => [title.id, title])), [data.titles]);
@@ -40,10 +44,35 @@ export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, 
     unranked: searched.filter((item) => item.group.rank === null).length,
   };
   const shown = listFilter === 'all' ? searched : searched.filter((item) => (item.group.rank !== null) === (listFilter === 'ranked'));
-  const ordered = [...shown].sort((a, b) => Number(a.group.rank === null) - Number(b.group.rank === null) || bySeverity(a.score, b.score));
+  const ordered = [...shown].sort((a, b) => compareScheduleTitles(
+    { tier: a.tier, rank: a.group.rank, score: a.score }, { tier: b.tier, rank: b.group.rank, score: b.score }));
   const listOptions: { value: ListFilter; label: string }[] = [
     { value: 'all', label: 'All' }, { value: 'ranked', label: 'Ranked' }, { value: 'unranked', label: 'Unranked' },
   ];
+
+  async function exportCsv() {
+    setExporting(true);
+    setExportError('');
+    try {
+      const rows: TitlePickerRow[] = ordered.map((item) => ({
+        title: item.group.title?.name ?? `Missing title ${item.group.titleId}`,
+        author: item.group.title?.author ?? '',
+        isbn: item.group.title?.isbn ?? '',
+        rank: item.group.rank,
+        availability: tierLabel[item.tier],
+        reason: titleReason(item.group, item.tier, [...item.previews.values()], item.score) ?? 'No conflicts',
+        kits: item.group.kits.map((kit) => `${kit.barcode} · ${kit.branch} · ${kit.status}`),
+      }));
+      const date = new Date().toISOString().slice(0, 10);
+      const club = data.clubs.find((item) => item.id === slot.clubId)?.name ?? 'club';
+      const slug = club.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'club';
+      await deliver(titlePickerCsv(rows), `book-club-titles-${slug}-${slot.month}-${date}.csv`, 'text/csv', 'Export titles');
+    } catch (cause: unknown) {
+      setExportError(cause instanceof Error ? cause.message : 'Unable to export titles.');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return <View style={styles.panel}>
     <Label>Choose a title and kit</Label>
@@ -58,7 +87,10 @@ export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, 
             </Pressable>;
           })}
         </View>
-        <Note>{shown.length} of {groups.length} titles shown. Least severe first: the longest gap between a return and the next pickup comes first, overlaps last.</Note>
+        <Note>{shown.length} of {groups.length} titles shown. Available first, then difficult, then not possible. Within each, least severe first: the longest gap between a return and the next pickup comes first, overlaps last.</Note>
+        <Actions><Action title={exporting ? 'Preparing export…' : 'Export CSV'} disabled={exporting || !ordered.length} onPress={() => { void exportCsv(); }} /></Actions>
+        <Note>The CSV lists the titles shown above, with their availability for this meeting, so the list can be shared with the club.</Note>
+        {exportError ? <Text style={{ color: '#a22525' }}>Unable to export titles: {exportError}</Text> : null}
         <FlatList data={ordered} keyExtractor={(item) => item.group.titleId} keyboardShouldPersistTaps="handled" style={styles.list}
           ListEmptyComponent={<Note>{query.trim() || listFilter !== 'all' ? 'Nothing matches this search and filter.' : 'No titles to choose from.'}</Note>}
           renderItem={({ item }) => <TitleGroup group={item.group} tier={item.tier} score={item.score} previews={item.previews} selected={selected} pendingKitId={pendingKitId}
@@ -82,10 +114,7 @@ function TitleGroup({ group, tier, score, previews, selected, pendingKitId, onSe
   onSelect: (id: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const reason = tier === 'available' ? null
-    : tier === 'difficult' ? `Every kit has a conflict. ${difficultReason([...previews.values()], score)}`
-    : !group.title ? 'This title is missing from the library.'
-    : group.kits.length ? 'Its kits cannot be checked right now.' : 'No physical kits available.';
+  const reason = titleReason(group, tier, [...previews.values()], score);
   return <View style={styles.group}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
       style={({ pressed }) => [styles.groupHeader, pressed && uiStyles.pressed]}>

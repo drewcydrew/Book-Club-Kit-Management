@@ -4,7 +4,7 @@ import test from 'node:test';
 import fontkit from '@pdf-lib/fontkit';
 import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from 'pdf-lib';
 import { seed } from '../src/domain/seed';
-import { makeMemberScheduleExport, makeScheduleExport, scheduleCsv } from '../src/domain/schedule-export';
+import { makeMemberScheduleExport, makeScheduleExport, scheduleCsv, titlePickerCsv } from '../src/domain/schedule-export';
 import { makeSchedulePdf } from '../src/domain/schedule-pdf';
 import { focusedScheduleClub, scheduleClubsMatchingTitle, scheduleGrid } from '../src/domain/cycle-overview';
 
@@ -326,6 +326,17 @@ test('one highlighted match draws a single-page PDF and reports invalid covers',
   assert.ok(streams instanceof PDFArray);
   const content = Buffer.from(decodePDFRawStream(streams.lookup(0, PDFRawStream)).decode()).toString('ascii');
   assert.ok(!/0\.145 0\.388 0\.922 RG\n[^\n]+ w\n\[\] 0 d\n([\d.]+) ([\d.]+) m\n\1 \2 m\n([\d.]+) ([\d.]+) l\nS/.test(content));
+});
+
+test('title picker CSV quotes fields, protects formulas and labels unranked rows', () => {
+  const csv = titlePickerCsv([
+    { title: '=Risk, "Book"', author: 'A', isbn: '123', rank: null, availability: 'Not possible', reason: 'Its kits cannot be checked right now.', kits: ['K1 · North · Available', 'K2 · South · On loan'] },
+    { title: 'Ranked', author: 'B', isbn: '', rank: 2, availability: 'Available', reason: 'No conflicts', kits: [] },
+  ]);
+  assert.ok(csv.startsWith('\uFEFF"Title","Author","ISBN","Ranking","Availability","Reason","Kits"\r\n'));
+  assert.ok(csv.includes('"\'=Risk, ""Book""","A","123","Unranked","Not possible","Its kits cannot be checked right now.","K1 · North · Available; K2 · South · On loan"'));
+  assert.ok(csv.includes('"Ranked","B","","Priority 2","Available","No conflicts",""'));
+  assert.ok(csv.endsWith('\r\n'));
 });
 
 test('CSV quotes fields, protects spreadsheet formulas and identifies unsaved scope', () => {

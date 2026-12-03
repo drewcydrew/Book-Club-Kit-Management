@@ -4,6 +4,17 @@ import { fairness, rankings } from './logic';
 import type { Cycle, Data } from './model';
 import { csvCell } from './csv';
 
+export type TitlePickerRow = {
+  title: string; author: string; isbn: string; rank: number | null; availability: string; reason: string; kits: string[];
+};
+
+export function titlePickerCsv(rows: readonly TitlePickerRow[]): string {
+  const headers = ['Title', 'Author', 'ISBN', 'Ranking', 'Availability', 'Reason', 'Kits'];
+  const lines = rows.map((row) => [row.title, row.author, row.isbn, row.rank === null ? 'Unranked' : `Priority ${row.rank}`,
+    row.availability, row.reason, row.kits.join('; ')].map(csvCell).join(','));
+  return `\uFEFF${[headers.map(csvCell).join(','), ...lines].join('\r\n')}\r\n`;
+}
+
 export type StaffScheduleView = 'grid' | 'meetings' | 'kits';
 
 export interface ExportMeeting {

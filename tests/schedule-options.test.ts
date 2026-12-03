@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seed } from '../src/domain/seed';
-import { bySeverity, difficultReason, difficultyScore, filterScheduleTitleGroups, kitTier, previewScheduleKit, scheduleTitleGroups, titleTier } from '../src/domain/schedule-options';
+import { bySeverity, compareScheduleTitles, difficultReason, difficultyScore, filterScheduleTitleGroups, kitTier, previewScheduleKit, scheduleTitleGroups, titleReason, titleTier } from '../src/domain/schedule-options';
 import type { Assignment } from '../src/domain/model';
 
 function fixture() {
@@ -139,6 +139,26 @@ test('difficult titles order from largest gap to overlaps, with unmeasured title
   assert.equal(difficultyScore(titles.c), null);
   const ordered = Object.keys(titles).sort((x, y) => bySeverity(difficultyScore(titles[x]), difficultyScore(titles[y])));
   assert.deepEqual(ordered, ['d', 'a', 'b', 'c']);
+});
+
+test('title picker order puts available titles first on every tab, then difficult, then not possible', () => {
+  const item = (name: string, tier: 'available' | 'difficult' | 'impossible', rank: number | null, score: number | null = null) => ({ name, tier, rank, score });
+  const items = [
+    item('unranked difficult', 'difficult', null, 3),
+    item('not possible', 'impossible', 1),
+    item('unranked available', 'available', null),
+    item('ranked difficult', 'difficult', 2, 5),
+    item('ranked available', 'available', 1),
+  ];
+  assert.deepEqual([...items].sort(compareScheduleTitles).map((entry) => entry.name),
+    ['ranked available', 'unranked available', 'ranked difficult', 'unranked difficult', 'not possible']);
+});
+
+test('title reasons are null only for available titles, so every difficult or impossible title explains itself', () => {
+  const group = { titleId: 't', title: undefined, rank: null, alreadyAssigned: false, kits: [] };
+  assert.equal(titleReason(group, 'available', [], null), null);
+  assert.equal(titleReason(group, 'impossible', [], null), 'This title is missing from the library.');
+  assert.match(titleReason(group, 'difficult', [{ state: 'warning', messages: [], gap: 4 }], 4) ?? '', /^Every kit has a conflict\./);
 });
 
 test('a skipped-month slot explains a long loan with its days, not a generic conflict', () => {
