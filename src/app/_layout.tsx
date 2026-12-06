@@ -87,5 +87,7 @@ function AuthenticatedLayout() {
 }
 
 export default function Layout() {
+  const pathname = usePathname();
+  if (pathname === '/about') return <View style={styles.shell}><Slot /></View>;
   return <AuthProvider><LibraryServiceProvider><AuthenticatedLayout /></LibraryServiceProvider></AuthProvider>;
 }

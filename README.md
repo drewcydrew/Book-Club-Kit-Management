@@ -322,6 +322,16 @@ The last administrator cannot be deleted or demoted. Memberships and users refer
 
 Increasing the turnaround buffer is rejected if it would make existing assignments overlap. Existing assignments retain their original loan dates when the loan length changes.
 
+## Promotional page and web deployment
+
+Share **https://bookclubparadise.app/about** to introduce Book Club Paradise and its basic features to library staff. The public promotional page requires no sign-in or library selection. Its **Try app** links open the existing Home page at **https://bookclubparadise.app/**.
+
+On Home, choose a library service, then select an available fictional demo member or sign in with an existing administrator account. Public demo access does not grant staff management access. Use fictional data only; the prototype's access limitations described above still apply.
+
+Deploy the frontend through the existing Render static site and custom domain. Preserve its existing public Expo environment variables and build steps; the web export command is `npx expo export -p web`, with `dist` as the publish directory. A clean dependency installation uses `npm ci` from the repository root.
+
+The app uses Expo Router's single-page web output. In Render, keep a **Rewrite** rule from `/*` to `/index.html`, after any more-specific rules, so shared routes and reloads work without changing the browser URL. Do not use a redirect to Home. No backend changes or database migrations are required for this page. After deployment, verify `/about` directly in a fresh browser, reload it, and check that both **Try app** links open the normal Home flow. The URL is ready to share only once that deployment is verified.
+
 ## Deploy the backend to Render
 
 Connect the repository to a Node web service with:
