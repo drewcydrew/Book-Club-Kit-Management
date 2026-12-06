@@ -1,89 +1,51 @@
-import { Link } from 'expo-router';
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFonts } from 'expo-font';
+import React, { useEffect, useRef } from 'react';
+import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Card, Label, Note, styles as uiStyles } from '../components/ui';
+import { Benefits, ClosingCta, Features, Footer, Header, Hero, Partner, Story } from '../components/about/sections';
+import { colors, fontFiles, useAboutLayout } from '../components/about/theme';
 
-const features = [
-  {
-    title: 'Catalogue and kits',
-    description: 'Organise titles and physical kits, with copy counts, barcodes and searchable genre and book-club vibe labels.',
-  },
-  {
-    title: 'Clubs and reading preferences',
-    description: 'Manage clubs and meeting rules, gather ranked book choices, and compare demand across clubs.',
-  },
-  {
-    title: 'Schedule planning',
-    description: 'Generate and review proposed schedules using reading preferences and kit availability. Adjust assignments before saving and publishing.',
-  },
-  {
-    title: 'Kit circulation',
-    description: 'Record kit pickups and returns and review kit status, keeping lending activity alongside your schedule.',
-  },
-  {
-    title: 'Share useful schedules',
-    description: 'Export schedules and printable club handouts to help staff and clubs see what is coming next.',
-  },
-  {
-    title: 'Library services',
-    description: 'Organise separate catalogues, clubs and schedules for different library services.',
-  },
-];
-
-function TryApp() {
-  const [focused, setFocused] = useState(false);
-  return <Link href="/" asChild>
-    <Pressable onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      style={StyleSheet.flatten([uiStyles.button, uiStyles.primaryButton, styles.cta, focused && styles.focusedCta])}>
-      <Text style={[uiStyles.buttonText, uiStyles.primaryButtonText]}>Try app</Text>
-    </Pressable>
-  </Link>;
+function useDocumentMeta(title: string, description: string) {
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const previousTitle = document.title;
+    document.title = title;
+    const existing = document.querySelector('meta[name="description"]');
+    const meta = existing ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'description' }));
+    const previousDescription = meta.getAttribute('content');
+    meta.setAttribute('content', description);
+    return () => {
+      document.title = previousTitle;
+      if (existing) existing.setAttribute('content', previousDescription ?? ''); else meta.remove();
+    };
+  }, [title, description]);
 }
 
+// A public promotional page: it deliberately sits outside the app's providers so it never needs sign-in or data.
 export default function About() {
+  const layout = useAboutLayout();
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const featuresTop = useRef(0);
+  // Text renders immediately in fallback fonts and swaps once the brand fonts arrive.
+  useFonts(fontFiles);
+  useDocumentMeta('Book Club Paradise | Book club kit management for libraries',
+    'Plan book-club reading, schedules and kit circulation in one place. Rank choices, compare demand, generate a schedule and track every kit.');
+
   return <SafeAreaView style={styles.screen}>
-    <ScrollView contentContainerStyle={[uiStyles.page, styles.page]}>
-      <View style={styles.hero}>
-        <Text style={styles.brand}>Book Club Paradise</Text>
-        <Text accessibilityRole="header" style={[uiStyles.heading, styles.headline]}>Book-club kit planning, all in one place.</Text>
-        <Text style={styles.intro}>Help your library organise book-club collections, gather reading preferences, plan schedules and keep track of kit circulation.</Text>
-        <TryApp />
-        <Note>For library staff managing book-club kits.</Note>
-      </View>
-
-      <Text accessibilityRole="header" style={styles.sectionHeading}>From reading choices to kit returns</Text>
-      <View style={styles.features}>
-        {features.map((feature) => <View key={feature.title} style={styles.feature}>
-          <Card soft>
-            <Text accessibilityRole="header" style={uiStyles.label}>{feature.title}</Text>
-            <Note>{feature.description}</Note>
-          </Card>
-        </View>)}
-      </View>
-
-      <Card soft>
-        <Text accessibilityRole="header" style={styles.sectionHeading}>Take a look around</Text>
-        <Note>Select Try app to open the app, then choose a library service on Home.</Note>
-        <Note>Explore reading preferences and schedules as an available fictional demo member. To use staff management features, sign in with an existing administrator account.</Note>
-        <Label>A public prototype</Label>
-        <Note>Demo members are publicly selectable. Use fictional data only; do not enter real names or sensitive information. Staff management features require administrator sign-in.</Note>
-        <TryApp />
-      </Card>
+    <ScrollView ref={scroll} stickyHeaderIndices={[0]} showsVerticalScrollIndicator contentContainerStyle={styles.content}>
+      <Header {...layout} />
+      <Hero layout={layout} onExplore={() => scroll.current?.scrollTo({ y: Math.max(0, featuresTop.current - 76), animated: true })} />
+      <Benefits layout={layout} />
+      <Story layout={layout} />
+      <Features layout={layout} onLayout={(y) => { featuresTop.current = y; }} />
+      <Partner layout={layout} />
+      <ClosingCta layout={layout} />
+      <Footer layout={layout} />
     </ScrollView>
   </SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f1f3eb' },
-  page: { paddingTop: 32, gap: 24 },
-  hero: { gap: 18, paddingVertical: 16 },
-  brand: { color: '#245e51', fontSize: 19, fontWeight: '700' },
-  headline: { fontSize: 36, lineHeight: 43, maxWidth: 780 },
-  intro: { color: '#465c56', fontSize: 18, lineHeight: 27, maxWidth: 740 },
-  sectionHeading: { color: '#183a36', fontSize: 23, fontWeight: '700' },
-  features: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  feature: { flexBasis: 280, flexGrow: 1, maxWidth: '100%' },
-  cta: { alignSelf: 'flex-start', minWidth: 140 },
-  focusedCta: { borderWidth: 3, borderColor: '#183a36' },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { backgroundColor: colors.background },
 });

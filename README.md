@@ -324,13 +324,25 @@ Increasing the turnaround buffer is rejected if it would make existing assignmen
 
 ## Promotional page and web deployment
 
-Share **https://bookclubparadise.app/about** to introduce Book Club Paradise and its basic features to library staff. The public promotional page requires no sign-in or library selection. Its **Try app** links open the existing Home page at **https://bookclubparadise.app/**.
+Share **https://bookclubparadise.app/about** to introduce Book Club Paradise to library staff. It is an advertising page in the style of the sister product's site (https://collectionparadise.com.au): a hero, the reasons to use the app, feature sections with product screenshots, and **Try app** links that open the existing Home page at **https://bookclubparadise.app/**. It needs no sign-in or library selection, makes no API or Firebase requests, and renders outside the app's providers (see the `/about` check in `src/app/_layout.tsx`). Its sections and copy live in `src/components/about/`; the route itself is `src/app/about.tsx`.
+
+The page loads DM Sans and Source Serif 4 (from `@expo-google-fonts`) only on `/about`, and shows the wording "Developed with Hume Libraries" with the Hume logo. Confirm that wording and logo use with Hume Libraries; it is the `hume` entry in `src/components/about/content.ts`.
 
 On Home, choose a library service, then select an available fictional demo member or sign in with an existing administrator account. Public demo access does not grant staff management access. Use fictional data only; the prototype's access limitations described above still apply.
 
+### Regenerate the About page screenshots
+
+The screenshots in `assets/about/` are real screens captured from the app running on entirely fictional data (a made-up "Harbour Library" with invented clubs, people and books, and generated book covers). No production data, real library, real club or real person is used, and the capture browser can reach only a local stand-in server. From the repository root, with Chrome or Edge installed:
+
+```powershell
+node --import tsx scripts/about-screenshots/capture.ts
+```
+
+This builds the web app against a local API (`.expo/about-screenshots`, which is git-ignored), serves fixtures from `scripts/about-screenshots/fixtures.ts`, signs in a fabricated administrator for the staff screens, and writes five WebP files. Add `--skip-build` to reuse the last build, `--only=<name>` for one image, or `--discover` to write PNGs to `.expo/about-screenshots/discover` for review. Check each image for anything real or sensitive before committing it. The fixtures use the app's own scheduling code, so the schedule is valid; regenerate after changing the screens they show.
+
 Deploy the frontend through the existing Render static site and custom domain. Preserve its existing public Expo environment variables and build steps; the web export command is `npx expo export -p web`, with `dist` as the publish directory. A clean dependency installation uses `npm ci` from the repository root.
 
-The app uses Expo Router's single-page web output. In Render, keep a **Rewrite** rule from `/*` to `/index.html`, after any more-specific rules, so shared routes and reloads work without changing the browser URL. Do not use a redirect to Home. No backend changes or database migrations are required for this page. After deployment, verify `/about` directly in a fresh browser, reload it, and check that both **Try app** links open the normal Home flow. The URL is ready to share only once that deployment is verified.
+The app uses Expo Router's single-page web output. In Render, keep a **Rewrite** rule from `/*` to `/index.html`, after any more-specific rules, so shared routes and reloads work without changing the browser URL. Do not use a redirect to Home. No backend changes or database migrations are required for this page. Because the output is a single page, link previews on social networks and chat apps show the app's generic title rather than this page's. After deployment, verify `/about` directly in a fresh browser, reload it, and check that every **Try app** link opens the normal Home flow. The URL is ready to share only once that deployment is verified.
 
 ## Deploy the backend to Render
 
