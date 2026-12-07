@@ -10,14 +10,16 @@ const paths = {
   calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z',
   share: 'M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v13',
   arrow: 'M5 12h14M13 6l6 6-6 6',
+  play: 'M8 5v14l11-7z',
+  pause: 'M7 5h3v14H7zM14 5h3v14h-3z',
 };
 
 export type IconName = keyof typeof paths;
 
 // Icons only decorate text that already says the same thing, so they are hidden from assistive technology.
-export function Icon({ name, size = 18, color = colors.accent }: { name: IconName; size?: number; color?: string }) {
+export function Icon({ name, size = 18, color = colors.accent, filled = false }: { name: IconName; size?: number; color?: string; filled?: boolean }) {
   return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? color : 'none'} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <Path d={paths[name]} />
     </Svg>
   </View>;

@@ -1,6 +1,8 @@
 import type { ImageSourcePropType } from 'react-native';
 
 export type Screenshot = { source: ImageSourcePropType; width: number; height: number; alt: string };
+export type LoopVideoSource = { webm: string; mp4: string };
+export type Feature = { tag: string; title: string; text: string; screenshot: Screenshot; phone: boolean; video?: LoopVideoSource };
 
 // The screenshots show real catalogue titles and covers inside a fictional library, clubs and members. Regenerate them
 // with scripts/about-screenshots/capture.ts.
@@ -8,6 +10,11 @@ export const screenshots = {
   scheduleGrid: {
     source: require('../../../assets/about/schedule-grid.webp'), width: 1440, height: 900,
     alt: 'The staff schedule grid showing a year of meetings for ten clubs, each with the assigned book cover and the club’s priority for that title.',
+  },
+  // The poster for the schedule video, which also describes it: the video itself has no audio or captions.
+  scheduleHighlight: {
+    source: require('../../../assets/about/schedule-highlight-poster.webp'), width: 1280, height: 800,
+    alt: 'A short silent video: a flagged meeting is opened to show a turnaround warning, then its title is highlighted and a line traces that book through the schedules of five clubs.',
   },
   preferenceComparison: {
     source: require('../../../assets/about/preference-comparison.webp'), width: 1440, height: 900,
@@ -48,7 +55,10 @@ export const steps = [
   { title: 'Publish and share', text: 'Clubs see their dates and covers, and staff track pickups, returns and inspections.' },
 ];
 
-export const features = [
+// Served from public/media. Bump the version when the video is re-recorded so browsers fetch the new file.
+export const scheduleVideo: LoopVideoSource = { webm: '/media/schedule-highlight.webm?v=1', mp4: '/media/schedule-highlight.mp4?v=1' };
+
+export const features: Feature[] = [
   {
     tag: 'Gather', title: 'Hear from every club.', screenshot: screenshots.memberRanking, phone: true,
     text: 'Members rank the titles they would like to read, with covers, genres and vibes to help them choose. Autosave keeps their choices safe, or they can draft changes and save when ready. Club leaders review the group’s ranking and finalise it.',
@@ -58,8 +68,8 @@ export const features = [
     text: 'Compare every club’s ranking side by side. Spot the titles several clubs want, see what each club has been assigned, and sort or hide rows and columns. Export the comparison as CSV, PDF or an HTML snapshot to share.',
   },
   {
-    tag: 'Schedule', title: 'Turn preferences into a draft schedule.', screenshot: screenshots.scheduleGrid, phone: false,
-    text: 'Generate a full year of meetings that respects reading history, kit availability, loan windows and turnaround. Prioritise clubs or kit utilisation, review each club’s fairness score, adjust any meeting, then save a draft and publish when you are ready.',
+    tag: 'Schedule', title: 'Turn preferences into a draft schedule.', screenshot: screenshots.scheduleHighlight, phone: false, video: scheduleVideo,
+    text: 'Generate a full year of meetings that respects reading history, kit availability, loan windows and turnaround. Prioritise clubs or kit utilisation, review each club’s fairness score, adjust any meeting, then save a draft and publish when you are ready. If a loan looks tight, open it to see why, then highlight its title to trace it through every club’s schedule.',
   },
   {
     tag: 'Track', title: 'Know where every kit is.', screenshot: screenshots.kitCalendar, phone: false,

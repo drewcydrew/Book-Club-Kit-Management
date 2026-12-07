@@ -1,11 +1,12 @@
 /// <reference types="node" />
 // Captures the About page screenshots from the real app, running against entirely fictional data.
 // Usage (from the repository root): node --import tsx scripts/about-screenshots/capture.ts [--skip-build] [--discover]
+//   or: node --import tsx scripts/about-screenshots/capture.ts --serve --scenario=highlight   (serve the highlight video's app)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { build, clubSchedule, featuredKit, serviceId, services, snapshot, viewFor, admin } from './fixtures';
+import { build, buildHighlightShowcase, clubSchedule, featuredKit, serviceId, services, snapshot, viewFor, admin } from './fixtures';
 
 const root = path.resolve(__dirname, '..', '..');
 const work = path.join(root, '.expo', 'about-screenshots');
@@ -19,7 +20,10 @@ const base = `http://127.0.0.1:${port}`;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const firebase = { apiKey: 'fixture-api-key', appName: 'book-club' };
-const built = build();
+// `--serve --scenario=highlight` keeps the fixture app running for the highlight video instead of taking screenshots.
+const serveOnly = process.argv.includes('--serve');
+const showcase = process.argv.includes('--scenario=highlight') ? buildHighlightShowcase() : null;
+const built = showcase?.built ?? build();
 const featured = featuredKit(built);
 const coverDir = path.join(work, 'covers');
 const unhandled = new Set<string>();
@@ -260,6 +264,12 @@ async function main() {
   if (uncached.length) throw new Error(`${uncached.length} covers are not cached. Run: node --import tsx scripts/about-screenshots/snapshot.ts`);
   if (!process.argv.includes('--skip-build')) buildExport();
   const server = await serve();
+  if (serveOnly) {
+    // Read-only: the fixture API rejects every write. Stop with Ctrl+C.
+    console.log(`Serving the fixture app at ${base}/schedule`);
+    if (showcase) console.log(`SHOWCASE ${JSON.stringify(showcase.showcase)}`);
+    await new Promise<void>(() => undefined);
+  }
   const profile = path.join(work, 'profile');
   fs.rmSync(profile, { recursive: true, force: true });
   const chrome = spawn(chromePath(), ['--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', 'about:blank'], { stdio: 'ignore' });

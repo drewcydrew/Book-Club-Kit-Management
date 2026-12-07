@@ -1,23 +1,15 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assignmentIssues } from '../src/domain/logic';
 import { daysBetween } from '../src/domain/dates';
-import type { Data } from '../src/domain/model';
-import { build, featuredKit, snapshot } from '../scripts/about-screenshots/fixtures';
+import { build, buildHighlightShowcase, featuredKit, flaggedAssignments, snapshot } from '../scripts/about-screenshots/fixtures';
 
 const built = build();
 
 test('the About screenshots schedule every meeting with no flagged assignment', () => {
   const { shared, cycle } = built;
   assert.equal(shared.assignments.length, cycle.slots.length);
-  const data: Data = {
-    version: 1, library: shared.library, people: shared.people, memberships: shared.memberships, titles: shared.titles, kits: shared.kits,
-    kitLabels: shared.kitLabels, clubs: shared.clubs.map((club) => ({ ...club, leaderId: '', history: [], membershipRevision: 1 })),
-    cycles: shared.cycles, ballots: shared.ballots, assignments: shared.assignments, events: shared.events, selectedPersonId: 'admin',
-  };
-  const flagged = shared.assignments.filter((assignment) => assignmentIssues(data, assignment, shared.assignments.filter((other) => other.id !== assignment.id)).length > 0);
-  assert.deepEqual(flagged, []);
+  assert.deepEqual(flaggedAssignments(shared), []);
   // Over-length loans are drawn as amber warnings in the kit calendar, which a marketing screenshot should not show.
   const allowed = shared.library.loanDays + shared.library.bufferDays;
   assert.deepEqual(shared.assignments.filter((assignment) => daysBetween(assignment.ready, assignment.due) > allowed), []);
@@ -35,4 +27,19 @@ test('the real-book snapshot keeps only catalogue fields and a usable cover for 
     assert.ok(item.name && item.author);
   }
   assert.equal(new Set(snapshot.map((item) => item.isbn)).size, snapshot.length);
+});
+
+test('the highlight video schedule has exactly one clash, on a title read by several clubs', () => {
+  const { built: showcase, showcase: info } = buildHighlightShowcase();
+  assert.equal(showcase.cycle.status, 'published');
+  assert.equal(showcase.shared.assignments.length, showcase.cycle.slots.length);
+  const flagged = flaggedAssignments(showcase.shared);
+  assert.equal(flagged.length, 2);
+  assert.deepEqual([...new Set(flagged.map((assignment) => assignment.kitId))].length, 1);
+  assert.ok(info.clubCount >= 3 && info.clubCount <= 5);
+  assert.equal(info.clubs.length, info.clubCount);
+  assert.ok(info.clash.gapDays >= 0 && info.clash.gapDays <= showcase.shared.library.bufferDays);
+  assert.notEqual(info.clash.returning, info.clash.collecting);
+  // The default fixtures behind the five screenshots are unaffected.
+  assert.deepEqual(flaggedAssignments(build().shared), []);
 });

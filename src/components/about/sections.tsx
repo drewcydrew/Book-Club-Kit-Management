@@ -101,7 +101,7 @@ function FeatureRow({ feature, index, layout }: { feature: (typeof features)[num
     <Text style={styles.featureText}>{feature.text}</Text>
   </>;
   const link = <ArrowLink href="/" label="Try it in the app" />;
-  const visual = feature.phone ? <PhonePanel shot={feature.screenshot} /> : <BrowserFrame shot={feature.screenshot} />;
+  const visual = feature.phone ? <PhonePanel shot={feature.screenshot} /> : <BrowserFrame shot={feature.screenshot} video={feature.video} />;
   if (!wide) {
     return <View style={[styles.featureRow, styles.featureStacked, index > 0 && styles.featureDivider]}>{text}<View style={styles.featureVisualStacked}>{visual}</View>{link}</View>;
   }

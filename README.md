@@ -347,6 +347,29 @@ node --import tsx scripts/about-screenshots/capture.ts
 
 Check each image before committing it: it should show real titles and covers, and no Hume club, member or other private name. The covers are publisher images served by ISBNdb. Their terms were not verified when this was set up, so confirm that using them in a public screenshot is allowed before you rely on it. The page footer credits authors and publishers.
 
+### Re-record the schedule highlight video
+
+The "Turn preferences into a draft schedule" row plays a short, silent, looping video of the schedule's **Highlight title** feature: a flagged loan is opened to show its turnaround warning, then its title is highlighted and a line traces it through five clubs. It uses the same fictional Harbour Library and real catalogue covers as the screenshots, plus a staged turnaround clash on one title (`buildHighlightShowcase()` in `fixtures.ts`; `npm test` checks the clash is real and that the default fixtures stay clean). It never touches Hume data.
+
+1. Serve the showcase (builds the app, serves read-only fixtures and covers on `127.0.0.1:8098`, prints a `SHOWCASE` line naming the title, clubs and flagged meetings, and keeps running):
+
+   ```powershell
+   node --import tsx scripts/about-screenshots/capture.ts --serve --scenario=highlight
+   ```
+
+2. Open `http://127.0.0.1:8098/schedule` in a 1280 x 800 browser with a fabricated administrator session (the one `capture.ts` uses: a local-storage `firebase:authUser:fixture-api-key:book-club` entry and `selected-library-service=harbour`), block every non-local host, and record with Playwright's `page.screencast` (about 15 seconds, 25 fps). Open the flagged cover on the published cycle, choose **Highlight title**, then scroll back to the starting position so the last frame matches the first and the loop is seamless. The current video adds an overlay cursor, click ripples and three captions.
+3. Encode with `ffmpeg` (for example the `ffmpeg-static` npm package installed in a temporary folder, not in this project), with no audio:
+
+   ```powershell
+   ffmpeg -i raw.webm -an -r 25 -c:v libvpx-vp9 -crf 36 -b:v 0 -pix_fmt yuv420p public/media/schedule-highlight.webm
+   ffmpeg -i raw.webm -an -r 25 -c:v libx264 -crf 26 -preset slow -profile:v high -pix_fmt yuv420p -movflags +faststart public/media/schedule-highlight.mp4
+   ```
+
+4. Replace `assets/about/schedule-highlight-poster.webp` with a still of the highlighted state (it is shown while the video loads, when reduced motion is on, and if the video cannot play).
+5. Bump `?v=` in the `scheduleVideo` URLs in `src/components/about/content.ts` so browsers fetch the new files.
+
+The videos live in `public/media/` (not `public/about/`, which would clash with the `/about` route), so the static site serves them with range requests. The player (`src/components/about/loop-video.web.tsx`) is muted, starts when scrolled into view, pauses when scrolled away, never autoplays when the visitor prefers reduced motion, and has a Pause/Play button.
+
 Deploy the frontend through the existing Render static site and custom domain. Preserve its existing public Expo environment variables and build steps; the web export command is `npx expo export -p web`, with `dist` as the publish directory. A clean dependency installation uses `npm ci` from the repository root.
 
 The app uses Expo Router's single-page web output. In Render, keep a **Rewrite** rule from `/*` to `/index.html`, after any more-specific rules, so shared routes and reloads work without changing the browser URL. Do not use a redirect to Home. No backend changes or database migrations are required for this page. Because the output is a single page, link previews on social networks and chat apps show the app's generic title rather than this page's. After deployment, verify `/about` directly in a fresh browser, reload it, and check that every **Try app** link opens the normal Home flow. The URL is ready to share only once that deployment is verified.

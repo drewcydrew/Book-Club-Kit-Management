@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import type { Screenshot } from './content';
+import type { LoopVideoSource, Screenshot } from './content';
+import { LoopVideo } from './loop-video';
 import { colors } from './theme';
 
 // The image box reserves its final shape, so nothing shifts while a screenshot loads.
@@ -10,11 +11,11 @@ function ScreenImage({ shot }: { shot: Screenshot }) {
   </View>;
 }
 
-// A desktop screenshot in a quiet window frame.
-export function BrowserFrame({ shot }: { shot: Screenshot }) {
+// A desktop screenshot, or a looping video in the same quiet window frame.
+export function BrowserFrame({ shot, video }: { shot: Screenshot; video?: LoopVideoSource }) {
   return <View style={styles.browser}>
     <View style={styles.browserBar}>{[0, 1, 2].map((dot) => <View key={dot} style={styles.dot} />)}</View>
-    <ScreenImage shot={shot} />
+    {video ? <LoopVideo shot={shot} video={video} /> : <ScreenImage shot={shot} />}
   </View>;
 }
 

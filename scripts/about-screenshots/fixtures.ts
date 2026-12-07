@@ -3,8 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { cadenceMonths, slotMeetingDate } from '../../src/domain/cadence';
-import { draft, rankings } from '../../src/domain/logic';
-import type { Ballot, Club, Cycle, Data, Event, Kit, KitLabel, Membership, Person, Slot, Title } from '../../src/domain/model';
+import { daysBetween } from '../../src/domain/dates';
+import { assignmentIssues, draft, rankings } from '../../src/domain/logic';
+import type { Assignment, Ballot, Club, Cycle, Data, Event, Kit, KitLabel, Membership, Person, Slot, Title } from '../../src/domain/model';
 import type { ClubKit, SharedClub, SharedData } from '../../src/state/api';
 import type { SnapshotTitle } from './snapshot';
 
@@ -68,7 +69,7 @@ export const admin: Person = { id: 'admin', name: 'Alex Morgan', role: 'admin', 
 
 export type Built = { shared: SharedData; members: Person[]; clubs: SharedClub[]; cycle: Cycle; problems: string[] };
 
-export function build(): Built {
+export function build(published = false): Built {
   const rng = random(20270101);
   const clubs: Club[] = clubRows.map(([name, branch, cadence, weekday, occurrence, size, pickup, offset], index) => ({
     id: `c${index + 1}`, name, branch, leaderId: `m${index + 1}-1`, size, cadence, meetingWeekday: weekday, meetingOccurrence: occurrence,
@@ -111,6 +112,8 @@ export function build(): Built {
   clubs.forEach((club) => { cycle.finalized[club.id] = rankings(data, cycle, club.id); });
   const result = draft(data, cycle);
   data.assignments = result.assignments;
+  // Published cycles open an inline details panel on click, which is what the highlight video shows.
+  if (published) cycle.status = 'published';
 
   const now = Date.now();
   const when = (days: number) => new Date(now - days * 86400000).toISOString();
@@ -174,4 +177,72 @@ export function clubSchedule(built: Built, clubId: string) {
     club, assignments, kits: kitsUsed, titles: shared.titles.filter((title) => titleIds.has(title.id)), kitLabels: shared.kitLabels,
     cycles: shared.cycles.filter((item) => item.status !== 'collecting').map((item) => ({ ...item, slots: item.slots.filter((slot) => slot.clubId === clubId) })),
   };
+}
+
+// The app's own view of the shared data, so flagged assignments here match what the schedule screen shows.
+export function toData(shared: SharedData): Data {
+  return {
+    version: 1, library: shared.library, people: shared.people, memberships: shared.memberships, titles: shared.titles, kits: shared.kits,
+    kitLabels: shared.kitLabels, clubs: shared.clubs.map((club) => ({ ...club, leaderId: '', history: [], membershipRevision: 1 })),
+    cycles: shared.cycles, ballots: shared.ballots, assignments: shared.assignments, events: shared.events, selectedPersonId: 'admin',
+  };
+}
+
+export function flaggedAssignments(shared: SharedData): Assignment[] {
+  const data = toData(shared);
+  return shared.assignments.filter((assignment) => assignmentIssues(data, assignment, shared.assignments.filter((other) => other.id !== assignment.id)).length > 0);
+}
+
+export type Showcase = {
+  title: string; clubCount: number; clubs: string[];
+  // The two clubs whose loans of the same kit collide, in date order, and the days between the return and the next pickup.
+  clash: { returning: string; collecting: string; gapDays: number };
+};
+
+// A published schedule with one realistic turnaround clash on a title several clubs read, for the highlight video.
+// One club's meeting is moved onto the kit another club has just returned, so its pickup follows that return too closely.
+export function buildHighlightShowcase(): { built: Built; showcase: Showcase } {
+  const built = build(true);
+  const { shared } = built;
+  const clubName = (clubId: string) => shared.clubs.find((club) => club.id === clubId)!.name;
+  const titleOf = (kitId: string) => shared.kits.find((kit) => kit.id === kitId)!.titleId;
+  const byTitle = new Map<string, Assignment[]>();
+  shared.assignments.forEach((assignment) => {
+    const list = byTitle.get(titleOf(assignment.kitId)) ?? [];
+    list.push(assignment);
+    byTitle.set(titleOf(assignment.kitId), list);
+  });
+  const order = [...shared.clubs].sort((a, b) => a.name.localeCompare(b.name)).map((club) => club.id);
+  type Candidate = { first: Assignment; second: Assignment; titleId: string; clubCount: number; rank: number };
+  const candidates: Candidate[] = [];
+  for (const [titleId, list] of byTitle) {
+    const clubCount = new Set(list.map((assignment) => assignment.clubId)).size;
+    if (clubCount < 3 || clubCount > 5) continue;
+    for (const first of list) for (const second of list) {
+      const gap = daysBetween(first.due, second.ready);
+      // A gap inside the 7-day cleaning buffer is flagged as "only N days before"; 0 means the same day.
+      if (first.clubId === second.clubId || gap < 0 || gap > 7) continue;
+      // Prefer four clubs, and clashes among the clubs listed first, so the flagged cover is on screen when the video opens.
+      const position = Math.min(order.indexOf(first.clubId), order.indexOf(second.clubId));
+      candidates.push({ first, second, titleId, clubCount, rank: Math.abs(clubCount - 4) * 100 + position * 10 + Math.abs(gap - 5) });
+    }
+  }
+  candidates.sort((a, b) => a.rank - b.rank);
+  for (const { first, second, titleId, clubCount } of candidates) {
+    const original = second.kitId;
+    second.kitId = first.kitId;
+    const flagged = flaggedAssignments(shared).map((assignment) => assignment.id).sort();
+    if (flagged.length === 2 && flagged.includes(first.id) && flagged.includes(second.id)) {
+      return {
+        built,
+        showcase: {
+          title: shared.titles.find((title) => title.id === titleId)!.name, clubCount,
+          clubs: [...new Set(byTitle.get(titleId)!.map((assignment) => clubName(assignment.clubId)))].sort(),
+          clash: { returning: clubName(first.clubId), collecting: clubName(second.clubId), gapDays: daysBetween(first.due, second.ready) },
+        },
+      };
+    }
+    second.kitId = original;
+  }
+  throw new Error('No title allows a single clean turnaround clash; adjust the fixtures.');
 }
