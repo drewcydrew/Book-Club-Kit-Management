@@ -179,6 +179,11 @@ export function clubSchedule(built: Built, clubId: string) {
   };
 }
 
+// The club-schedule share video shows one club's full-year overview, so it uses the published fixture schedule for club c1.
+export function buildClubShareShowcase(): { built: Built; clubId: string } {
+  return { built: build(true), clubId: 'c1' };
+}
+
 // The app's own view of the shared data, so flagged assignments here match what the schedule screen shows.
 export function toData(shared: SharedData): Data {
   return {

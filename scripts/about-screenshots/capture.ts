@@ -2,11 +2,12 @@
 // Captures the About page screenshots from the real app, running against entirely fictional data.
 // Usage (from the repository root): node --import tsx scripts/about-screenshots/capture.ts [--skip-build] [--discover]
 //   or: node --import tsx scripts/about-screenshots/capture.ts --serve --scenario=highlight   (serve the highlight video's app)
+//   or: node --import tsx scripts/about-screenshots/capture.ts --record=share   (record the club-schedule share video, needs FFMPEG)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { build, buildHighlightShowcase, clubSchedule, featuredKit, serviceId, services, snapshot, viewFor, admin } from './fixtures';
+import { build, buildClubShareShowcase, buildHighlightShowcase, clubSchedule, featuredKit, serviceId, services, snapshot, viewFor, admin } from './fixtures';
 
 const root = path.resolve(__dirname, '..', '..');
 const work = path.join(root, '.expo', 'about-screenshots');
@@ -22,10 +23,13 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 const firebase = { apiKey: 'fixture-api-key', appName: 'book-club' };
 // `--serve --scenario=highlight` keeps the fixture app running for the highlight video instead of taking screenshots.
 const serveOnly = process.argv.includes('--serve');
+const record = process.argv.find((arg) => arg.startsWith('--record='))?.slice(9);
 const showcase = process.argv.includes('--scenario=highlight') ? buildHighlightShowcase() : null;
-const built = showcase?.built ?? build();
+const shareShowcase = process.argv.includes('--scenario=share') || record === 'share' ? buildClubShareShowcase() : null;
+const built = showcase?.built ?? shareShowcase?.built ?? build();
 const featured = featuredKit(built);
 const coverDir = path.join(work, 'covers');
+const recordDir = path.join(work, 'share-recording');
 const unhandled = new Set<string>();
 const missingCovers = new Set<string>();
 const mutations: string[] = [];
@@ -110,6 +114,7 @@ function chromePath(): string {
 }
 
 type Pending = { resolve: (value: Record<string, unknown>) => void; reject: (reason: Error) => void };
+type ScreencastFrame = { data: string; metadata: { timestamp?: number }; sessionId: number };
 
 async function connect() {
   let version: { webSocketDebuggerUrl: string } | undefined;
@@ -124,6 +129,7 @@ async function connect() {
   let id = 0;
   const pending = new Map<number, Pending>();
   const blocked = new Set<string>();
+  let onFrame: ((frame: ScreencastFrame) => void) | undefined;
   const send = (method: string, params: Record<string, unknown> = {}) => new Promise<Record<string, unknown>>((resolve, reject) => {
     const next = ++id;
     pending.set(next, { resolve, reject });
@@ -137,6 +143,7 @@ async function connect() {
       if (message.error) waiter?.reject(new Error(JSON.stringify(message.error))); else waiter?.resolve(message.result ?? {});
       return;
     }
+    if (message.method === 'Page.screencastFrame' && message.params) { onFrame?.(message.params as ScreencastFrame); return; }
     if (message.method !== 'Fetch.requestPaused' || !message.params) return;
     const { requestId, request } = message.params as { requestId: string; request: { url: string; method: string } };
     const url = new URL(request.url);
@@ -154,7 +161,7 @@ async function connect() {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
-  return { send, blocked, close: () => socket.close() };
+  return { send, blocked, close: () => socket.close(), onScreencastFrame: (handler: (frame: ScreencastFrame) => void) => { onFrame = handler; } };
 }
 
 type Client = Awaited<ReturnType<typeof connect>>;
@@ -259,6 +266,177 @@ async function capture(client: Client, shot: Shot) {
   console.log(`${shot.name}: ${(fs.statSync(file).size / 1024).toFixed(0)} KB`);
 }
 
+// Cursor and caption overlays for the recording. Mouse events from CDP reach the overlay through document listeners.
+const demoOverlay = `(() => {
+  if (window.__demo) return true;
+  const style = document.createElement('style');
+  style.textContent = '#demo-cursor{position:fixed;left:0;top:0;width:28px;height:28px;z-index:2147483647;pointer-events:none}'
+    + '#demo-caption{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483646;pointer-events:none;background:rgba(17,24,39,.88);color:#fff;font:600 18px/1.3 system-ui,sans-serif;padding:12px 22px;border-radius:999px;opacity:0;transition:opacity .3s;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}'
+    + '.demo-ripple{position:fixed;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:3px solid #2563eb;pointer-events:none;z-index:2147483646;animation:demo-ripple .6s ease-out forwards}'
+    + '@keyframes demo-ripple{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}';
+  document.head.appendChild(style);
+  const cursor = document.createElement('div');
+  cursor.id = 'demo-cursor';
+  cursor.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  const caption = document.createElement('div');
+  caption.id = 'demo-caption';
+  document.body.append(cursor, caption);
+  document.addEventListener('mousemove', (event) => { cursor.style.transform = 'translate(' + event.clientX + 'px,' + event.clientY + 'px)'; }, true);
+  document.addEventListener('mousedown', (event) => {
+    const ripple = document.createElement('div');
+    ripple.className = 'demo-ripple';
+    ripple.style.left = event.clientX + 'px';
+    ripple.style.top = event.clientY + 'px';
+    document.body.append(ripple);
+    setTimeout(() => ripple.remove(), 700);
+  }, true);
+  window.__demo = { caption(text) { caption.textContent = text; caption.style.opacity = text ? '1' : '0'; } };
+  return true;
+})()`;
+
+type Box = { top: number; left: number; width: number; height: number };
+const buttonNamed = (text: string) => `[...document.querySelectorAll('[role=button]')].find((button) => button.innerText.trim() === ${JSON.stringify(text)})`;
+
+// Records the club-schedule share video: the club card, the staff share link, the overview calendars, then the compact PDF export.
+// The real app runs under real mouse input; only the cursor and captions are drawn on top.
+async function recordShare(client: Client, clubId: string) {
+  const ffmpeg = process.env.FFMPEG ?? 'ffmpeg';
+  try { execFileSync(ffmpeg, ['-version'], { stdio: 'ignore' }); }
+  catch { throw new Error('ffmpeg is required to encode the video. Install it, or set FFMPEG to its path.'); }
+  fs.rmSync(recordDir, { recursive: true, force: true });
+  const frameDir = path.join(recordDir, 'frames');
+  const downloadDir = path.join(recordDir, 'downloads');
+  fs.mkdirSync(frameDir, { recursive: true });
+  fs.mkdirSync(downloadDir, { recursive: true });
+
+  const timestamps: number[] = [];
+  client.onScreencastFrame((frame) => {
+    fs.writeFileSync(path.join(frameDir, `${String(timestamps.length).padStart(6, '0')}.jpg`), Buffer.from(frame.data, 'base64'));
+    timestamps.push(frame.metadata.timestamp ?? 0);
+    void client.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => undefined);
+  });
+
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await client.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
+  await reset(client, true);
+  await open(client, `${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`);
+  await waitFor(client, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')", 'club schedule');
+  await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
+  await sleep(1000);
+
+  let cursor = { x: 640, y: 400 };
+  const dispatch = (params: Record<string, unknown>) => client.send('Input.dispatchMouseEvent', params);
+  async function moveTo(x: number, y: number, ms = 700) {
+    const start = cursor;
+    const steps = Math.max(1, Math.round(ms / 16));
+    for (let step = 1; step <= steps; step++) {
+      const t = step / steps;
+      const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      await dispatch({ type: 'mouseMoved', x: start.x + (x - start.x) * eased, y: start.y + (y - start.y) * eased });
+      await sleep(16);
+    }
+    cursor = { x, y };
+  }
+  async function click() {
+    await dispatch({ type: 'mousePressed', x: cursor.x, y: cursor.y, button: 'left', clickCount: 1 });
+    await sleep(90);
+    await dispatch({ type: 'mouseReleased', x: cursor.x, y: cursor.y, button: 'left', clickCount: 1 });
+  }
+  async function wheel(deltaY: number) {
+    await dispatch({ type: 'mouseWheel', x: cursor.x, y: cursor.y, deltaX: 0, deltaY });
+    await sleep(30);
+  }
+  const boxOf = (finder: string) => evaluate<Box | null>(client, `(() => { const element = ${finder}; if (!element) return null; const { top, left, width, height } = element.getBoundingClientRect(); return { top, left, width, height }; })()`);
+  // Scrolls with the wheel until the element's top sits between minTop and maxTop, then returns its box.
+  async function scrollUntil(finder: string, minTop: number, maxTop: number): Promise<Box> {
+    let last: Box | null = null;
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const box = await boxOf(finder);
+      if (!box) throw new Error(`Unable to find ${finder} on the club schedule.`);
+      last = box;
+      if (box.top >= minTop && box.top <= maxTop) return box;
+      const target = (minTop + maxTop) / 2;
+      await wheel(Math.sign(box.top - target) * Math.min(Math.abs(box.top - target), 30));
+    }
+    throw new Error(`Unable to scroll ${finder} into ${minTop}-${maxTop}px; last top ${last?.top}.`);
+  }
+  const centreOf = (box: Box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+  const caption = (text: string) => evaluate(client, `window.__demo.caption(${JSON.stringify(text)})`);
+  async function waitForPdf(): Promise<string> {
+    // Chrome writes a .crdownload file and renames it on completion, so a .pdf name means the download is complete.
+    for (let attempt = 0; attempt < 600; attempt++) {
+      const file = fs.readdirSync(downloadDir).find((name) => name.endsWith('.pdf'));
+      if (file) return path.join(downloadDir, file);
+      await sleep(100);
+    }
+    throw new Error('The compact PDF did not download.');
+  }
+
+  await client.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1280, maxHeight: 800, everyNthFrame: 1 });
+  try {
+    await evaluate(client, demoOverlay);
+    await caption('One club, one shareable schedule');
+    await sleep(2600);
+
+    const copy = await scrollUntil(buttonNamed('Copy link'), 60, 500);
+    await caption('Staff share a link with the club’s members');
+    await moveTo(centreOf(copy).x, centreOf(copy).y);
+    await sleep(500);
+    await click();
+    await sleep(1500);
+
+    await caption('The overview shows every meeting date, with its book beside it');
+    const tab = await scrollUntil(buttonNamed('Overview'), 60, 160);
+    await moveTo(640, tab.top + 300, 900);
+    await sleep(3000);
+
+    await caption('Export a compact PDF to send to the club');
+    const exportButton = await scrollUntil(buttonNamed('Export compact PDF'), 120, 700);
+    await moveTo(centreOf(exportButton).x, centreOf(exportButton).y);
+    await sleep(500);
+    await click();
+    const pdf = await waitForPdf();
+    const bytes = fs.readFileSync(pdf);
+    const name = path.basename(pdf);
+    if (bytes.length < 1000 || bytes.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error(`${name} is not a valid PDF.`);
+    if (!/-compact-overview-.+\.pdf$/.test(name)) throw new Error(`Unexpected download name ${name}.`);
+    console.log(`Compact PDF downloaded: ${name} (${(bytes.length / 1024).toFixed(0)} KB)`);
+    await caption('Ready to send to the club');
+    await sleep(2400);
+
+    // Scroll back to the top so the loop restarts from the same place it began.
+    await moveTo(640, 400, 600);
+    for (let step = 0; step < 40; step++) await wheel(-400);
+    await caption('');
+    await sleep(1500);
+  } finally {
+    await client.send('Page.stopScreencast').catch(() => undefined);
+    await sleep(300);
+  }
+  encodeShare(ffmpeg, frameDir, timestamps);
+}
+
+// Frames arrive only when the page changes, so each frame is held for the time until the next one.
+function encodeShare(ffmpeg: string, frameDir: string, timestamps: number[]) {
+  const files = fs.readdirSync(frameDir).sort();
+  if (files.length < 2) throw new Error('The recording captured too few frames.');
+  const lines = files.map((file, index) => {
+    const duration = index + 1 < files.length ? Math.max(0.02, timestamps[index + 1] - timestamps[index]) : 1;
+    return `file '${path.join(frameDir, file).replace(/\\/g, '/')}'\nduration ${duration.toFixed(3)}`;
+  });
+  lines.push(`file '${path.join(frameDir, files[files.length - 1]).replace(/\\/g, '/')}'`);
+  const list = path.join(recordDir, 'frames.txt');
+  fs.writeFileSync(list, `${lines.join('\n')}\n`);
+  const raw = path.join(recordDir, 'raw.mp4');
+  const run = (args: string[]) => execFileSync(ffmpeg, ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' });
+  run(['-f', 'concat', '-safe', '0', '-i', list, '-r', '25', '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', raw]);
+  const media = path.join(root, 'public', 'media');
+  fs.mkdirSync(media, { recursive: true });
+  run(['-i', raw, '-an', '-r', '25', '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-pix_fmt', 'yuv420p', path.join(media, 'club-share.webm')]);
+  run(['-i', raw, '-an', '-r', '25', '-c:v', 'libx264', '-crf', '26', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(media, 'club-share.mp4')]);
+  console.log(`Encoded ${path.join('public', 'media', 'club-share.webm')} and .mp4 from ${files.length} frames.`);
+}
+
 async function main() {
   const uncached = snapshot.filter((item) => !fs.existsSync(path.join(coverDir, `${item.isbn}.jpg`)));
   if (uncached.length) throw new Error(`${uncached.length} covers are not cached. Run: node --import tsx scripts/about-screenshots/snapshot.ts`);
@@ -266,7 +444,7 @@ async function main() {
   const server = await serve();
   if (serveOnly) {
     // Read-only: the fixture API rejects every write. Stop with Ctrl+C.
-    console.log(`Serving the fixture app at ${base}/schedule`);
+    console.log(`Serving the fixture app at ${base}${shareShowcase ? `/club-schedule?serviceId=${serviceId}&clubId=${shareShowcase.clubId}` : '/schedule'}`);
     if (showcase) console.log(`SHOWCASE ${JSON.stringify(showcase.showcase)}`);
     await new Promise<void>(() => undefined);
   }
@@ -276,8 +454,13 @@ async function main() {
   let client: Client | undefined;
   try {
     client = await connect();
-    const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7);
-    for (const shot of shots.filter((item) => !only || item.name === only)) await capture(client, shot);
+    if (record) {
+      if (record !== 'share') throw new Error(`Unknown recording: ${record}`);
+      await recordShare(client, shareShowcase!.clubId);
+    } else {
+      const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7);
+      for (const shot of shots.filter((item) => !only || item.name === only)) await capture(client, shot);
+    }
     if (mutations.length) throw new Error(`The app attempted to change data: ${mutations.join(', ')}`);
     if (missingCovers.size) throw new Error(`Covers were requested but not cached: ${[...missingCovers].join(', ')}`);
     // Real covers must come from the local cache, so any request to another host means something is wrong.

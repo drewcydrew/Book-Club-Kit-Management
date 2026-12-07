@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { daysBetween } from '../src/domain/dates';
-import { build, buildHighlightShowcase, featuredKit, flaggedAssignments, snapshot } from '../scripts/about-screenshots/fixtures';
+import { build, buildClubShareShowcase, buildHighlightShowcase, clubSchedule, featuredKit, flaggedAssignments, snapshot } from '../scripts/about-screenshots/fixtures';
 
 const built = build();
 
@@ -27,6 +27,14 @@ test('the real-book snapshot keeps only catalogue fields and a usable cover for 
     assert.ok(item.name && item.author);
   }
   assert.equal(new Set(snapshot.map((item) => item.isbn)).size, snapshot.length);
+});
+
+test('the club share video shows a full-year overview for one club with no flagged assignment', () => {
+  const { built: showcase, clubId } = buildClubShareShowcase();
+  assert.equal(showcase.cycle.status, 'published');
+  assert.deepEqual(flaggedAssignments(showcase.shared), []);
+  const schedule = clubSchedule(showcase, clubId)!;
+  assert.equal(new Set(schedule.assignments.map((assignment) => assignment.due.slice(0, 7))).size, 12);
 });
 
 test('the highlight video schedule has exactly one clash, on a title read by several clubs', () => {

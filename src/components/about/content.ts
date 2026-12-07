@@ -28,9 +28,10 @@ export const screenshots = {
     source: require('../../../assets/about/member-ranking.webp'), width: 780, height: 1688,
     alt: 'A member’s phone screen showing their ranked book choices as numbered covers.',
   },
-  clubCalendar: {
+  // The poster for the share video, which also describes it: the video itself has no audio or captions.
+  clubShareVideo: {
     source: require('../../../assets/about/club-calendar.webp'), width: 1280, height: 800,
-    alt: 'A club’s schedule overview with monthly calendars marking pickup, meeting and return dates beside each book cover.',
+    alt: 'A short silent video: staff copy a club’s shareable schedule link, scroll the overview calendars with each book cover, then export the compact PDF to send to the club.',
   },
 } satisfies Record<string, Screenshot>;
 
@@ -57,6 +58,7 @@ export const steps = [
 
 // Served from public/media. Bump the version when the video is re-recorded so browsers fetch the new file.
 export const scheduleVideo: LoopVideoSource = { webm: '/media/schedule-highlight.webm?v=1', mp4: '/media/schedule-highlight.mp4?v=1' };
+export const shareVideo: LoopVideoSource = { webm: '/media/club-share.webm?v=1', mp4: '/media/club-share.mp4?v=1' };
 
 export const features: Feature[] = [
   {
@@ -76,7 +78,7 @@ export const features: Feature[] = [
     text: 'Manage titles, kits, copy counts, barcodes and genre and vibe labels. See each kit’s loans on a calendar, and record pickups, deliveries, returns and inspections so staff always know what is out and what is back.',
   },
   {
-    tag: 'Share', title: 'Give members and clubs a clear view.', screenshot: screenshots.clubCalendar, phone: false,
+    tag: 'Share', title: 'Give members and clubs a clear view.', screenshot: screenshots.clubShareVideo, phone: false, video: shareVideo,
     text: 'Every club gets a shareable schedule with calendars that mark pickup, meeting and return dates beside each book’s cover. Staff can also export schedules and one-page club handouts as PDF.',
   },
 ];

@@ -370,6 +370,24 @@ The "Turn preferences into a draft schedule" row plays a short, silent, looping 
 
 The videos live in `public/media/` (not `public/about/`, which would clash with the `/about` route), so the static site serves them with range requests. The player (`src/components/about/loop-video.web.tsx`) is muted, starts when scrolled into view, pauses when scrolled away, never autoplays when the visitor prefers reduced motion, and has a Pause/Play button.
 
+### Re-record the club-schedule share video
+
+The "Give members and clubs a clear view" row plays a short, silent, looping video of the club schedule: the staff **Copy link** share card, the overview calendars with covers, then the **Export compact PDF** click. The export is really run, and the script checks that the download is a PDF named `<club>-compact-overview-<date>.pdf`. The PDF itself is not shown. It uses the fictional Harbour Library, club `c1` and real catalogue covers (`buildClubShareShowcase()` in `fixtures.ts`; `npm test` checks that the cycle is published, has no flagged loans, and that the club's schedule spans 12 months). It never touches Hume data.
+
+1. Install `ffmpeg-static` in a folder outside this project (it is not a project dependency), and point `FFMPEG` at its binary:
+
+   ```powershell
+   $env:FFMPEG = "<path>\node_modules\ffmpeg-static\ffmpeg.exe"
+   node --import tsx scripts/about-screenshots/capture.ts --record=share
+   ```
+
+   The script builds the app, starts the fixture API on a local port, drives headless Chrome over the DevTools protocol with real mouse input, records the screencast, and writes `public/media/club-share.webm` and `club-share.mp4` (same encoding as the highlight video). Add `--skip-build` to reuse the last build. It fails if any external host is contacted, the app attempts a write, or the PDF is missing or invalid. Captions and the cursor are drawn on top of the page by the script.
+2. Bump `?v=` in the `shareVideo` URLs in `src/components/about/content.ts` so browsers fetch the new files.
+3. The poster is `assets/about/club-calendar.webp`, which the `clubShareVideo` entry points to. Re-generate it with `--only=club-calendar` if the look changes.
+
+In the test environment the fixture covers are local, so the PDF reports "12 titles have no usable cover" and uses placeholders. This appears in the recording only as that message. Real covers are unaffected.
+
+
 Deploy the frontend through the existing Render static site and custom domain. Preserve its existing public Expo environment variables and build steps; the web export command is `npx expo export -p web`, with `dist` as the publish directory. A clean dependency installation uses `npm ci` from the repository root.
 
 The app uses Expo Router's single-page web output. In Render, keep a **Rewrite** rule from `/*` to `/index.html`, after any more-specific rules, so shared routes and reloads work without changing the browser URL. Do not use a redirect to Home. No backend changes or database migrations are required for this page. Because the output is a single page, link previews on social networks and chat apps show the app's generic title rather than this page's. After deployment, verify `/about` directly in a fresh browser, reload it, and check that every **Try app** link opens the normal Home flow. The URL is ready to share only once that deployment is verified.
