@@ -3,11 +3,13 @@
 // Usage (from the repository root): node --import tsx scripts/about-screenshots/capture.ts [--skip-build] [--discover]
 //   or: node --import tsx scripts/about-screenshots/capture.ts --serve --scenario=highlight   (serve the highlight video's app)
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=share   (record the club-schedule share video, needs FFMPEG)
+//   or: node --import tsx scripts/about-screenshots/capture.ts --record=preferences   (record the preference video, needs FFMPEG)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { build, buildClubShareShowcase, buildHighlightShowcase, clubSchedule, featuredKit, serviceId, services, snapshot, viewFor, admin } from './fixtures';
+import type { Ballot } from '../../src/domain/model';
+import { build, buildClubShareShowcase, buildHighlightShowcase, buildPreferenceDemoShowcase, clubSchedule, featuredKit, serviceId, services, snapshot, viewFor, admin } from './fixtures';
 
 const root = path.resolve(__dirname, '..', '..');
 const work = path.join(root, '.expo', 'about-screenshots');
@@ -26,7 +28,8 @@ const serveOnly = process.argv.includes('--serve');
 const record = process.argv.find((arg) => arg.startsWith('--record='))?.slice(9);
 const showcase = process.argv.includes('--scenario=highlight') ? buildHighlightShowcase() : null;
 const shareShowcase = process.argv.includes('--scenario=share') || record === 'share' ? buildClubShareShowcase() : null;
-const built = showcase?.built ?? shareShowcase?.built ?? build();
+const preferenceShowcase = record === 'preferences' ? buildPreferenceDemoShowcase() : null;
+const built = showcase?.built ?? shareShowcase?.built ?? preferenceShowcase?.built ?? build();
 const featured = featuredKit(built);
 const coverDir = path.join(work, 'covers');
 const recordDir = path.join(work, 'share-recording');
@@ -58,7 +61,25 @@ function json(response: http.ServerResponse, status: number, value: unknown) {
   response.end(JSON.stringify(value));
 }
 
+// The preference video needs a member's edits to show in the app, so they are kept in memory for that recording only.
+// Nothing is sent anywhere, and every other write is still rejected.
+function saveDemoBallot(request: http.IncomingMessage, response: http.ServerResponse, [cycleId, clubId, personId]: string[]) {
+  let body = '';
+  request.on('data', (chunk: Buffer) => { body += chunk; });
+  request.on('end', () => {
+    const update = JSON.parse(body) as Pick<Ballot, 'marks' | 'ranking'>;
+    const ballot = built.shared.ballots.find((item) => item.cycleId === cycleId && item.clubId === clubId && item.personId === personId);
+    if (!ballot) return json(response, 404, { error: 'Ballot not found.' });
+    Object.assign(ballot, { marks: update.marks, ranking: update.ranking, revision: ballot.revision + 1 });
+    return json(response, 200, ballot);
+  });
+}
+
 function handleApi(request: http.IncomingMessage, response: http.ServerResponse, pathname: string) {
+  if (request.method === 'PUT' && record === 'preferences') {
+    const ballotPath = /^\/api\/cycles\/([^/]+)\/clubs\/([^/]+)\/ballots\/([^/]+)$/.exec(pathname);
+    if (ballotPath) return saveDemoBallot(request, response, ballotPath.slice(1));
+  }
   if (request.method !== 'GET') {
     mutations.push(`${request.method} ${pathname}`);
     return json(response, 405, { error: 'Read-only fixture server.' });
@@ -297,33 +318,9 @@ const demoOverlay = `(() => {
 type Box = { top: number; left: number; width: number; height: number };
 const buttonNamed = (text: string) => `[...document.querySelectorAll('[role=button]')].find((button) => button.innerText.trim() === ${JSON.stringify(text)})`;
 
-// Records the club-schedule share video: the club card, the staff share link, the overview calendars, then the compact PDF export.
-// The real app runs under real mouse input; only the cursor and captions are drawn on top.
-async function recordShare(client: Client, clubId: string) {
-  const ffmpeg = process.env.FFMPEG ?? 'ffmpeg';
-  try { execFileSync(ffmpeg, ['-version'], { stdio: 'ignore' }); }
-  catch { throw new Error('ffmpeg is required to encode the video. Install it, or set FFMPEG to its path.'); }
-  fs.rmSync(recordDir, { recursive: true, force: true });
-  const frameDir = path.join(recordDir, 'frames');
-  const downloadDir = path.join(recordDir, 'downloads');
-  fs.mkdirSync(frameDir, { recursive: true });
-  fs.mkdirSync(downloadDir, { recursive: true });
-
-  const timestamps: number[] = [];
-  client.onScreencastFrame((frame) => {
-    fs.writeFileSync(path.join(frameDir, `${String(timestamps.length).padStart(6, '0')}.jpg`), Buffer.from(frame.data, 'base64'));
-    timestamps.push(frame.metadata.timestamp ?? 0);
-    void client.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => undefined);
-  });
-
-  await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await client.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
-  await reset(client, true);
-  await open(client, `${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`);
-  await waitFor(client, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')", 'club schedule');
-  await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
-  await sleep(1000);
-
+// Cursor, click, scroll and caption helpers shared by the recordings. The real app runs under real mouse input;
+// only the cursor and captions are drawn on top.
+function createRecorder(client: Client) {
   let cursor = { x: 640, y: 400 };
   const dispatch = (params: Record<string, unknown>) => client.send('Input.dispatchMouseEvent', params);
   async function moveTo(x: number, y: number, ms = 700) {
@@ -352,7 +349,7 @@ async function recordShare(client: Client, clubId: string) {
     let last: Box | null = null;
     for (let attempt = 0; attempt < 300; attempt++) {
       const box = await boxOf(finder);
-      if (!box) throw new Error(`Unable to find ${finder} on the club schedule.`);
+      if (!box) throw new Error(`Unable to find ${finder} on the page.`);
       last = box;
       if (box.top >= minTop && box.top <= maxTop) return box;
       const target = (minTop + maxTop) / 2;
@@ -362,6 +359,47 @@ async function recordShare(client: Client, clubId: string) {
   }
   const centreOf = (box: Box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
   const caption = (text: string) => evaluate(client, `window.__demo.caption(${JSON.stringify(text)})`);
+  return { moveTo, click, wheel, boxOf, scrollUntil, centreOf, caption };
+}
+
+function requireFfmpeg() {
+  const ffmpeg = process.env.FFMPEG ?? 'ffmpeg';
+  try { execFileSync(ffmpeg, ['-version'], { stdio: 'ignore' }); }
+  catch { throw new Error('ffmpeg is required to encode the video. Install it, or set FFMPEG to its path.'); }
+  return ffmpeg;
+}
+
+// Frames arrive only when the page changes, so each one is kept with its timestamp for encodeVideo to hold it for the right time.
+function captureFrames(client: Client, frameDir: string) {
+  fs.rmSync(frameDir, { recursive: true, force: true });
+  fs.mkdirSync(frameDir, { recursive: true });
+  const timestamps: number[] = [];
+  client.onScreencastFrame((frame) => {
+    fs.writeFileSync(path.join(frameDir, `${String(timestamps.length).padStart(6, '0')}.jpg`), Buffer.from(frame.data, 'base64'));
+    timestamps.push(frame.metadata.timestamp ?? 0);
+    void client.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => undefined);
+  });
+  return timestamps;
+}
+
+// Records the club-schedule share video: the club card, the staff share link, the overview calendars, then the compact PDF export.
+async function recordShare(client: Client, clubId: string) {
+  const ffmpeg = requireFfmpeg();
+  fs.rmSync(recordDir, { recursive: true, force: true });
+  const frameDir = path.join(recordDir, 'frames');
+  const downloadDir = path.join(recordDir, 'downloads');
+  fs.mkdirSync(downloadDir, { recursive: true });
+  const timestamps = captureFrames(client, frameDir);
+  const { moveTo, click, wheel, scrollUntil, centreOf, caption } = createRecorder(client);
+
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await client.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
+  await reset(client, true);
+  await open(client, `${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`);
+  await waitFor(client, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')", 'club schedule');
+  await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
+  await sleep(1000);
+
   async function waitForPdf(): Promise<string> {
     // Chrome writes a .crdownload file and renames it on completion, so a .pdf name means the download is complete.
     for (let attempt = 0; attempt < 600; attempt++) {
@@ -413,11 +451,80 @@ async function recordShare(client: Client, clubId: string) {
     await client.send('Page.stopScreencast').catch(() => undefined);
     await sleep(300);
   }
-  encodeShare(ffmpeg, frameDir, timestamps);
+  encodeVideo(ffmpeg, 'club-share', frameDir, timestamps);
 }
 
+// Records the preference video: a member adds a title to their choices and moves it, then staff sort the grid by one club's ranking.
+// It is one clip: the member's page first, then the admin grid, switched in place so the same recording keeps running.
+async function recordPreferences(client: Client, showcase: ReturnType<typeof buildPreferenceDemoShowcase>) {
+  const ffmpeg = requireFfmpeg();
+  fs.rmSync(recordDir, { recursive: true, force: true });
+  const frameDir = path.join(recordDir, 'frames');
+  const timestamps = captureFrames(client, frameDir);
+  const { moveTo, click, scrollUntil, centreOf, caption } = createRecorder(client);
+  const { built, memberId, clubId } = showcase;
+  const ballot = built.shared.ballots.find((item) => item.personId === memberId && item.clubId === clubId)!;
+  const added = built.shared.titles.find((title) => !ballot.ranking.includes(title.id))!.name;
+  const clubName = built.shared.clubs.find((club) => club.id === clubId)!.name;
+  // Web labels carry a trailing state hint such as ", activate for ascending", which is not part of the name.
+  const buttonLabelled = (label: string) => `[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || button.innerText.trim()).replace(/, activate for \\w+$/, '') === ${JSON.stringify(label)})`;
+  async function clickButton(finder: string, minTop: number, maxTop: number) {
+    const centre = centreOf(await scrollUntil(finder, minTop, maxTop));
+    await moveTo(centre.x, centre.y);
+    await sleep(400);
+    await click();
+  }
+
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await reset(client, false);
+  await open(client, `${base}/preferences?serviceId=${serviceId}&personId=${memberId}`);
+  await waitFor(client, "document.body.innerText.includes('Your ranked choices')", 'member preferences');
+  await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
+  await sleep(1000);
+
+  await client.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1280, maxHeight: 800, everyNthFrame: 1 });
+  try {
+    await evaluate(client, demoOverlay);
+    await caption('Members choose the titles they want to read');
+    await sleep(2000);
+    await caption('Add a title from the palette to the ranking');
+    await clickButton(buttonLabelled(`Add ${added}`), 120, 600);
+    await sleep(1200);
+    await caption('Reorder the ranking by moving a title earlier or later');
+    await clickButton(buttonLabelled(`Move ${added} earlier`), 120, 600);
+    await sleep(1000);
+    await caption('Every change is saved automatically');
+    await sleep(2000);
+
+    await caption('Staff see every club’s choices in one grid');
+    await sleep(1500);
+    // Signing in and navigating reloads the page, which clears the overlay, so it is injected again afterwards.
+    await signInAsAdmin(client);
+    await open(client, `${base}/preferences`);
+    await waitFor(client, "document.body.innerText.includes('Export preferences')", 'admin preferences');
+    await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
+    await sleep(800);
+    await evaluate(client, demoOverlay);
+    await sleep(1200);
+    await caption('Sort the titles by how one club ranked them');
+    await sleep(1200);
+    await clickButton(buttonLabelled(`Sort titles by ${clubName} ranking`), 120, 600);
+    await sleep(1800);
+    await caption('Reset the sorting to return to the default order');
+    await clickButton(buttonLabelled('Reset sorting'), 120, 600);
+    await sleep(1500);
+    await caption('');
+    await sleep(600);
+  } finally {
+    await client.send('Page.stopScreencast').catch(() => undefined);
+    await sleep(300);
+  }
+  encodeVideo(ffmpeg, 'preference-demo', frameDir, timestamps);
+}
+
+
 // Frames arrive only when the page changes, so each frame is held for the time until the next one.
-function encodeShare(ffmpeg: string, frameDir: string, timestamps: number[]) {
+function encodeVideo(ffmpeg: string, name: string, frameDir: string, timestamps: number[]) {
   const files = fs.readdirSync(frameDir).sort();
   if (files.length < 2) throw new Error('The recording captured too few frames.');
   const lines = files.map((file, index) => {
@@ -432,9 +539,9 @@ function encodeShare(ffmpeg: string, frameDir: string, timestamps: number[]) {
   run(['-f', 'concat', '-safe', '0', '-i', list, '-r', '25', '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', raw]);
   const media = path.join(root, 'public', 'media');
   fs.mkdirSync(media, { recursive: true });
-  run(['-i', raw, '-an', '-r', '25', '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-pix_fmt', 'yuv420p', path.join(media, 'club-share.webm')]);
-  run(['-i', raw, '-an', '-r', '25', '-c:v', 'libx264', '-crf', '26', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(media, 'club-share.mp4')]);
-  console.log(`Encoded ${path.join('public', 'media', 'club-share.webm')} and .mp4 from ${files.length} frames.`);
+  run(['-i', raw, '-an', '-r', '25', '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-pix_fmt', 'yuv420p', path.join(media, `${name}.webm`)]);
+  run(['-i', raw, '-an', '-r', '25', '-c:v', 'libx264', '-crf', '26', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(media, `${name}.mp4`)]);
+  console.log(`Encoded public/media/${name}.webm and .mp4 from ${files.length} frames.`);
 }
 
 async function main() {
@@ -455,8 +562,9 @@ async function main() {
   try {
     client = await connect();
     if (record) {
-      if (record !== 'share') throw new Error(`Unknown recording: ${record}`);
-      await recordShare(client, shareShowcase!.clubId);
+      if (record === 'share') await recordShare(client, shareShowcase!.clubId);
+      else if (record === 'preferences') await recordPreferences(client, preferenceShowcase!);
+      else throw new Error(`Unknown recording: ${record}`);
     } else {
       const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7);
       for (const shot of shots.filter((item) => !only || item.name === only)) await capture(client, shot);

@@ -387,6 +387,19 @@ The "Give members and clubs a clear view" row plays a short, silent, looping vid
 
 In the test environment the fixture covers are local, so the PDF reports "12 titles have no usable cover" and uses placeholders. This appears in the recording only as that message. Real covers are unaffected.
 
+### Re-record the preference demo video
+
+The "See demand across all your clubs" row plays a short, silent, looping video in two parts: a member ranks titles on the **Preferences** page (adds a cover, then moves one earlier), then a staff administrator sorts the preference grid by one club's ranking. It uses the fictional Harbour Library, member `m1-2` in club `c1` and real catalogue covers (`buildPreferenceDemoShowcase()` in `fixtures.ts`; `npm test` checks the member has a draft ballot with at least one title left to rank). It never touches Hume data.
+
+1. Install `ffmpeg-static` in a folder outside this project, as for the share video, and point `FFMPEG` at its binary. Then run:
+
+   ```powershell
+   node --import tsx scripts/about-screenshots/capture.ts --record=preferences
+   ```
+
+   The script builds the app, starts the fixture API on a local port, drives headless Chrome over the DevTools protocol with real mouse input, records the screencast, and writes `public/media/preference-demo.webm` and `preference-demo.mp4` (same encoding as the other videos). Add `--skip-build` to reuse the last build. Ballot saves are accepted only in this run and only update the in-memory fixture; every other write is refused. It fails if any external host is contacted or the app attempts any other write.
+2. Bump `?v=` in the `preferenceVideo` URLs in `src/components/about/content.ts` so browsers fetch the new files.
+3. The poster is `assets/about/preference-demo-poster.webp`, a frame from the admin grid sort. Replace it if the look changes.
 
 Deploy the frontend through the existing Render static site and custom domain. Preserve its existing public Expo environment variables and build steps; the web export command is `npx expo export -p web`, with `dist` as the publish directory. A clean dependency installation uses `npm ci` from the repository root.
 

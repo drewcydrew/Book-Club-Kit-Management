@@ -184,6 +184,16 @@ export function buildClubShareShowcase(): { built: Built; clubId: string } {
   return { built: build(true), clubId: 'c1' };
 }
 
+// The preference video follows one fictional Harbour Readers member adding a title to their ranking, then staff compare every club.
+export function buildPreferenceDemoShowcase(): { built: Built; memberId: string; clubId: string } {
+  const built = build();
+  const memberId = 'm1-2';
+  const ballot = built.shared.ballots.find((item) => item.personId === memberId && item.clubId === 'c1');
+  if (!ballot) throw new Error('The demo member has no ballot.');
+  if (ballot.ranking.length >= built.shared.titles.length) throw new Error('The demo member has no title left to add.');
+  return { built, memberId, clubId: 'c1' };
+}
+
 // The app's own view of the shared data, so flagged assignments here match what the schedule screen shows.
 export function toData(shared: SharedData): Data {
   return {

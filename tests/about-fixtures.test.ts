@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { daysBetween } from '../src/domain/dates';
-import { build, buildClubShareShowcase, buildHighlightShowcase, clubSchedule, featuredKit, flaggedAssignments, snapshot } from '../scripts/about-screenshots/fixtures';
+import { build, buildClubShareShowcase, buildHighlightShowcase, buildPreferenceDemoShowcase, clubSchedule, featuredKit, flaggedAssignments, snapshot } from '../scripts/about-screenshots/fixtures';
 
 const built = build();
 
@@ -35,6 +35,14 @@ test('the club share video shows a full-year overview for one club with no flagg
   assert.deepEqual(flaggedAssignments(showcase.shared), []);
   const schedule = clubSchedule(showcase, clubId)!;
   assert.equal(new Set(schedule.assignments.map((assignment) => assignment.due.slice(0, 7))).size, 12);
+});
+
+test('the preference demo member has a draft ballot with at least one title left to rank', () => {
+  const { built: showcase, memberId, clubId } = buildPreferenceDemoShowcase();
+  assert.equal(showcase.cycle.status, 'drafted');
+  const ballot = showcase.shared.ballots.find((item) => item.personId === memberId && item.clubId === clubId)!;
+  assert.ok(ballot.ranking.length > 0);
+  assert.ok(ballot.ranking.length < showcase.shared.titles.length);
 });
 
 test('the highlight video schedule has exactly one clash, on a title read by several clubs', () => {
