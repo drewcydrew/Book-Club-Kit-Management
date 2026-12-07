@@ -149,7 +149,9 @@ export function Footer({ layout }: { layout: Layout }) {
     <Container gutter={layout.gutter}>
       <View style={[styles.footerRow, layout.narrow && styles.footerStacked]}>
         <Text style={styles.footerText}>Book Club Paradise</Text>
-        <Text style={styles.footerText}>Screenshots use fictional demo data.</Text>
+        <Text style={[styles.footerText, styles.footerNote, layout.narrow && styles.footerNoteLeft]}>
+          Screenshots show a demonstration library. Its clubs and members are fictional. Book titles and covers belong to their authors and publishers.
+        </Text>
       </View>
     </Container>
   </View>;
@@ -245,5 +247,7 @@ const styles = StyleSheet.create({
   footer: { paddingVertical: 22, borderTopWidth: 1, borderTopColor: colors.border },
   footerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
   footerStacked: { flexDirection: 'column' },
-  footerText: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  footerText: { fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.muted },
+  footerNote: { maxWidth: 560, textAlign: 'right' },
+  footerNoteLeft: { textAlign: 'left' },
 });

@@ -5,7 +5,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { build, clubSchedule, serviceId, services, viewFor, admin } from './fixtures';
+import { build, clubSchedule, featuredKit, serviceId, services, snapshot, viewFor, admin } from './fixtures';
 
 const root = path.resolve(__dirname, '..', '..');
 const work = path.join(root, '.expo', 'about-screenshots');
@@ -13,12 +13,17 @@ const dist = path.join(work, 'dist');
 const output = process.argv.includes('--discover') ? path.join(work, 'discover') : path.join(root, 'assets', 'about');
 const port = 8098;
 const debugPort = 9333;
+// Photographic covers compress worse than flat artwork, so quality is set to keep each image comfortably small.
+const webpQuality = Number(process.argv.find((arg) => arg.startsWith('--quality='))?.slice(10)) || 80;
 const base = `http://127.0.0.1:${port}`;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const firebase = { apiKey: 'fixture-api-key', appName: 'book-club' };
 const built = build();
+const featured = featuredKit(built);
+const coverDir = path.join(work, 'covers');
 const unhandled = new Set<string>();
+const missingCovers = new Set<string>();
 const mutations: string[] = [];
 
 function buildExport() {
@@ -74,6 +79,14 @@ function serve(): Promise<http.Server> {
     const url = new URL(request.url ?? '/', base);
     const pathname = decodeURIComponent(url.pathname);
     if (pathname.startsWith('/api/')) return handleApi(request, response, pathname);
+    // Real catalogue covers come from the local cache written by snapshot.ts, never from the network.
+    if (pathname.startsWith('/covers/')) {
+      const cover = path.resolve(coverDir, path.basename(pathname));
+      if (!fs.existsSync(cover)) { missingCovers.add(path.basename(pathname)); response.writeHead(404).end(); return; }
+      response.writeHead(200, { 'Content-Type': 'image/jpeg' });
+      fs.createReadStream(cover).pipe(response);
+      return;
+    }
     let file = path.resolve(dist, `.${pathname}`);
     if (file !== dist && !file.startsWith(dist + path.sep)) { response.writeHead(403).end(); return; }
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(dist, 'index.html');
@@ -204,8 +217,8 @@ const shots: Shot[] = [
   { name: 'schedule-grid', who: 'admin', url: '/schedule', ready: "document.body.innerText.includes('Harbour Readers')", width: 1440, height: 900, scrollTo: 'Cover badges show club priority' },
   { name: 'preference-comparison', who: 'admin', url: '/preferences', ready: "document.body.innerText.includes('Export preferences')", width: 1440, height: 900, scrollTo: 'Select an arrow to sort' },
   {
-    name: 'kit-calendar', who: 'admin', url: '/schedule', ready: "document.body.innerText.includes('Harbour Readers')", width: 1440, height: 900, extraWait: 1500, scrollTo: 'A House Called Kindness\nHBR-022A',
-    prepare: `(async () => { ${clickButton('Kits')}; await new Promise((resolve) => setTimeout(resolve, 700)); ${clickButtonIncluding('HBR-022A')}; })()`,
+    name: 'kit-calendar', who: 'admin', url: '/schedule', ready: "document.body.innerText.includes('Harbour Readers')", width: 1440, height: 900, extraWait: 1500, scrollTo: `${featured.title}\n${featured.barcode}`,
+    prepare: `(async () => { ${clickButton('Kits')}; await new Promise((resolve) => setTimeout(resolve, 700)); ${clickButtonIncluding(featured.barcode)}; })()`,
   },
   { name: 'member-ranking', who: 'member', url: `/preferences?serviceId=${serviceId}&personId=${member.id}`, ready: "document.body.innerText.includes('Your ranked choices')", width: 390, height: 844, scale: 2, scrollTo: 'Your ranked choices' },
   { name: 'club-calendar', who: 'public', url: `/club-schedule?serviceId=${serviceId}&clubId=c1`, ready: "document.body.innerText.includes('Overview')", width: 1280, height: 800, scrollTo: 'Overview\n12 books' },
@@ -235,7 +248,7 @@ async function capture(client: Client, shot: Shot) {
   await waitFor(client, "[...document.images].every((image) => image.complete)", 'images');
   await sleep(shot.extraWait ?? 1200);
   const discover = process.argv.includes('--discover');
-  const result = await client.send('Page.captureScreenshot', discover ? { format: 'png' } : { format: 'webp', quality: 86 }) as { data: string };
+  const result = await client.send('Page.captureScreenshot', discover ? { format: 'png' } : { format: 'webp', quality: webpQuality }) as { data: string };
   fs.mkdirSync(output, { recursive: true });
   const file = path.join(output, `${shot.name}.${discover ? 'png' : 'webp'}`);
   fs.writeFileSync(file, Buffer.from(result.data, 'base64'));
@@ -243,6 +256,8 @@ async function capture(client: Client, shot: Shot) {
 }
 
 async function main() {
+  const uncached = snapshot.filter((item) => !fs.existsSync(path.join(coverDir, `${item.isbn}.jpg`)));
+  if (uncached.length) throw new Error(`${uncached.length} covers are not cached. Run: node --import tsx scripts/about-screenshots/snapshot.ts`);
   if (!process.argv.includes('--skip-build')) buildExport();
   const server = await serve();
   const profile = path.join(work, 'profile');
@@ -254,8 +269,11 @@ async function main() {
     const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7);
     for (const shot of shots.filter((item) => !only || item.name === only)) await capture(client, shot);
     if (mutations.length) throw new Error(`The app attempted to change data: ${mutations.join(', ')}`);
+    if (missingCovers.size) throw new Error(`Covers were requested but not cached: ${[...missingCovers].join(', ')}`);
+    // Real covers must come from the local cache, so any request to another host means something is wrong.
+    if (client.blocked.size) throw new Error(`The page tried to reach external hosts: ${[...client.blocked].join(', ')}`);
     if (unhandled.size) console.warn(`Unhandled fixture requests: ${[...unhandled].join(', ')}`);
-    console.log(`Blocked external hosts: ${[...client.blocked].join(', ') || 'none'}`);
+    console.log('Network check passed: no external hosts, no writes, every cover served from the local cache.');
   } finally {
     client?.close();
     chrome.kill();

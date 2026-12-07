@@ -2,7 +2,8 @@ import type { ImageSourcePropType } from 'react-native';
 
 export type Screenshot = { source: ImageSourcePropType; width: number; height: number; alt: string };
 
-// The screenshots come from fictional demo data. Regenerate them with scripts/about-screenshots/capture.ts.
+// The screenshots show real catalogue titles and covers inside a fictional library, clubs and members. Regenerate them
+// with scripts/about-screenshots/capture.ts.
 export const screenshots = {
   scheduleGrid: {
     source: require('../../../assets/about/schedule-grid.webp'), width: 1440, height: 900,

@@ -332,13 +332,20 @@ On Home, choose a library service, then select an available fictional demo membe
 
 ### Regenerate the About page screenshots
 
-The screenshots in `assets/about/` are real screens captured from the app running on entirely fictional data (a made-up "Harbour Library" with invented clubs, people and books, and generated book covers). No production data, real library, real club or real person is used, and the capture browser can reach only a local stand-in server. From the repository root, with Chrome or Edge installed:
+The screenshots in `assets/about/` are real screens captured from the app running on a demonstration library. The **books are real**: 40 titles, with their real cover images, taken from the Hume catalogue and chosen because the most Hume clubs scheduled them. Everything else is **fictional**: the "Harbour Library" name, its clubs, members and ballots, and the barcodes and branches. No Hume club, member, ballot or schedule appears, and Hume is never written to. The capture browser can reach only a local stand-in server.
+
+From the repository root, with Chrome or Edge installed, first take a catalogue snapshot (only needed to choose or refresh the books), then capture:
 
 ```powershell
+node --import tsx scripts/about-screenshots/snapshot.ts
 node --import tsx scripts/about-screenshots/capture.ts
 ```
 
-This builds the web app against a local API (`.expo/about-screenshots`, which is git-ignored), serves fixtures from `scripts/about-screenshots/fixtures.ts`, signs in a fabricated administrator for the staff screens, and writes five WebP files. Add `--skip-build` to reuse the last build, `--only=<name>` for one image, or `--discover` to write PNGs to `.expo/about-screenshots/discover` for review. Check each image for anything real or sensitive before committing it. The fixtures use the app's own scheduling code, so the schedule is valid; regenerate after changing the screens they show.
+`snapshot.ts` makes only unauthenticated `GET` requests to the public club-schedule endpoints named in `EXPO_PUBLIC_API_URL`, so it cannot change anything. It keeps a whitelist of catalogue fields (title, author, ISBN, pages, a single derived genre, publisher, publication date, large-print and audio flags, cover URL) and a count of how many clubs scheduled each title, and saves them to `scripts/about-screenshots/data/titles.json`. It saves no synopsis, club, member, ballot or schedule data. It only picks books whose cover loads as a JPEG at least 250 px wide with normal book proportions, and downloads the covers to `.expo/about-screenshots/covers` (git-ignored). **Cover images are never committed**; they appear only, at small size, inside the five screenshots.
+
+`capture.ts` builds the web app against a local API (`.expo/about-screenshots`, also git-ignored), serves `scripts/about-screenshots/fixtures.ts` and the cached covers, signs in a fabricated administrator for the staff screens, and writes five WebP files. It fails if any cover is not cached, if the page contacts any external host, or if the app attempts a write. Add `--skip-build` to reuse the last build, `--only=<name>` for one image, `--quality=<n>` to change WebP quality (default 80), or `--discover` to write PNGs to `.expo/about-screenshots/discover` for review. The fixtures use the app's own scheduling code, and `npm test` checks that every meeting is assigned with no flagged or over-length loan.
+
+Check each image before committing it: it should show real titles and covers, and no Hume club, member or other private name. The covers are publisher images served by ISBNdb. Their terms were not verified when this was set up, so confirm that using them in a public screenshot is allowed before you rely on it. The page footer credits authors and publishers.
 
 Deploy the frontend through the existing Render static site and custom domain. Preserve its existing public Expo environment variables and build steps; the web export command is `npx expo export -p web`, with `dist` as the publish directory. A clean dependency installation uses `npm ci` from the repository root.
 
