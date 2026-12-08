@@ -220,6 +220,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
           <Action tone="primary" title="Publish schedule" disabled={validating || editor.busy || editor.dirty || !!publication || cycle.status !== 'drafted'} onPress={() => { void publish(); }} />
           <Action title="Refresh shared schedule" disabled={editor.busy || validating} onPress={() => { void shared.refresh().catch((error: unknown) => setMessages([error instanceof Error ? error.message : 'Unable to refresh.'])); }} />
         </Actions>
+        {cycle.status === 'collecting' && <Note>Save the schedule as a draft before publishing.</Note>}
       </>}
       {publication && <>
         <Note>Publishing these warnings can create impossible or unsafe schedules and affect other cycles. Review every issue before confirming.</Note>
@@ -260,6 +261,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
         : (cycle.status === 'collecting' || cycle.status === 'drafted') && <Note>Select a meeting in Grid, then Edit meeting, to change it locally. Nothing changes for other users until you save a draft.</Note>}
       {cycle.status === 'published' && <Note>Published schedules are read-only here. Reopen or discard the schedule for this cycle on Cycles before editing; reopening affects member visibility and circulation.</Note>}
       {cycle.status === 'open' && <Note>Start collecting preferences on Cycles before editing this schedule.</Note>}
+      {!editor.dirty && cycle.status === 'collecting' && cycleAssignments.length > 0 && <Note>This schedule isn&apos;t a draft yet. Save as draft to review its warnings and make it ready to publish. Nothing is changed.</Note>}
       {unassignedMeetings > 0 && <Note>{unassignedMeetings} {unassignedMeetings === 1 ? 'meeting is' : 'meetings are'} unassigned. Every meeting must be assigned before publication.</Note>}
       {editor.stale && editor.dirty && <Text style={{ color: '#a22525' }}>Shared data has changed. Refresh if needed, then discard these changes and start again before saving.</Text>}
       <Note>Full-cycle generation includes {generationScope.shownCount} of {clubChoices.length} clubs selected in Clubs shown. Hiding a club does not change its assignments until you regenerate.</Note>
@@ -276,7 +278,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
       <Note>{strategyDescriptions[editor.generationMode]} Choose a strategy before generating; changing it does not regenerate the schedule.</Note>
       <Actions>
         <Action title={editor.dirty ? 'Regenerate locally' : 'Generate locally'} disabled={editor.busy || validating || !!publication || !generationScope.shownCount || !!generationScope.missingClubIds.length || (editor.stale && editor.dirty) || (cycle.status !== 'collecting' && cycle.status !== 'drafted')} onPress={requestGenerate} />
-        <Action tone="primary" title="Save draft" disabled={!editor.dirty || editor.busy || validating || editor.stale} onPress={() => { void editor.validate(); }} />
+        <Action tone="primary" title={editor.dirty ? 'Save draft' : 'Save as draft'} disabled={!(editor.dirty || editor.canSaveShared) || editor.busy || validating || (editor.dirty && editor.stale)} onPress={() => { void editor.validate(); }} />
         <Action title="Discard changes" disabled={!editor.dirty || editor.busy || validating} onPress={requestDiscard} />
         <Action title="Reconcile to rules" disabled={editor.busy || validating || !!publication || (editor.stale) || (cycle.status !== 'collecting' && cycle.status !== 'drafted')} onPress={editor.reconcile} />
       </Actions>

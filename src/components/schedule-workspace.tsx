@@ -80,6 +80,9 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   const pending = selectedSlotId ? scheduleSelectionPending(selectedAssignment, initialMeeting, kitId, meeting, swapId) : { selection: false, swap: false };
   const hasPending = pending.selection || pending.swap;
   const stale = !!workspace && (reconciliationRequired || !!shared.error || snapshot(data) !== workspace.snapshot);
+  // A collecting cycle can already hold a full schedule, for example after Reopen for editing. With no local changes,
+  // Save draft then saves the shared schedule as it stands, so it can be published without a throwaway edit.
+  const canSaveShared = !dirty && !busy && currentCycle?.status === 'collecting' && data.assignments.some((a) => a.cycleId === currentCycle.id);
   const proposalData = useMemo(() => workspace && dirty ? {
     ...workspace.base,
     cycles: workspace.base.cycles.map((cycle) => cycle.id === workspace.cycle.id ? workspace.cycle : cycle),
@@ -331,10 +334,10 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     setValidation(null); setMessage('');
   }
 
-  async function save(token: string) {
-    if (!workspace) return;
+  async function save(token: string, source = workspace) {
+    if (!source) return;
     try {
-      await shared.mutate(() => saveValidatedSchedule(workspace.cycle.id, workspace.assignments, workspace.cycle.revision, false, workspace.unlockIds, token, workspace.basis, slotDiffOf(workspace)));
+      await shared.mutate(() => saveValidatedSchedule(source.cycle.id, source.assignments, source.cycle.revision, false, source.unlockIds, token, source.basis, slotDiffOf(source)));
       reset();
       setMessage('Shared schedule draft saved.');
     } catch (error: unknown) {
@@ -345,13 +348,22 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   }
 
   async function validate() {
-    if (!workspace || !dirty) return;
-    if (stale) { setMessage('Shared data changed. Discard local changes and start again from refreshed data before saving.'); return; }
+    let source: Workspace;
+    if (workspace && dirty) {
+      if (stale) { setMessage('Shared data changed. Discard local changes and start again from refreshed data before saving.'); return; }
+      source = workspace;
+    } else if (canSaveShared && currentCycle) {
+      // The shared assignments unchanged, with the current revisions as the basis, so the server still refuses the save
+      // if anything changed in the meantime. The workspace is kept so the warnings panel can show and confirm it.
+      source = createWorkspace(currentCycle);
+      closeSlot();
+      setWorkspace(source);
+    } else return;
     setChecking(true); setMessage('');
     try {
-      const result = await validateSchedule(workspace.cycle.id, workspace.assignments, workspace.cycle.revision, false, workspace.unlockIds, workspace.basis, slotDiffOf(workspace));
+      const result = await validateSchedule(source.cycle.id, source.assignments, source.cycle.revision, false, source.unlockIds, source.basis, slotDiffOf(source));
       if (result.warnings.length) setValidation(result);
-      else await save(result.token);
+      else await save(result.token, source);
     } catch (error: unknown) {
       setMessage(error instanceof Error ? error.message : 'Unable to validate schedule.');
     } finally { setChecking(false); }
@@ -507,7 +519,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   }
 
   return {
-    workspace, proposalData, dirty, stale, busy, message, clubResult, validation, selectedSlotId, pendingAction, activePicker, hasPending, generationMode,
+    workspace, proposalData, dirty, stale, busy, canSaveShared, message, clubResult, validation, selectedSlotId, pendingAction, activePicker, hasPending, generationMode,
     setGenerationMode,
     selectSlot, closeSlot, requestCloseSlot, requestDiscard, requestCycleChange, requestGenerate, requestGenerateClub, toggleSlot, validate, confirmSave, reconcile, renderSelectedSlot,
     cancelValidation: () => setValidation(null),

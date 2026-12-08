@@ -247,3 +247,72 @@ test('discarding a published schedule clears all assignments and returns the cyc
   assert.equal((await addSlot(current.revision, existing.clubId, '2000-01')).status, 400, 'month must be inside the cycle');
   assert.equal((await addSlot(current.revision - 1, existing.clubId, existing.month)).status, 409, 'stale revision is rejected');
 });
+
+test('a reopened schedule can be saved as a draft unchanged and then published', { skip: !enabled, timeout: 30000 }, async (t) => {
+  const schema = `resave_${randomBytes(8).toString('hex')}`;
+  const admin = new Pool({ connectionString: url });
+  await admin.query(`CREATE SCHEMA "${schema}"`);
+  process.env.DATABASE_URL = url;
+  process.env.PGOPTIONS = `-c search_path=${schema}`;
+  const pool = require('../src/db').getPool();
+  let server;
+  t.after(async () => {
+    if (server) await new Promise((resolve) => server.close(resolve));
+    await pool.end();
+    await admin.query(`DROP SCHEMA "${schema}" CASCADE`);
+    await admin.end();
+  });
+  await require('../src/migrate').migrate(pool);
+  await require('../src/seed').seed(pool);
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}`;
+  async function req(path, method = 'GET', body) {
+    const response = await fetch(base + path, {
+      method, headers: body ? { 'Content-Type': 'application/json' } : {},
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: response.status, json: response.status === 204 ? null : await response.json() };
+  }
+  const snapshot = async () => (await req('/api/shared')).json;
+  const plus = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86400000).toISOString().slice(0, 10);
+  const cycleUrl = '/api/cycles/cycle1';
+  const current = async () => (await snapshot()).cycles.find((item) => item.id === 'cycle1');
+  // The Schedule page's save: validate, then save with the token, acknowledging any warnings.
+  async function save(revision, assignments, publish) {
+    const validation = await req(`${cycleUrl}/schedule/validate`, 'POST', { revision, assignments, publish, unlockIds: [] });
+    assert.equal(validation.status, 200, JSON.stringify(validation.json));
+    return req(`${cycleUrl}/schedule`, 'PUT', { revision, assignments, publish, unlockIds: [], validationToken: validation.json.token, acknowledge: true });
+  }
+
+  let cycle = await current();
+  const kitBySlot = { s1: 'k1', s2: 'k4', s3: 'k3', s4: 'k5' };
+  const assignments = cycle.slots.map((slot) => {
+    const ready = plus(slot.meeting, -21);
+    return { id: `a-${slot.id}`, cycleId: cycle.id, slotId: slot.id, clubId: slot.clubId, kitId: kitBySlot[slot.id],
+      ready, meeting: slot.meeting, due: plus(ready, 28), locked: slot.id === 's1' };
+  });
+  assert.equal((await save(cycle.revision, assignments, false)).status, 200);
+  cycle = await current();
+  const reopened = await req(`${cycleUrl}/reopen`, 'POST', { revision: cycle.revision, acknowledge: true });
+  assert.equal(reopened.status, 200, JSON.stringify(reopened.json));
+  let state = await snapshot();
+  cycle = state.cycles.find((item) => item.id === 'cycle1');
+  assert.equal(cycle.status, 'collecting');
+  const kept = state.assignments.filter((item) => item.cycleId === 'cycle1');
+  assert.equal(kept.length, assignments.length, 'reopening keeps the schedule');
+
+  const publishedEarly = await req(`${cycleUrl}/schedule`, 'PUT', { revision: cycle.revision, assignments: kept, publish: true });
+  assert.equal(publishedEarly.status, 409, 'a collecting cycle must be saved as a draft first');
+
+  const resaved = await save(cycle.revision, kept, false);
+  assert.equal(resaved.status, 200, JSON.stringify(resaved.json));
+  state = await snapshot();
+  cycle = state.cycles.find((item) => item.id === 'cycle1');
+  assert.equal(cycle.status, 'drafted');
+  assert.deepEqual(state.assignments.filter((item) => item.cycleId === 'cycle1'), kept, 'saving unchanged keeps every assignment');
+
+  const published = await save(cycle.revision, kept, true);
+  assert.equal(published.status, 200, JSON.stringify(published.json));
+  assert.equal((await current()).status, 'published');
+});
