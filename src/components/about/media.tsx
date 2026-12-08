@@ -20,8 +20,9 @@ export function BrowserFrame({ shot, video }: { shot: Screenshot; video?: LoopVi
 }
 
 // A finished video that already frames the app itself, so it only gets rounded corners and a shadow, not a second window.
+// It is long enough to want scrubbing, so it has a player bar that appears on hover rather than a standing pause button.
 export function VideoCard({ shot, video }: { shot: Screenshot; video: LoopVideoSource }) {
-  return <View style={styles.videoCard}><LoopVideo shot={shot} video={video} /></View>;
+  return <View style={styles.videoCard}><LoopVideo shot={shot} video={video} controls="bar" /></View>;
 }
 
 export function Phone({ shot }: { shot: Screenshot }) {
