@@ -442,7 +442,7 @@ Import the FCPXML into Resolve (File → Import → Timeline). It has five video
 - V4: the callout pills.
 - V5: the callout text, as editable titles.
 
-The frame, logo and callouts are attached to their clip or card, so they move with it. The frame and logo carry opacity keyframes so they fade with the dissolves. If Resolve doesn't import those keyframes, drag in each clip's fade handles on V2 by about 8 frames.
+The frame, logo and callouts are attached to their clip or card, so they move with it. The frame and logo extend over the dissolves either side of their clip at full opacity; they carry no opacity keyframes, because Resolve imports those as a fixed 0%. For a softer entrance, drag in each V2 clip's fade handles by about 8 frames.
 
 To change copy, timings, montage cuts or the flick without recording again, edit `timeline.json` and run `node --import tsx scripts/about-screenshots/build-timeline.ts`. That also regenerates every image; the pills don't resize when text is edited in Resolve. Transition length and section structure are in `scene-timeline.ts`; the window layout, callout row, font sizes and image styles are in `timeline-images.ts`. The titles use DM Sans; install it from `node_modules/@expo-google-fonts/dm-sans` if Resolve substitutes another font.
 

@@ -224,20 +224,14 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
   const total = items.reduce((sum, item) => sum + item.frames, 0);
   const dissolves = (left: Item | undefined, right: Item | undefined) => !!left && !!right && !(left.group && left.group === right.group);
 
-  // A full-frame image under a storyline item (lane -1), stretched over the dissolves either side and faded with them.
-  // `base` is the item's own start time, which anchored offsets are measured in.
+  // A full-frame image under a storyline item (lane -1), stretched over the dissolves either side so it is in place
+  // while its clip fades in and out. `base` is the item's own start time, which anchored offsets are measured in.
+  // It carries no opacity keyframes: Resolve imports FCPXML `adjust-blend` keyframes as a fixed 0% opacity, which
+  // hid every frame and logo. Fades on these clips are added in Resolve with their fade handles.
   const underlay = (ref: string, name: string, base: number, frames: number, before: boolean, after: boolean) => {
     const lead = before ? half : 0;
     const length = frames + lead + (after ? half : 0);
-    const keys = [
-      ...(before ? [[0, 0], [transitionFrames, 1]] : [[0, 1]]),
-      ...(after ? [[length - transitionFrames, 1], [length, 0]] : [[length, 1]]),
-    ];
-    return [
-      `              <video ref="${ref}" lane="-1" name="${name}" offset="${at(base - lead)}" start="0s" duration="${at(length)}">`,
-      `                <adjust-blend><param name="amount"><keyframeAnimation>${keys.map(([time, value]) => `<keyframe time="${at(time)}" value="${value}"/>`).join('')}</keyframeAnimation></param></adjust-blend>`,
-      '              </video>',
-    ];
+    return [`              <video ref="${ref}" lane="-1" name="${name}" offset="${at(base - lead)}" start="0s" duration="${at(length)}"/>`];
   };
   const callout = (id: string, text: string, pill: string, offset: number, frames: number) => [
     `              <video ref="${pill}" lane="1" name="Callout pill" offset="${at(offset)}" start="0s" duration="${at(frames)}"/>`,
