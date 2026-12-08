@@ -403,7 +403,7 @@ The "See demand across all your clubs" row plays a short, silent, looping video 
 
 ### Re-record the promotional video
 
-The About page opens with a silent, captioned promotional video of about 58 seconds. It walks through Gather, Compare, Schedule and Share, with title and chapter cards, larger captions and quick product stops. Gather scrolls the preferences page, opens a title's details, then reorders a ranked title with its arrow buttons. Share shows the compact PDF. It uses the same fictional Harbour Library data and real covers as the other videos, and never touches Hume data.
+The About page opens with a silent, captioned promotional video of about 72 seconds. It walks through Gather, Compare, Schedule and Share, with title and chapter cards, larger captions and quick product stops. Gather scrolls the preferences page, opens a title's details, then reorders a ranked title with its arrow buttons. Compare scrolls the sort table so its header and several rows are visible, pans across to the right-hand club columns and back, then sorts the titles by one club's ranking. Share shows the compact PDF. It uses the same fictional Harbour Library data and real covers as the other videos, and never touches Hume data.
 
 1. Point `FFMPEG` at the `ffmpeg-static` binary, as above, then run:
 

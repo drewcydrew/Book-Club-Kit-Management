@@ -381,9 +381,41 @@ function createRecorder(client: Client) {
     await sleep(90);
     await dispatch({ type: 'mouseReleased', x: cursor.x, y: cursor.y, button: 'left', clickCount: 1 });
   }
-  async function wheel(deltaY: number) {
-    await dispatch({ type: 'mouseWheel', x: cursor.x, y: cursor.y, deltaX: 0, deltaY });
+  async function wheel(deltaY: number, deltaX = 0) {
+    await dispatch({ type: 'mouseWheel', x: cursor.x, y: cursor.y, deltaX, deltaY });
     await sleep(30);
+  }
+  // Measures a horizontally scrolling table (and optionally a button in it), with the cursor point over its visible part.
+  type PanState = { x: number; y: number; scrollLeft: number; max: number; centreX: number; buttonX: number | null };
+  const panState = (scroller: string, button: string | null) => evaluate<PanState>(client, `(() => { const el = ${scroller}; if (!el) return null; const r = el.getBoundingClientRect(); const b = ${button ?? 'null'}; const br = b ? b.getBoundingClientRect() : null; const top = Math.max(r.top, 0); const bottom = Math.min(r.bottom, innerHeight); return { x: r.left + r.width / 2, y: (top + bottom) / 2, scrollLeft: el.scrollLeft, max: el.scrollWidth - el.clientWidth, centreX: r.left + r.width / 2, buttonX: br ? br.left + br.width / 2 : null }; })()`);
+  // Pans a horizontally scrolling table with the wheel to its start or end.
+  async function panAcross(scroller: string, to: 'start' | 'end') {
+    let state = await panState(scroller, null);
+    if (!state) throw new Error(`Unable to find ${scroller} on the page.`);
+    await moveTo(state.x, state.y);
+    for (let attempt = 0; attempt < 300; attempt++) {
+      state = (await panState(scroller, null))!;
+      const remaining = (to === 'end' ? state.max : 0) - state.scrollLeft;
+      if (Math.abs(remaining) < 2) return;
+      await wheel(0, Math.sign(remaining) * Math.min(Math.abs(remaining), 30));
+    }
+    throw new Error(`Unable to pan ${scroller} to the ${to}.`);
+  }
+  // Pans a horizontally scrolling table until the given button sits in the middle of it.
+  async function panToward(scroller: string, button: string) {
+    const first = await panState(scroller, button);
+    if (!first) throw new Error(`Unable to find ${scroller} on the page.`);
+    await moveTo(first.x, first.y);
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const state = (await panState(scroller, button))!;
+      if (state.buttonX === null) throw new Error(`Unable to find ${button} on the page.`);
+      const delta = state.buttonX - state.centreX;
+      if (Math.abs(delta) < 12) return;
+      // Near either end the button can't reach the middle, so stop at the limit.
+      if ((delta < 0 && state.scrollLeft <= 0) || (delta > 0 && state.scrollLeft >= state.max - 1)) return;
+      await wheel(0, Math.sign(delta) * Math.min(Math.abs(delta), 30));
+    }
+    throw new Error(`Unable to centre ${button} in ${scroller}.`);
   }
   const boxOf = (finder: string) => evaluate<Box | null>(client, `(() => { const element = ${finder}; if (!element) return null; const { top, left, width, height } = element.getBoundingClientRect(); return { top, left, width, height }; })()`);
   // Scrolls with the wheel until the element's top sits between minTop and maxTop, then returns its box.
@@ -407,7 +439,7 @@ function createRecorder(client: Client) {
     await sleep(400);
     await click();
   }
-  return { moveTo, click, wheel, boxOf, scrollUntil, centreOf, caption, clickButton };
+  return { moveTo, click, wheel, panAcross, panToward, boxOf, scrollUntil, centreOf, caption, clickButton };
 }
 
 function requireFfmpeg() {
@@ -587,7 +619,7 @@ async function recordPromo(client: Client) {
   const timestamps = captureFrames(client, frameDir);
   const speeds: { from: number; speed: number }[] = [];
   const setSpeed = (speed: number) => speeds.push({ from: timestamps.length, speed });
-  const { caption, clickButton, moveTo, scrollUntil } = createRecorder(client);
+  const { caption, clickButton, moveTo, scrollUntil, panAcross, panToward } = createRecorder(client);
   const { built, showcase } = promoShowcase!;
   // Covers must be https for the compact PDF export, so the promo points them at the placeholder host served from the cache.
   for (const title of built.shared.titles) title.coverUrl = `https://${coverHost}/${title.isbn}.jpg`;
@@ -597,7 +629,26 @@ async function recordPromo(client: Client) {
   const topRanked = built.shared.titles.find((title) => title.id === ballot.ranking[0])!.name;
   const clubName = built.shared.clubs.find((club) => club.id === clubId)!.name;
   const flaggedCell = "[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || '').includes('needs review'))";
+  const sortButton = buttonLabelled(`Sort titles by ${clubName} ranking`);
+  // The table's scroll container is the nearest ancestor of the sort button that overflows horizontally.
+  const tableScroller = `(() => { let element = ${sortButton}; while (element && !(element.scrollWidth > element.clientWidth + 4)) element = element.parentElement; return element; })()`;
   const highlightButton = "[...document.querySelectorAll('[role=button]')].find((button) => button.innerText.trim().startsWith('Highlight title'))";
+  // Grid cells are labelled "<club>, <title>, <month>…", so a title's cell is found by its title between two commas.
+  const cellFor = (title: string) => `[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || '').includes(${JSON.stringify(`, ${title}, `)}))`;
+  const titleOfKit = (kitId: string) => built.shared.kits.find((kit) => kit.id === kitId)!.titleId;
+  const clubsByTitle = new Map<string, Set<string>>();
+  for (const assignment of built.shared.assignments) {
+    const titleId = titleOfKit(assignment.kitId);
+    clubsByTitle.set(titleId, (clubsByTitle.get(titleId) ?? new Set<string>()).add(assignment.clubId));
+  }
+  // Two more titles with the most club meetings, so the highlight loop shows three different titles.
+  const otherTitles = [...clubsByTitle]
+    .map(([titleId, clubs]) => ({ name: built.shared.titles.find((title) => title.id === titleId)!.name, clubs: clubs.size }))
+    .filter((title) => title.name !== showcase.title)
+    .sort((a, b) => b.clubs - a.clubs)
+    .slice(0, 2)
+    .map((title) => title.name);
+  const featured = featuredKit(built);
   const showCard = (title: string | null, text = '') => evaluate(client, `window.__demo.card(${JSON.stringify(title)}, ${JSON.stringify(text)})`);
   // The card covers the page for the change of view, so the navigation happens behind it.
   async function chapter(title: string, text: string, ms: number) {
@@ -637,7 +688,7 @@ async function recordPromo(client: Client) {
     // Scrolls at 1x so the ranking panel and its Details buttons are readable before the next steps.
     setSpeed(1);
     await moveTo(1000, 500);
-    await scrollUntil(buttonLabelled(`Show details for ${topRanked}`), 120, 600);
+    await scrollUntil(`[...document.querySelectorAll('*')].filter((element) => (element.innerText || '').trim().startsWith('Your ranked choices')).pop()`, 110, 150);
     await sleep(600);
     await caption('Details show the synopsis and title labels');
     await clickButton(buttonLabelled(`Show details for ${topRanked}`), 120, 600);
@@ -656,11 +707,22 @@ async function recordPromo(client: Client) {
     await signInAsAdmin(client);
     await arrive(`${base}/preferences`, "document.body.innerText.includes('Export preferences')");
     await chapter('Compare', 'Staff see every club’s ranking side by side', 2000);
-    setSpeed(2.3);
+    setSpeed(1);
+    await moveTo(1000, 500);
+    await scrollUntil(sortButton, 230, 280);
+    await sleep(600);
+    await caption('Scan each club’s column for its ranking');
+    await sleep(600);
+    await panAcross(tableScroller, 'end');
+    await sleep(1000);
+    await panAcross(tableScroller, 'start');
+    await sleep(600);
     await caption('Sort the titles by one club’s ranking');
-    await sleep(900);
-    await clickButton(buttonLabelled(`Sort titles by ${clubName} ranking`), 120, 600);
-    await sleep(2200);
+    await sleep(1000);
+    await panToward(tableScroller, sortButton);
+    await sleep(500);
+    await clickButton(sortButton, 120, 600);
+    await sleep(2500);
     await caption('');
     await sleep(400);
 
@@ -673,7 +735,26 @@ async function recordPromo(client: Client) {
     await sleep(900);
     await caption(`Highlight every meeting that uses ${showcase.title}`);
     await clickButton(highlightButton, 120, 600);
-    await sleep(2400);
+    setSpeed(1);
+    await sleep(3000);
+    for (const name of otherTitles) {
+      await caption(`Trace ${name} the same way`);
+      await sleep(1500);
+      setSpeed(2.3);
+      await clickButton(cellFor(name), 120, 600);
+      await sleep(900);
+      await clickButton(highlightButton, 120, 600);
+      setSpeed(1);
+      await sleep(3000);
+    }
+    await caption('Switch to Kits to see when each kit is out');
+    await sleep(1500);
+    await clickButton(buttonNamed('Kits'), 120, 600);
+    await sleep(1200);
+    await clickButton(buttonLabelled(`${featured.title}, ${featured.barcode}`), 120, 600);
+    await sleep(600);
+    await caption('Bars run from pickup to return, with each meeting marked');
+    await sleep(5000);
     await caption('');
     await sleep(400);
 
