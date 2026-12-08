@@ -19,6 +19,11 @@ export function BrowserFrame({ shot, video }: { shot: Screenshot; video?: LoopVi
   </View>;
 }
 
+// A finished video that already frames the app itself, so it only gets rounded corners and a shadow, not a second window.
+export function VideoCard({ shot, video }: { shot: Screenshot; video: LoopVideoSource }) {
+  return <View style={styles.videoCard}><LoopVideo shot={shot} video={video} /></View>;
+}
+
 export function Phone({ shot }: { shot: Screenshot }) {
   return <View style={styles.phone}><View style={styles.phoneScreen}><ScreenImage shot={shot} /></View></View>;
 }
@@ -33,6 +38,7 @@ export function PhonePanel({ shot }: { shot: Screenshot }) {
 const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   browser: { width: '100%', borderRadius: 12, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', backgroundColor: colors.background, boxShadow: '0 16px 30px -18px rgba(0, 0, 0, 0.35)' },
+  videoCard: { width: '100%', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.28)', overflow: 'hidden', boxShadow: '0 22px 44px -20px rgba(0, 0, 0, 0.55)' },
   browserBar: { flexDirection: 'row', gap: 6, height: 28, paddingHorizontal: 12, alignItems: 'center', backgroundColor: '#eef2f0', borderBottomWidth: 1, borderBottomColor: colors.border },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#cdd5d1' },
   phone: { width: '100%', backgroundColor: '#0e1a17', borderRadius: 22, padding: 5, boxShadow: '0 18px 28px rgba(0, 0, 0, 0.45)' },

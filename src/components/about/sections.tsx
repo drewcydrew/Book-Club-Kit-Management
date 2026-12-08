@@ -4,7 +4,7 @@ import type { StyleProp, TextStyle } from 'react-native';
 import { ArrowLink, Pill } from './controls';
 import { benefits, features, hume, promoVideo, screenshots, steps } from './content';
 import { Icon } from './icons';
-import { BrowserFrame, PhonePanel } from './media';
+import { BrowserFrame, PhonePanel, VideoCard } from './media';
 import { colors, fonts, heroBackground, useAboutLayout } from './theme';
 
 type Layout = ReturnType<typeof useAboutLayout>;
@@ -51,7 +51,7 @@ export function Hero({ layout, onExplore }: { layout: Layout; onExplore: () => v
         <Text style={styles.heroNote}>Made for library staff. Explore it now with fictional demo data.</Text>
       </View>
       <View style={[styles.heroVisual, wide ? styles.heroVisualWide : styles.heroVisualStacked]}>
-        <BrowserFrame shot={screenshots.promoVideo} video={promoVideo} />
+        <VideoCard shot={screenshots.promoVideo} video={promoVideo} />
       </View>
     </View>
   </View>;

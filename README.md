@@ -403,7 +403,9 @@ The "See demand across all your clubs" row plays a short, silent, looping video 
 
 ### Re-record the promotional video
 
-The About page opens with a silent, captioned promotional video of about 118 seconds. It walks through Gather, Compare, Schedule and Share, with title and chapter cards, larger captions and quick product stops. Each chapter card fades in and out, and page changes happen under a dark veil, so the video has no raw page loads or sliding cards. Gather scrolls the preferences page, opens a title's details, then reorders a ranked title with its arrow buttons. Compare scrolls the sort table so its header and several rows are visible, pans across to the right-hand club columns and back, then sorts the titles by one club's ranking. Schedule highlights three titles in turn, then opens the Kits view and expands a kit's calendar. Share shows the compact PDF. It uses the same fictional Harbour Library data and real covers as the other videos, and never touches Hume data.
+The About page header now plays the edited marketing video instead (see "Edit the marketing video in DaVinci Resolve" below). The older promo described here is still recorded by `--record=promo`, but the page no longer uses it.
+
+This promo is a silent, captioned video of about 118 seconds. It walks through Gather, Compare, Schedule and Share, with title and chapter cards, larger captions and quick product stops. Each chapter card fades in and out, and page changes happen under a dark veil, so the video has no raw page loads or sliding cards. Gather scrolls the preferences page, opens a title's details, then reorders a ranked title with its arrow buttons. Compare scrolls the sort table so its header and several rows are visible, pans across to the right-hand club columns and back, then sorts the titles by one club's ranking. Schedule highlights three titles in turn, then opens the Kits view and expands a kit's calendar. Share shows the compact PDF. It uses the same fictional Harbour Library data and real covers as the other videos, and never touches Hume data.
 
 1. Point `FFMPEG` at the `ffmpeg-static` binary, as above, then run:
 
@@ -418,6 +420,47 @@ The About page opens with a silent, captioned promotional video of about 118 sec
 Deploy the frontend through the existing Render static site and custom domain. Preserve its existing public Expo environment variables and build steps; the web export command is `npx expo export -p web`, with `dist` as the publish directory. A clean dependency installation uses `npm ci` from the repository root.
 
 The app uses Expo Router's single-page web output. In Render, keep a **Rewrite** rule from `/*` to `/index.html`, after any more-specific rules, so shared routes and reloads work without changing the browser URL. Do not use a redirect to Home. No backend changes or database migrations are required for this page. Because the output is a single page, link previews on social networks and chat apps show the app's generic title rather than this page's. After deployment, verify `/about` directly in a fresh browser, reload it, and check that every **Try app** link opens the normal Home flow. The URL is ready to share only once that deployment is verified.
+
+### Edit the marketing video in DaVinci Resolve
+
+The marketing video (`--record=promo-marketing`) is a 1080p edit. The app is recorded at 1.5x density, so its usual 1280x800 layout arrives as sharp 1920x1200 footage. Before recording, the script exports the compact PDF for six fixture clubs and renders their first pages. It writes everything to `.expo\about-screenshots\share-recording\promo-marketing-scenes\`:
+
+- One clip per recorded scene, with no titles, callouts, crossfades or zoom baked in. The cursor and click ripples are still part of the footage.
+- `timeline.json`: the cut, all in frames at 25 fps.
+  - `montage`: the opening quick cuts, each a moment (`file`, `in`, `frames`) taken from a clip.
+  - `scenes`: each has an optional card (heading, text, length, `logo`), and either a clip or `stills`.
+  - A clip has its file, length, the `in`/`out` frames of the recording inside the clip's handles, and its `callouts`, with text and `in`/`out` on the same clip-local count.
+  - `stills` is the PDF flick: the page renders in `pdfs\`, frames per page, the hold on the last one, and its callout.
+- Images the timeline uses, all full-frame: `background-gradient.png`, `window-frame.png` (the browser window around each recording), `logo.png`, `callouts\` (one pill per callout, sized to its text) and `flick\` (the growing pile of PDFs).
+- `book-club-paradise-promo.fcpxml`: the Resolve timeline built from those files.
+
+Import the FCPXML into Resolve (File → Import → Timeline). It has five video tracks:
+
+- V1: the gradient, for the whole length.
+- V2: the window frame under each recording, and the logo on the opening and closing cards.
+- V3: the storyline. The montage, title cards, recordings (scaled into the window) and the PDF flick, with a cross dissolve between sections and a marker at each card.
+- V4: the callout pills.
+- V5: the callout text, as editable titles.
+
+The frame, logo and callouts are attached to their clip or card, so they move with it. The frame and logo carry opacity keyframes so they fade with the dissolves. If Resolve doesn't import those keyframes, drag in each clip's fade handles on V2 by about 8 frames.
+
+To change copy, timings, montage cuts or the flick without recording again, edit `timeline.json` and run `node --import tsx scripts/about-screenshots/build-timeline.ts`. That also regenerates every image; the pills don't resize when text is edited in Resolve. Transition length and section structure are in `scene-timeline.ts`; the window layout, callout row, font sizes and image styles are in `timeline-images.ts`. The titles use DM Sans; install it from `node_modules/@expo-google-fonts/dm-sans` if Resolve substitutes another font.
+
+The review file `public/media/promo-marketing.mp4` has the baked-in cards but no callouts, frame or flick, and is not used by the site.
+
+To publish an edit on the About page:
+
+1. Render it from Resolve as 1080p H.264.
+2. Encode web copies with no audio, plus a poster from the opening title card, replacing `<render>` with your file:
+
+   ```powershell
+   ffmpeg -i <render> -map 0:v:0 -map_metadata -1 -vf scale=1280:720:flags=lanczos -r 25 -c:v libx264 -crf 26 -preset slow -profile:v high -pix_fmt yuv420p -movflags +faststart public/media/promo-hero.mp4
+   ffmpeg -i <render> -an -vf scale=1280:720:flags=lanczos -r 25 -c:v libvpx-vp9 -crf 36 -b:v 0 -row-mt 1 -pix_fmt yuv420p public/media/promo-hero.webm
+   ffmpeg -ss 3.4 -i <render> -frames:v 1 -vf scale=1280:720:flags=lanczos -c:v libwebp -quality 82 assets/about/promo-hero-poster.webp
+   ```
+3. Bump `?v=` in the `promoVideo` URLs in `src/components/about/content.ts`.
+
+Keep the full-size render out of `public/`, since everything there is deployed with the site.
 
 ## Deploy the backend to Render
 

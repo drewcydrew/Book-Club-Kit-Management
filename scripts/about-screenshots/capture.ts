@@ -5,7 +5,10 @@
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=share   (record the club-schedule share video, needs FFMPEG)
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=preferences   (record the preference video, needs FFMPEG)
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=promo   (record the promotional video, needs FFMPEG)
+//   or: node --import tsx scripts/about-screenshots/capture.ts --record=promo-marketing   (record the marketing-style promo, needs FFMPEG)
 import { execFileSync, spawn } from 'node:child_process';
+import { crossfadeGraph, promoFps, zoomFilter, zoomFrames } from './marketing-post';
+import { pdfDir, planScenes, timelineFile, timelineFor, writeTimeline, type Card } from './scene-timeline';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -31,7 +34,8 @@ const showcase = process.argv.includes('--scenario=highlight') ? buildHighlightS
 const shareShowcase = process.argv.includes('--scenario=share') || record === 'share' ? buildClubShareShowcase() : null;
 const preferenceShowcase = record === 'preferences' ? buildPreferenceDemoShowcase() : null;
 // The promo runs through every area in one session, so it uses the highlight showcase's data (published, with a flagged loan).
-const promoShowcase = record === 'promo' ? buildHighlightShowcase() : null;
+const marketingPromo = record === 'promo-marketing';
+const promoShowcase = record === 'promo' || marketingPromo ? buildHighlightShowcase() : null;
 const built = showcase?.built ?? shareShowcase?.built ?? preferenceShowcase?.built ?? promoShowcase?.built ?? build();
 const featured = featuredKit(built);
 const coverDir = path.join(work, 'covers');
@@ -80,7 +84,7 @@ function saveDemoBallot(request: http.IncomingMessage, response: http.ServerResp
 }
 
 function handleApi(request: http.IncomingMessage, response: http.ServerResponse, pathname: string) {
-  if (request.method === 'PUT' && (record === 'preferences' || record === 'promo')) {
+  if (request.method === 'PUT' && (record === 'preferences' || record === 'promo' || marketingPromo)) {
     const ballotPath = /^\/api\/cycles\/([^/]+)\/clubs\/([^/]+)\/ballots\/([^/]+)$/.exec(pathname);
     if (ballotPath) return saveDemoBallot(request, response, ballotPath.slice(1));
   }
@@ -301,7 +305,7 @@ async function capture(client: Client, shot: Shot) {
 }
 
 // The promo's captions are larger so they read at a glance on a phone.
-const captionPx = record === 'promo' ? 34 : 18;
+const captionPx = record === 'promo' || marketingPromo ? 34 : 18;
 // Cursor, captions and chapter cards for the recording. Mouse events from CDP reach the overlay through document listeners.
 const demoOverlay = `(() => {
   if (window.__demo) return true;
@@ -376,7 +380,8 @@ const buttonLabelled = (label: string) => `[...document.querySelectorAll('[role=
 
 // Cursor, click, scroll and caption helpers shared by the recordings. The real app runs under real mouse input;
 // only the cursor and captions are drawn on top.
-function createRecorder(client: Client) {
+// With onCaption, captions are not drawn: each one is reported with its wall-clock time, to become a callout in the edit.
+function createRecorder(client: Client, onClick?: (x: number, y: number) => void, onCaption?: (at: number, text: string) => void) {
   let cursor = { x: 640, y: 400 };
   const dispatch = (params: Record<string, unknown>) => client.send('Input.dispatchMouseEvent', params);
   async function moveTo(x: number, y: number, ms = 700) {
@@ -391,6 +396,7 @@ function createRecorder(client: Client) {
     cursor = { x, y };
   }
   async function click() {
+    onClick?.(cursor.x, cursor.y);
     await dispatch({ type: 'mousePressed', x: cursor.x, y: cursor.y, button: 'left', clickCount: 1 });
     await sleep(90);
     await dispatch({ type: 'mouseReleased', x: cursor.x, y: cursor.y, button: 'left', clickCount: 1 });
@@ -446,7 +452,10 @@ function createRecorder(client: Client) {
     throw new Error(`Unable to scroll ${finder} into ${minTop}-${maxTop}px; last top ${last?.top}.`);
   }
   const centreOf = (box: Box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
-  const caption = (text: string) => evaluate(client, `window.__demo.caption(${JSON.stringify(text)})`);
+  const caption = async (text: string) => {
+    if (onCaption) onCaption(Date.now() / 1000, text);
+    else await evaluate(client, `window.__demo.caption(${JSON.stringify(text)})`);
+  };
   async function clickButton(finder: string, minTop: number, maxTop: number) {
     const centre = centreOf(await scrollUntil(finder, minTop, maxTop));
     await moveTo(centre.x, centre.y);
@@ -477,14 +486,16 @@ function captureFrames(client: Client, frameDir: string) {
 }
 
 // Waits for the compact PDF to download, then checks it is a real PDF with the expected name.
-async function waitForCompactPdf(downloadDir: string) {
+// Names in `seen` are earlier downloads, so several exports can share one download folder.
+async function waitForCompactPdf(downloadDir: string, seen = new Set<string>()) {
   // Chrome writes a .crdownload file and renames it on completion, so a .pdf name means the download is complete.
   let file: string | undefined;
   for (let attempt = 0; attempt < 600 && !file; attempt++) {
-    file = fs.readdirSync(downloadDir).find((name) => name.endsWith('.pdf'));
+    file = fs.readdirSync(downloadDir).find((name) => name.endsWith('.pdf') && !seen.has(name));
     if (!file) await sleep(100);
   }
   if (!file) throw new Error('The compact PDF did not download.');
+  seen.add(file);
   const bytes = fs.readFileSync(path.join(downloadDir, file));
   if (bytes.length < 1000 || bytes.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error(`${file} is not a valid PDF.`);
   if (!/-compact-overview-.+\.pdf$/.test(file)) throw new Error(`Unexpected download name ${file}.`);
@@ -494,14 +505,18 @@ async function waitForCompactPdf(downloadDir: string) {
 
 // Renders the first page of the compact PDF so the video can show what the club receives.
 async function rasterisePdfPage(pdfPath: string): Promise<string> {
+  return `data:image/png;base64,${(await rasterisePdfPng(pdfPath, 1.4)).toString('base64')}`;
+}
+
+async function rasterisePdfPng(pdfPath: string, scale: number): Promise<Buffer> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const { createCanvas } = await import('@napi-rs/canvas');
   const doc = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)), useSystemFonts: true, isEvalSupported: false }).promise;
   const page = await doc.getPage(1);
-  const viewport = page.getViewport({ scale: 1.4 });
+  const viewport = page.getViewport({ scale });
   const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
   await page.render({ canvasContext: canvas.getContext('2d') as never, viewport }).promise;
-  return `data:image/png;base64,${canvas.toBuffer('image/png').toString('base64')}`;
+  return canvas.toBuffer('image/png');
 }
 
 // Records the club-schedule share video: the club card, the staff share link, the overview calendars, then the compact PDF export.
@@ -558,7 +573,7 @@ async function recordShare(client: Client, clubId: string) {
     await client.send('Page.stopScreencast').catch(() => undefined);
     await sleep(300);
   }
-  encodeVideo(ffmpeg, 'club-share', frameDir, timestamps);
+  await encodeVideo(ffmpeg, 'club-share', frameDir, timestamps);
 }
 
 // Records the preference video: a member adds a title to their choices and moves it, then staff sort the grid by one club's ranking.
@@ -618,7 +633,7 @@ async function recordPreferences(client: Client, showcase: ReturnType<typeof bui
     await client.send('Page.stopScreencast').catch(() => undefined);
     await sleep(300);
   }
-  encodeVideo(ffmpeg, 'preference-demo', frameDir, timestamps);
+  await encodeVideo(ffmpeg, 'preference-demo', frameDir, timestamps);
 }
 
 
@@ -633,7 +648,21 @@ async function recordPromo(client: Client) {
   const timestamps = captureFrames(client, frameDir);
   const speeds: { from: number; speed: number }[] = [];
   const setSpeed = (speed: number) => speeds.push({ from: timestamps.length, speed });
-  const { caption, clickButton, moveTo, scrollUntil, panAcross, panToward } = createRecorder(client);
+  const cutFrames: number[] = [];
+  const cutCards: Card[] = [];
+  const hidden: { from: number; to: number }[] = [];
+  const clickFrames: ClickFrame[] = [];
+  const say = (plain: string, marketing: string) => (marketingPromo ? marketing : plain);
+  // The marketing cut is paced tighter; `hold` keeps the other promo's timings unchanged.
+  const hold = (plain: number, marketing: number) => sleep(marketingPromo ? marketing : plain);
+  // The marketing promo is recorded at 1.5x density for a 1080p edit: the same 1280x800 layout, as 1920x1200 frames.
+  const captureScale = marketingPromo ? 1.5 : 1;
+  const captionMarks: CaptionMark[] = [];
+  const onCaption = marketingPromo ? (at: number, text: string) => captionMarks.push({ at, text }) : undefined;
+  // Hero moments for the opening montage, as wall-clock times.
+  const montageMarks: number[] = [];
+  const mark = () => { montageMarks.push(Date.now() / 1000); };
+  const { caption, clickButton, moveTo, scrollUntil, panAcross, panToward } = createRecorder(client, (x, y) => clickFrames.push({ frame: timestamps.length, x: x * captureScale, y: y * captureScale }), onCaption);
   const { built, showcase } = promoShowcase!;
   // Covers must be https for the compact PDF export, so the promo points them at the placeholder host served from the cache.
   for (const title of built.shared.titles) title.coverUrl = `https://${coverHost}/${title.isbn}.jpg`;
@@ -655,26 +684,51 @@ async function recordPromo(client: Client) {
     const titleId = titleOfKit(assignment.kitId);
     clubsByTitle.set(titleId, (clubsByTitle.get(titleId) ?? new Set<string>()).add(assignment.clubId));
   }
-  // Two more titles with the most club meetings, so the highlight loop shows three different titles.
+  // The titles with the most club meetings, so the highlight loop shows different titles (one more in the marketing cut, two otherwise).
   const otherTitles = [...clubsByTitle]
     .map(([titleId, clubs]) => ({ name: built.shared.titles.find((title) => title.id === titleId)!.name, clubs: clubs.size }))
     .filter((title) => title.name !== showcase.title)
     .sort((a, b) => b.clubs - a.clubs)
-    .slice(0, 2)
+    .slice(0, marketingPromo ? 1 : 2)
     .map((title) => title.name);
   const featured = featuredKit(built);
   const showCard = (title: string | null, text = '') => evaluate(client, `window.__demo.card(${JSON.stringify(title)}, ${JSON.stringify(text)})`);
+  // A marketing cut is a still of the page held for the card's length; its title is added as a Resolve title instead of being drawn here.
+  async function cutFrame(card: Card) {
+    const shot = (await client.send('Page.captureScreenshot', { format: 'jpeg', quality: 90 })) as { data: string };
+    const index = timestamps.length;
+    fs.writeFileSync(path.join(frameDir, `${String(index).padStart(6, '0')}.jpg`), Buffer.from(shot.data, 'base64'));
+    timestamps.push(Date.now() / 1000);
+    cutFrames.push(index);
+    cutCards.push(card);
+  }
   // Chapters inside a page fade the card in and out; the fade-out finishes before the next action.
-  async function chapter(title: string, text: string, ms: number) {
+  async function chapter(title: string, text: string, ms: number, logo = false) {
     setSpeed(1);
+    if (marketingPromo) {
+      await cutFrame({ title, text, ms, ...(logo && { logo }) });
+      return;
+    }
     await showCard(title, text);
     await sleep(ms);
     await showCard(null);
     await sleep(700);
   }
   // The veil fades to dark over the old page, the navigation happens under it, and the card and veil fade out together to reveal the new page.
-  async function arrive(url: string, ready: string, card: { title: string; text: string; ms: number }) {
+  async function arrive(url: string, ready: string, card: Card) {
     setSpeed(1);
+    if (marketingPromo) {
+      const hiddenFrom = timestamps.length;
+      await open(client, url);
+      await waitFor(client, ready, url);
+      await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
+      await sleep(500);
+      await evaluate(client, demoOverlay);
+      await evaluate(client, setVeil(false));
+      await cutFrame(card);
+      hidden.push({ from: hiddenFrom, to: timestamps.length - 1 });
+      return;
+    }
     await evaluate(client, setVeil(true));
     await sleep(800);
     await open(client, url);
@@ -689,8 +743,27 @@ async function recordPromo(client: Client) {
     await sleep(700);
   }
 
-  await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: captureScale, mobile: false });
   await client.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
+  // The marketing cut ends on a flick through several clubs' PDFs. They are exported before recording starts, through
+  // the same staff page and fixture data as the recorded export, and kept as page renders for the timeline.
+  const seenPdfs = new Set<string>();
+  const pdfPages: { name: string; png: Buffer }[] = [];
+  if (marketingPromo) {
+    const scheduled = new Set(built.shared.assignments.map((assignment) => assignment.clubId));
+    const flickClubs = [clubId, ...built.shared.clubs.map((club) => club.id).filter((id) => id !== clubId && scheduled.has(id))].slice(0, flickClubCount);
+    await reset(client, true);
+    for (const [index, id] of flickClubs.entries()) {
+      await open(client, `${base}/club-schedule?serviceId=${serviceId}&clubId=${id}`);
+      await waitFor(client, "document.body.innerText.includes('Export compact PDF')", `club schedule ${id}`);
+      await evaluate(client, `${buttonNamed('Export compact PDF')}.click()`);
+      const pdf = await waitForCompactPdf(downloadDir, seenPdfs);
+      pdfPages.push({ name: `${String(index + 1).padStart(2, '0')}-${id}.png`, png: await rasterisePdfPng(pdf, 2) });
+      // Removed once rendered, so the recorded export of the same club downloads under the same name again.
+      fs.rmSync(pdf);
+      seenPdfs.delete(path.basename(pdf));
+    }
+  }
   await reset(client, false);
   // Registered after reset so its navigations are not veiled; every page the promo navigates to then starts dark, before its first paint.
   await client.send('Page.addScriptToEvaluateOnNewDocument', { source: demoVeilScript });
@@ -700,14 +773,14 @@ async function recordPromo(client: Client) {
   await evaluate(client, setVeil(false));
   await sleep(800);
 
-  await client.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1280, maxHeight: 800, everyNthFrame: 1 });
+  await client.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1280 * captureScale, maxHeight: 800 * captureScale, everyNthFrame: 1 });
   try {
     await evaluate(client, demoOverlay);
-    await chapter('Book Club Paradise', 'Gather, compare, schedule and share your book club kits', 2200);
+    await chapter('Book Club Paradise', say('Gather, compare, schedule and share your book club kits', 'Book club kits, sorted. From first vote to final meeting.'), 2200, true);
 
-    await chapter('Gather', 'Members pick the titles they want to read', 2000);
+    await chapter('Gather', say('Members pick the titles they want to read', 'Every member gets a say'), 2000);
     setSpeed(2.3);
-    await caption('Add a title to a ranking in one click');
+    await caption(say('Add a title to a ranking in one click', 'Add a must-read in one click'));
     await sleep(900);
     await clickButton(buttonLabelled(`Add ${added}`), 120, 600);
     await sleep(1800);
@@ -716,62 +789,70 @@ async function recordPromo(client: Client) {
     await moveTo(1000, 500);
     await scrollUntil(`[...document.querySelectorAll('*')].filter((element) => (element.innerText || '').trim().startsWith('Your ranked choices')).pop()`, 110, 150);
     await sleep(600);
-    await caption('Details show the synopsis and title labels');
+    await caption(say('Details show the synopsis and title labels', 'Preview every book before you vote'));
     await clickButton(buttonLabelled(`Show details for ${topRanked}`), 120, 600);
-    await sleep(2500);
+    await hold(2500, 1600);
     await clickButton('document.querySelector(\'[aria-label="Close details"]\')', 120, 600);
     await sleep(800);
     setSpeed(2.3);
-    await caption('Reorder with ← and → to change priority');
+    await caption(say('Reorder with ← and → to change priority', 'Reprioritise in a tap, saved instantly'));
     await sleep(600);
     await clickButton(buttonLabelled(`Move ${topRanked} later`), 120, 600);
-    await sleep(1500);
-    await caption('Changes save automatically');
-    await sleep(1200);
+    await hold(1500, 1200);
+    if (!marketingPromo) {
+      await caption('Changes save automatically');
+      await sleep(1200);
+    }
     await caption('');
 
     await signInAsAdmin(client);
-    await arrive(`${base}/preferences`, "document.body.innerText.includes('Export preferences')", { title: 'Compare', text: 'Staff see every club’s ranking side by side', ms: 2000 });
+    await arrive(`${base}/preferences`, "document.body.innerText.includes('Export preferences')", { title: 'Compare', text: say('Staff see every club’s ranking side by side', 'Know what every club wants to read'), ms: 2000 });
     setSpeed(1);
     await moveTo(1000, 500);
     await scrollUntil(sortButton, 230, 280);
     await sleep(600);
-    await caption('Scan each club’s column for its ranking');
+    await caption(say('Scan each club’s column for its ranking', 'Every club’s favourites, side by side'));
     await sleep(600);
     await panAcross(tableScroller, 'end');
     await sleep(1000);
     await panAcross(tableScroller, 'start');
     await sleep(600);
-    await caption('Sort the titles by one club’s ranking');
+    await caption(say('Sort the titles by one club’s ranking', 'Sort by any club to find the crowd-pleasers'));
     await sleep(1000);
     await panToward(tableScroller, sortButton);
     await sleep(500);
+    // Montage marks sit on the action itself: once the page stops changing, its idle tail is cut short in the edit.
     await clickButton(sortButton, 120, 600);
-    await sleep(2500);
+    mark();
+    await hold(2500, 2100);
     await caption('');
-    await sleep(400);
+    await hold(400, 200);
 
-    await arrive(`${base}/schedule?serviceId=${serviceId}`, `${flaggedCell} !== undefined`, { title: 'Schedule', text: `Trace ${showcase.title} through every club’s meetings`, ms: 2000 });
+    await arrive(`${base}/schedule?serviceId=${serviceId}`, `${flaggedCell} !== undefined`, { title: 'Schedule', text: say(`Trace ${showcase.title} through every club’s meetings`, 'Every meeting, every kit, one view'), ms: 2000 });
     setSpeed(2.3);
-    await caption('Spot the clash flagged for review');
+    await caption(say('Spot the clash flagged for review', 'Spot kit clashes before they cause problems'));
     await sleep(900);
     await clickButton(flaggedCell, 120, 600);
     await sleep(900);
-    await caption(`Highlight every meeting that uses ${showcase.title}`);
+    await caption(say(`Highlight every meeting that uses ${showcase.title}`, 'Trace any book across every club'));
     await clickButton(highlightButton, 120, 600);
     setSpeed(1);
-    await sleep(3000);
+    await sleep(600);
+    mark();
+    await hold(2400, 1000);
     for (const name of otherTitles) {
-      await caption(`Trace ${name} the same way`);
-      await sleep(1500);
+      if (!marketingPromo) {
+        await caption(`Trace ${name} the same way`);
+        await sleep(1500);
+      }
       setSpeed(2.3);
       await clickButton(cellFor(name), 120, 600);
       await sleep(900);
       await clickButton(highlightButton, 120, 600);
       setSpeed(1);
-      await sleep(3000);
+      await hold(3000, 1600);
     }
-    await caption('Switch to Kits to see when each kit is out');
+    await caption(say('Switch to Kits to see when each kit is out', 'Know where every kit is, and when it’s back'));
     await sleep(1500);
     await clickButton(buttonNamed('Kits'), 120, 600);
     await sleep(1200);
@@ -779,54 +860,91 @@ async function recordPromo(client: Client) {
     await clickButton(featuredRow, 120, 600);
     await sleep(600);
     await scrollUntil(featuredRow, 110, 170);
+    mark();
     await sleep(400);
-    await caption('Bars run from pickup to return, with each meeting marked');
-    await sleep(5000);
+    if (!marketingPromo) await caption('Bars run from pickup to return, with each meeting marked');
+    await hold(5000, 3000);
     await caption('');
-    await sleep(400);
+    await hold(400, 200);
 
-    await arrive(`${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')", { title: 'Share', text: 'Send each club its schedule, or a compact PDF', ms: 2000 });
+    await arrive(`${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')", { title: 'Share', text: say('Send each club its schedule, or a compact PDF', 'Keep every club in the loop'), ms: 2000 });
     setSpeed(2.3);
-    await caption('Staff share a link with the club’s members');
+    await caption(say('Staff share a link with the club’s members', 'One link keeps every member up to date'));
     await sleep(600);
     await clickButton(buttonNamed('Copy link'), 60, 500);
     await sleep(1200);
-    await caption('Export a compact PDF to send to the club');
+    await caption(say('Export a compact PDF to send to the club', 'Or send a polished one-page PDF'));
     await clickButton(buttonNamed('Export compact PDF'), 120, 700);
-    const pdfPath = await waitForCompactPdf(downloadDir);
-    const pdfPage = await rasterisePdfPage(pdfPath);
-    await sleep(900);
-    setSpeed(1);
-    await evaluate(client, `window.__demo.pdf(${JSON.stringify(pdfPage)})`);
-    await caption('One page with covers, dates and a calendar');
-    await sleep(3000);
-    await evaluate(client, 'window.__demo.pdf(null)');
-    await sleep(900);
-    setSpeed(2.3);
+    mark();
+    const pdfPath = await waitForCompactPdf(downloadDir, seenPdfs);
+    // The marketing cut shows the PDFs as a flick in the timeline instead of over the page.
+    if (!marketingPromo) {
+      const pdfPage = await rasterisePdfPage(pdfPath);
+      await sleep(900);
+      setSpeed(1);
+      await evaluate(client, `window.__demo.pdf(${JSON.stringify(pdfPage)})`);
+      await caption('One page with covers, dates and a calendar');
+      await sleep(3000);
+      await evaluate(client, 'window.__demo.pdf(null)');
+      await sleep(900);
+      setSpeed(2.3);
+    } else {
+      await sleep(1200);
+    }
     await caption('');
-    await sleep(400);
+    await hold(400, 200);
 
     setSpeed(1);
-    await showCard('Try it yourself', 'bookclubparadise.app');
-    await sleep(2000);
+    if (marketingPromo) {
+      await cutFrame({ title: 'Your next book club starts here', text: 'bookclubparadise.app', ms: 2200, logo: true });
+    } else {
+      await showCard('Try it yourself', 'bookclubparadise.app');
+      await sleep(2000);
+    }
   } finally {
     await client.send('Page.stopScreencast').catch(() => undefined);
     await sleep(300);
   }
-  encodeVideo(ffmpeg, 'promo', frameDir, timestamps, speeds);
+  const footage = { width: 1280 * captureScale, height: 800 * captureScale };
+  await encodeVideo(ffmpeg, marketingPromo ? 'promo-marketing' : 'promo', frameDir, timestamps, speeds, marketingPromo ? { baseSpeed: 3.1, cutFrames, cutCards, hidden, clicks: clickFrames, captions: captionMarks, montage: montageMarks, pdfPages, footage } : undefined);
 }
+
+type ClickFrame = { frame: number; x: number; y: number };
+type CaptionMark = { at: number; text: string };
+type MarketingFinish = {
+  baseSpeed: number; cutFrames: number[]; cutCards: Card[]; hidden: { from: number; to: number }[]; clicks: ClickFrame[]; captions: CaptionMark[];
+  montage: number[]; pdfPages: { name: string; png: Buffer }[]; footage: { width: number; height: number };
+};
+const flickClubCount = 6;
+const flickCallout = 'A ready-to-send schedule for every club';
+const navigationHoldSeconds = 0.5;
 
 // Frames arrive only when the page changes, so each frame is held for the time until the next one.
 // Speed marks apply from a frame index onward, so a stop can play faster while the recording stays one continuous capture.
-function encodeVideo(ffmpeg: string, name: string, frameDir: string, timestamps: number[], speeds: { from: number; speed: number }[] = []) {
+// The marketing finish also zooms on each click and crossfades at each cut, using the same frame timeline.
+async function encodeVideo(ffmpeg: string, name: string, frameDir: string, timestamps: number[], speeds: { from: number; speed: number }[] = [], marketing?: MarketingFinish) {
   const files = fs.readdirSync(frameDir).sort();
   if (files.length < 2) throw new Error('The recording captured too few frames.');
-  const lines = files.map((file, index) => {
-    const speed = speeds.reduce((current, mark) => (mark.from <= index ? mark.speed : current), 1);
-    const duration = index + 1 < files.length ? Math.max(0.02, (timestamps[index + 1] - timestamps[index]) / speed) : 1;
-    return `file '${path.join(frameDir, file).replace(/\\/g, '/')}'\nduration ${duration.toFixed(3)}`;
+  const hiddenAt = (index: number) => marketing?.hidden.some((range) => index >= range.from && index < range.to) ?? false;
+  const cards = marketing?.cutCards ?? [];
+  const holds = new Map((marketing?.cutFrames ?? []).map((frame, position) => [frame, cards[position].ms / 1000] as const));
+  const speedAt = (index: number) => speeds.reduce((current, mark) => (mark.from <= index ? mark.speed : current), 1) * (marketing?.baseSpeed ?? 1);
+  // Hidden navigation frames are dropped; the page before a gap holds only briefly, and a cut holds for its card's length.
+  const kept = files.flatMap((file, index) => {
+    if (hiddenAt(index)) return [];
+    if (index + 1 >= files.length) return [{ file, index, duration: holds.get(index) ?? 1 }];
+    const gap = (timestamps[index + 1] - timestamps[index]) / speedAt(index);
+    const duration = holds.get(index) ?? (hiddenAt(index + 1) ? Math.min(navigationHoldSeconds, gap) : gap);
+    return [{ file, index, duration: Math.max(0.02, duration) }];
   });
-  lines.push(`file '${path.join(frameDir, files[files.length - 1]).replace(/\\/g, '/')}'`);
+  const startOf = new Map<number, number>();
+  let elapsed = 0;
+  for (const frame of kept) {
+    startOf.set(frame.index, elapsed);
+    elapsed += frame.duration;
+  }
+  const lines = kept.map((frame) => `file '${path.join(frameDir, frame.file).replace(/\\/g, '/')}'\nduration ${frame.duration.toFixed(3)}`);
+  lines.push(`file '${path.join(frameDir, kept[kept.length - 1].file).replace(/\\/g, '/')}'`);
   const list = path.join(recordDir, 'frames.txt');
   fs.writeFileSync(list, `${lines.join('\n')}\n`);
   const raw = path.join(recordDir, 'raw.mp4');
@@ -834,6 +952,56 @@ function encodeVideo(ffmpeg: string, name: string, frameDir: string, timestamps:
   run(['-f', 'concat', '-safe', '0', '-i', list, '-r', '25', '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', raw]);
   const media = path.join(root, 'public', 'media');
   fs.mkdirSync(media, { recursive: true });
+  if (marketing) {
+    const cutRows = marketing.cutFrames
+      .map((frame, position) => ({ frame, card: marketing.cutCards[position] }))
+      .filter((row) => startOf.has(row.frame));
+    const windows = marketing.clicks
+      .filter((click) => startOf.has(click.frame))
+      .map((click) => {
+        const from = Math.round(startOf.get(click.frame)! * promoFps);
+        return { from, to: from + zoomFrames, x: click.x, y: click.y };
+      });
+    const graph = crossfadeGraph(cutRows.map((row) => startOf.get(row.frame)!), elapsed);
+    const out = path.join(media, `${name}.mp4`);
+    run(['-i', raw, '-filter_complex', `${graph.filter};${graph.output}${zoomFilter(windows, marketing.footage.width, marketing.footage.height)}[out]`, '-map', '[out]', '-an', '-r', String(promoFps), '-c:v', 'libx264', '-crf', '26', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
+    console.log(`Encoded public/media/${name}.mp4 from ${files.length} frames, ${elapsed.toFixed(1)}s before zoom and crossfades.`);
+    const shots = cutRows.map((row) => ({ start: startOf.get(row.frame)!, card: row.card }));
+    const sceneDir = path.join(recordDir, `${name}-scenes`);
+    fs.rmSync(sceneDir, { recursive: true, force: true });
+    fs.mkdirSync(sceneDir, { recursive: true });
+    // A wall-clock moment maps into the encoded timeline through the kept frame showing at that moment: its start, plus
+    // the time since, at that frame's speed and no longer than the frame is held. A moment inside dropped navigation
+    // frames therefore lands at the end of the last frame shown before them.
+    const elapsedAt = (at: number) => {
+      let time = 0;
+      for (const frame of kept) {
+        if (timestamps[frame.index] > at) return time;
+        time = startOf.get(frame.index)! + Math.min(frame.duration, (at - timestamps[frame.index]) / speedAt(frame.index));
+      }
+      return Math.min(time, elapsed);
+    };
+    // Each caption shows until the next caption call; an empty caption only ends the one before it.
+    const callouts = marketing.captions.flatMap((mark, position) => {
+      const next = marketing.captions[position + 1];
+      return mark.text ? [{ text: mark.text, start: elapsedAt(mark.at), end: next ? elapsedAt(next.at) : elapsed }] : [];
+    });
+    const scenes = planScenes(shots, elapsed, sceneDir, callouts);
+    fs.mkdirSync(path.join(sceneDir, pdfDir), { recursive: true });
+    const pages = marketing.pdfPages.map((page) => {
+      fs.writeFileSync(path.join(sceneDir, pdfDir, page.name), page.png);
+      return `${pdfDir}/${page.name}`;
+    });
+    const recordings = scenes.flatMap((scene) => (scene.recording ? [scene.recording] : []));
+    for (const clip of recordings) {
+      run(['-ss', clip.clipStart.toFixed(3), '-i', raw, '-t', (clip.clipEnd - clip.clipStart).toFixed(3), '-an', '-r', String(promoFps), '-c:v', 'libx264', '-crf', '20', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', clip.file]);
+    }
+    const timeline = timelineFor(scenes, 'Book Club Paradise promo', { footage: marketing.footage, montage: marketing.montage.map(elapsedAt), flick: { pages, callout: flickCallout } });
+    fs.writeFileSync(path.join(sceneDir, timelineFile), `${JSON.stringify(timeline, null, 2)}\n`);
+    const xml = await writeTimeline(sceneDir, timeline);
+    console.log(`Wrote ${recordings.length} scene clips, ${timelineFile} and ${xml}`);
+    return;
+  }
   run(['-i', raw, '-an', '-r', '25', '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-pix_fmt', 'yuv420p', path.join(media, `${name}.webm`)]);
   run(['-i', raw, '-an', '-r', '25', '-c:v', 'libx264', '-crf', '26', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(media, `${name}.mp4`)]);
   console.log(`Encoded public/media/${name}.webm and .mp4 from ${files.length} frames.`);
@@ -859,7 +1027,7 @@ async function main() {
     if (record) {
       if (record === 'share') await recordShare(client, shareShowcase!.clubId);
       else if (record === 'preferences') await recordPreferences(client, preferenceShowcase!);
-      else if (record === 'promo') await recordPromo(client);
+      else if (record === 'promo' || marketingPromo) await recordPromo(client);
       else throw new Error(`Unknown recording: ${record}`);
     } else {
       const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7);
