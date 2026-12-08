@@ -35,6 +35,7 @@ const promoShowcase = record === 'promo' ? buildHighlightShowcase() : null;
 const built = showcase?.built ?? shareShowcase?.built ?? preferenceShowcase?.built ?? promoShowcase?.built ?? build();
 const featured = featuredKit(built);
 const coverDir = path.join(work, 'covers');
+const coverHost = 'covers.harbour.example';
 const recordDir = path.join(work, 'share-recording');
 const unhandled = new Set<string>();
 const missingCovers = new Set<string>();
@@ -181,6 +182,13 @@ async function connect() {
       send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [...headers, { name: 'Content-Type', value: 'application/json' }], body: Buffer.from(JSON.stringify(body)).toString('base64') }).catch(() => undefined);
       return;
     }
+    // The promo recording maps covers to this placeholder host, which is answered from the same local cache, so the app's https-only cover check passes offline.
+    if (url.hostname === coverHost) {
+      const cover = path.join(coverDir, path.basename(url.pathname));
+      if (!fs.existsSync(cover)) { missingCovers.add(path.basename(url.pathname)); send('Fetch.failRequest', { requestId, errorReason: 'Failed' }).catch(() => undefined); return; }
+      send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [...headers, { name: 'Content-Type', value: 'image/jpeg' }], body: fs.readFileSync(cover).toString('base64') }).catch(() => undefined);
+      return;
+    }
     blocked.add(`${url.hostname}${url.pathname}`);
     send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => undefined);
   });
@@ -302,8 +310,10 @@ const demoOverlay = `(() => {
     + '#demo-caption{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483646;pointer-events:none;background:rgba(17,24,39,.88);color:#fff;font:600 ${captionPx}px/1.3 system-ui,sans-serif;padding:12px 22px;border-radius:999px;opacity:0;transition:opacity .3s;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}'
     + '.demo-ripple{position:fixed;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:3px solid #2563eb;pointer-events:none;z-index:2147483646;animation:demo-ripple .6s ease-out forwards}'
     + '@keyframes demo-ripple{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}'
-    + '#demo-card{position:fixed;inset:0;z-index:2147483645;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 90px;text-align:center;background:rgba(17,24,39,.94);color:#fff;font-family:system-ui,sans-serif;opacity:0;transform:translateX(90px);transition:opacity .4s ease,transform .5s ease}'
-    + '#demo-card.on{opacity:1;transform:none}#demo-card h1{margin:0 0 20px;font-size:72px;font-weight:700}#demo-card p{margin:0;font-size:34px;line-height:1.3;opacity:.9;max-width:1000px}';
+    + '#demo-card{position:fixed;inset:0;z-index:2147483645;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 90px;text-align:center;background:rgba(17,24,39,.94);color:#fff;font-family:system-ui,sans-serif;opacity:0;transform:translateX(90px);transition:opacity .7s ease,transform .8s ease}'
+    + '#demo-card.on{opacity:1;transform:none}#demo-card h1{margin:0 0 20px;font-size:72px;font-weight:700}#demo-card p{margin:0;font-size:34px;line-height:1.3;opacity:.9;max-width:1000px}'
+    + '#demo-pdf{position:fixed;inset:0;z-index:2147483644;pointer-events:none;display:flex;justify-content:center;align-items:center;background:rgba(17,24,39,.94);opacity:0;transform:translateY(40px);transition:opacity .7s ease,transform .8s ease}'
+    + '#demo-pdf.on{opacity:1;transform:none}#demo-pdf img{height:86%;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.45)}';
   document.head.appendChild(style);
   const cursor = document.createElement('div');
   cursor.id = 'demo-cursor';
@@ -313,7 +323,10 @@ const demoOverlay = `(() => {
   const card = document.createElement('div');
   card.id = 'demo-card';
   card.innerHTML = '<h1></h1><p></p>';
-  document.body.append(card, cursor, caption);
+  const pdf = document.createElement('div');
+  pdf.id = 'demo-pdf';
+  pdf.innerHTML = '<img alt="">';
+  document.body.append(card, pdf, cursor, caption);
   document.addEventListener('mousemove', (event) => { cursor.style.transform = 'translate(' + event.clientX + 'px,' + event.clientY + 'px)'; }, true);
   document.addEventListener('mousedown', (event) => {
     const ripple = document.createElement('div');
@@ -331,6 +344,12 @@ const demoOverlay = `(() => {
       card.querySelector('h1').textContent = title;
       card.querySelector('p').textContent = text;
       card.classList.add('on');
+    },
+    // A null source hides the PDF page; it fades and slides out.
+    pdf(src) {
+      if (!src) { pdf.classList.remove('on'); return; }
+      pdf.querySelector('img').src = src;
+      pdf.classList.add('on');
     },
   };
   return true;
@@ -424,6 +443,19 @@ async function waitForCompactPdf(downloadDir: string) {
   if (bytes.length < 1000 || bytes.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error(`${file} is not a valid PDF.`);
   if (!/-compact-overview-.+\.pdf$/.test(file)) throw new Error(`Unexpected download name ${file}.`);
   console.log(`Compact PDF downloaded: ${file} (${(bytes.length / 1024).toFixed(0)} KB)`);
+  return path.join(downloadDir, file);
+}
+
+// Renders the first page of the compact PDF so the video can show what the club receives.
+async function rasterisePdfPage(pdfPath: string): Promise<string> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const { createCanvas } = await import('@napi-rs/canvas');
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)), useSystemFonts: true, isEvalSupported: false }).promise;
+  const page = await doc.getPage(1);
+  const viewport = page.getViewport({ scale: 1.4 });
+  const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+  await page.render({ canvasContext: canvas.getContext('2d') as never, viewport }).promise;
+  return `data:image/png;base64,${canvas.toBuffer('image/png').toString('base64')}`;
 }
 
 // Records the club-schedule share video: the club card, the staff share link, the overview calendars, then the compact PDF export.
@@ -555,11 +587,14 @@ async function recordPromo(client: Client) {
   const timestamps = captureFrames(client, frameDir);
   const speeds: { from: number; speed: number }[] = [];
   const setSpeed = (speed: number) => speeds.push({ from: timestamps.length, speed });
-  const { caption, clickButton } = createRecorder(client);
+  const { caption, clickButton, moveTo, scrollUntil } = createRecorder(client);
   const { built, showcase } = promoShowcase!;
+  // Covers must be https for the compact PDF export, so the promo points them at the placeholder host served from the cache.
+  for (const title of built.shared.titles) title.coverUrl = `https://${coverHost}/${title.isbn}.jpg`;
   const { memberId, clubId } = buildPreferenceDemoShowcase(built);
   const ballot = built.shared.ballots.find((item) => item.personId === memberId && item.clubId === clubId)!;
   const added = built.shared.titles.find((title) => !ballot.ranking.includes(title.id))!.name;
+  const topRanked = built.shared.titles.find((title) => title.id === ballot.ranking[0])!.name;
   const clubName = built.shared.clubs.find((club) => club.id === clubId)!.name;
   const flaggedCell = "[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || '').includes('needs review'))";
   const highlightButton = "[...document.querySelectorAll('[role=button]')].find((button) => button.innerText.trim().startsWith('Highlight title'))";
@@ -570,7 +605,7 @@ async function recordPromo(client: Client) {
     await showCard(title, text);
     await sleep(ms);
     await showCard(null);
-    await sleep(300);
+    await sleep(600);
   }
   async function arrive(url: string, ready: string) {
     await open(client, url);
@@ -591,21 +626,36 @@ async function recordPromo(client: Client) {
   await client.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1280, maxHeight: 800, everyNthFrame: 1 });
   try {
     await evaluate(client, demoOverlay);
-    await chapter('Book Club Paradise', 'Gather, compare, schedule and share your book club kits', 1200);
+    await chapter('Book Club Paradise', 'Gather, compare, schedule and share your book club kits', 2200);
 
-    await chapter('Gather', 'Members pick the titles they want to read', 800);
+    await chapter('Gather', 'Members pick the titles they want to read', 2000);
     setSpeed(2.3);
     await caption('Add a title to a ranking in one click');
     await sleep(900);
     await clickButton(buttonLabelled(`Add ${added}`), 120, 600);
     await sleep(1800);
+    // Scrolls at 1x so the ranking panel and its Details buttons are readable before the next steps.
+    setSpeed(1);
+    await moveTo(1000, 500);
+    await scrollUntil(buttonLabelled(`Show details for ${topRanked}`), 120, 600);
+    await sleep(600);
+    await caption('Details show the synopsis and title labels');
+    await clickButton(buttonLabelled(`Show details for ${topRanked}`), 120, 600);
+    await sleep(2500);
+    await clickButton('document.querySelector(\'[aria-label="Close details"]\')', 120, 600);
+    await sleep(800);
+    setSpeed(2.3);
+    await caption('Reorder with ← and → to change priority');
+    await sleep(600);
+    await clickButton(buttonLabelled(`Move ${topRanked} later`), 120, 600);
+    await sleep(1500);
     await caption('Changes save automatically');
     await sleep(1200);
     await caption('');
 
     await signInAsAdmin(client);
     await arrive(`${base}/preferences`, "document.body.innerText.includes('Export preferences')");
-    await chapter('Compare', 'Staff see every club’s ranking side by side', 800);
+    await chapter('Compare', 'Staff see every club’s ranking side by side', 2000);
     setSpeed(2.3);
     await caption('Sort the titles by one club’s ranking');
     await sleep(900);
@@ -615,7 +665,7 @@ async function recordPromo(client: Client) {
     await sleep(400);
 
     await arrive(`${base}/schedule?serviceId=${serviceId}`, `${flaggedCell} !== undefined`);
-    await chapter('Schedule', `Trace ${showcase.title} through every club’s meetings`, 900);
+    await chapter('Schedule', `Trace ${showcase.title} through every club’s meetings`, 2000);
     setSpeed(2.3);
     await caption('Spot the clash flagged for review');
     await sleep(900);
@@ -628,7 +678,7 @@ async function recordPromo(client: Client) {
     await sleep(400);
 
     await arrive(`${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')");
-    await chapter('Share', 'Send each club its schedule, or a compact PDF', 800);
+    await chapter('Share', 'Send each club its schedule, or a compact PDF', 2000);
     setSpeed(2.3);
     await caption('Staff share a link with the club’s members');
     await sleep(600);
@@ -636,14 +686,22 @@ async function recordPromo(client: Client) {
     await sleep(1200);
     await caption('Export a compact PDF to send to the club');
     await clickButton(buttonNamed('Export compact PDF'), 120, 700);
-    await waitForCompactPdf(downloadDir);
-    await sleep(1800);
+    const pdfPath = await waitForCompactPdf(downloadDir);
+    const pdfPage = await rasterisePdfPage(pdfPath);
+    await sleep(900);
+    setSpeed(1);
+    await evaluate(client, `window.__demo.pdf(${JSON.stringify(pdfPage)})`);
+    await caption('One page with covers, dates and a calendar');
+    await sleep(3000);
+    await evaluate(client, 'window.__demo.pdf(null)');
+    await sleep(900);
+    setSpeed(2.3);
     await caption('');
     await sleep(400);
 
     setSpeed(1);
     await showCard('Try it yourself', 'bookclubparadise.app');
-    await sleep(1200);
+    await sleep(2000);
   } finally {
     await client.send('Page.stopScreencast').catch(() => undefined);
     await sleep(300);

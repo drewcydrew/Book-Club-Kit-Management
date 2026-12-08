@@ -403,7 +403,7 @@ The "See demand across all your clubs" row plays a short, silent, looping video 
 
 ### Re-record the promotional video
 
-The About page opens with a silent, captioned promotional video of about 33 seconds. It walks through Gather, Compare, Schedule and Share, with title and chapter cards, larger captions and quick product stops. It uses the same fictional Harbour Library data and real covers as the other videos, and never touches Hume data.
+The About page opens with a silent, captioned promotional video of about 58 seconds. It walks through Gather, Compare, Schedule and Share, with title and chapter cards, larger captions and quick product stops. Gather scrolls the preferences page, opens a title's details, then reorders a ranked title with its arrow buttons. Share shows the compact PDF. It uses the same fictional Harbour Library data and real covers as the other videos, and never touches Hume data.
 
 1. Point `FFMPEG` at the `ffmpeg-static` binary, as above, then run:
 
@@ -411,7 +411,7 @@ The About page opens with a silent, captioned promotional video of about 33 seco
    node --import tsx scripts/about-screenshots/capture.ts --record=promo --skip-build
    ```
 
-   This writes `public/media/promo.webm` and `promo.mp4`. It runs the real flows, so it takes several minutes. It applies the same network and write checks as the other recordings.
+   This writes `public/media/promo.webm` and `promo.mp4`. It runs the real flows, so it takes several minutes. It applies the same network and write checks as the other recordings. The Share chapter shows the compact PDF downloaded from the app, rasterised with `pdfjs-dist` and `@napi-rs/canvas`. `@napi-rs/canvas` is pinned to 0.1.x because 1.x cannot render pdf.js pages in Node. Covers are served from the local cache under an allow-listed host, so the PDF shows real covers without any external request.
 2. Bump `?v=` in the `promoVideo` URLs in `src/components/about/content.ts`.
 3. The poster is `assets/about/promo-poster.webp`, the title card. Re-extract it from the first second of the video if the title card changes.
 
