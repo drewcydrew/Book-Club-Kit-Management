@@ -423,7 +423,15 @@ The app uses Expo Router's single-page web output. In Render, keep a **Rewrite**
 
 ### Edit the marketing video in DaVinci Resolve
 
-The marketing video (`--record=promo-marketing`) is a 1080p edit. The app is recorded at 1.5x density, so its usual 1280x800 layout arrives as sharp 1920x1200 footage. Before recording, the script exports the compact PDF for six fixture clubs and renders their first pages. It writes everything to `.expo\about-screenshots\share-recording\promo-marketing-scenes\`:
+The marketing video plays in the About page header. It is a 1080p edit kept in `PromotionalVideo\` at the repository root. That folder's README is the quick reference for everyday tasks. Only its `README.md` and `timeline.json` are tracked in git; the clips and images are regenerated, and Resolve renders go in `PromotionalVideo\renders\`.
+
+To record it, set `FFMPEG` as above (or put ffmpeg on PATH), then run:
+
+```powershell
+node --import tsx scripts/about-screenshots/capture.ts --record=promo-marketing --replace
+```
+
+The app is recorded at 1.5x density, so its usual 1280x800 layout arrives as sharp 1920x1200 footage. Before recording, the script exports the compact PDF for six fixture clubs and renders their first pages. The run uses the same fixture data and network and write checks as the other recordings. It refuses to replace an existing recording without `--replace`. It replaces only what it writes, keeping `renders\` and the README:
 
 - One clip per recorded scene, with no titles, callouts, crossfades or zoom baked in. The cursor and click ripples are still part of the footage.
 - `timeline.json`: the cut, all in frames at 25 fps.
@@ -433,6 +441,7 @@ The marketing video (`--record=promo-marketing`) is a 1080p edit. The app is rec
   - `stills` is the PDF flick: the page renders in `pdfs\`, frames per page, the hold on the last one, and its callout.
 - Images the timeline uses, all full-frame: `background-gradient.png`, `window-frame.png` (the browser window around each recording), `logo.png`, `callouts\` (one pill per callout, sized to its text) and `flick\` (the growing pile of PDFs).
 - `book-club-paradise-promo.fcpxml`: the Resolve timeline built from those files.
+- `review.mp4`: a quick review cut with the cards baked in but no callouts, frame or flick. It is not the final video.
 
 Import the FCPXML into Resolve (File → Import → Timeline). It has five video tracks:
 
@@ -444,20 +453,12 @@ Import the FCPXML into Resolve (File → Import → Timeline). It has five video
 
 The frame, logo and callouts are attached to their clip or card, so they move with it. The frame and logo extend over the dissolves either side of their clip at full opacity; they carry no opacity keyframes, because Resolve imports those as a fixed 0%. For a softer entrance, drag in each V2 clip's fade handles by about 8 frames.
 
-To change copy, timings, montage cuts or the flick without recording again, edit `timeline.json` and run `node --import tsx scripts/about-screenshots/build-timeline.ts`. That also regenerates every image; the pills don't resize when text is edited in Resolve. Transition length and section structure are in `scene-timeline.ts`; the window layout, callout row, font sizes and image styles are in `timeline-images.ts`. The titles use DM Sans; install it from `node_modules/@expo-google-fonts/dm-sans` if Resolve substitutes another font.
-
-The review file `public/media/promo-marketing.mp4` has the baked-in cards but no callouts, frame or flick, and is not used by the site.
+To change copy, timings, montage cuts or the flick without recording again, edit `timeline.json` and run `node --import tsx scripts/about-screenshots/build-timeline.ts`. That also regenerates every image; the pills don't resize when text is edited in Resolve. The FCPXML refers to media by absolute path, so run the same command after moving the folder. Transition length and section structure are in `scene-timeline.ts`; the window layout, callout row, font sizes and image styles are in `timeline-images.ts`. The titles use DM Sans; install it from `node_modules/@expo-google-fonts/dm-sans` if Resolve substitutes another font.
 
 To publish an edit on the About page:
 
-1. Render it from Resolve as 1080p H.264.
-2. Encode web copies with no audio, plus a poster from the opening title card, replacing `<render>` with your file:
-
-   ```powershell
-   ffmpeg -i <render> -map 0:v:0 -map_metadata -1 -vf scale=1280:720:flags=lanczos -r 25 -c:v libx264 -crf 26 -preset slow -profile:v high -pix_fmt yuv420p -movflags +faststart public/media/promo-hero.mp4
-   ffmpeg -i <render> -an -vf scale=1280:720:flags=lanczos -r 25 -c:v libvpx-vp9 -crf 36 -b:v 0 -row-mt 1 -pix_fmt yuv420p public/media/promo-hero.webm
-   ffmpeg -ss 3.4 -i <render> -frames:v 1 -vf scale=1280:720:flags=lanczos -c:v libwebp -quality 82 assets/about/promo-hero-poster.webp
-   ```
+1. Render it from Resolve as 1080p H.264 into `PromotionalVideo\renders\`.
+2. Run `node --import tsx scripts/about-screenshots/publish-promo.ts`. It takes the newest render, or a file you pass. It writes a muted 720p `public/media/promo-hero.mp4` and `.webm`, plus a poster from the opening title card at `assets/about/promo-hero-poster.webp`.
 3. Bump `?v=` in the `promoVideo` URLs in `src/components/about/content.ts`.
 
 Keep the full-size render out of `public/`, since everything there is deployed with the site.

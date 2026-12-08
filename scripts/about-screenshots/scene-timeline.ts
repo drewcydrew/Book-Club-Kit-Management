@@ -7,6 +7,9 @@ import { promoFps } from './marketing-post';
 // The marketing promo is edited in DaVinci Resolve. The recorder writes one clip per recorded scene, a render of each
 // club's PDF, and a timeline.json describing the cut; build-timeline.ts turns those into images and an FCPXML timeline.
 
+// The editable package lives in PromotionalVideo/ at the repository root. Only README.md and timeline.json there are
+// tracked in git; clips and images are regenerated, and Resolve renders go in renders/.
+export const promoDir = path.resolve(__dirname, '..', '..', 'PromotionalVideo');
 export const timelineFile = 'timeline.json';
 export const fcpxmlFile = 'book-club-paradise-promo.fcpxml';
 export const pdfDir = 'pdfs';
@@ -317,6 +320,15 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
     '</fcpxml>',
     '',
   ].join('\n');
+}
+
+// Removes what a recording writes, keeping anything else in the folder (README.md, renders/, notes).
+export function clearRecording(dir: string) {
+  fs.mkdirSync(dir, { recursive: true });
+  const generated = new Set([timelineFile, fcpxmlFile, backgroundFile, frameFile, logoFile, 'review.mp4', pdfDir, calloutDir, flickDir]);
+  for (const name of fs.readdirSync(dir)) {
+    if (generated.has(name) || /^\d{2}-[a-z0-9-]+\.mp4$/.test(name)) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
+  }
 }
 
 // Writes every image the timeline uses, then the FCPXML. timeline.json itself is written only by the recorder.

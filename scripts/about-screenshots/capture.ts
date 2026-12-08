@@ -5,10 +5,10 @@
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=share   (record the club-schedule share video, needs FFMPEG)
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=preferences   (record the preference video, needs FFMPEG)
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=promo   (record the promotional video, needs FFMPEG)
-//   or: node --import tsx scripts/about-screenshots/capture.ts --record=promo-marketing   (record the marketing-style promo, needs FFMPEG)
+//   or: node --import tsx scripts/about-screenshots/capture.ts --record=promo-marketing [--replace]   (record the marketing promo into PromotionalVideo/, needs FFMPEG)
 import { execFileSync, spawn } from 'node:child_process';
 import { crossfadeGraph, promoFps, zoomFilter, zoomFrames } from './marketing-post';
-import { pdfDir, planScenes, timelineFile, timelineFor, writeTimeline, type Card } from './scene-timeline';
+import { clearRecording, pdfDir, planScenes, promoDir, timelineFile, timelineFor, writeTimeline, type Card } from './scene-timeline';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -963,13 +963,14 @@ async function encodeVideo(ffmpeg: string, name: string, frameDir: string, times
         return { from, to: from + zoomFrames, x: click.x, y: click.y };
       });
     const graph = crossfadeGraph(cutRows.map((row) => startOf.get(row.frame)!), elapsed);
-    const out = path.join(media, `${name}.mp4`);
+    // The editable package goes to PromotionalVideo/, replacing only what an earlier recording wrote there.
+    const sceneDir = promoDir;
+    clearRecording(sceneDir);
+    // The review cut (cards baked in, no callouts) stays next to the package rather than in the deployed public/media.
+    const out = path.join(sceneDir, 'review.mp4');
     run(['-i', raw, '-filter_complex', `${graph.filter};${graph.output}${zoomFilter(windows, marketing.footage.width, marketing.footage.height)}[out]`, '-map', '[out]', '-an', '-r', String(promoFps), '-c:v', 'libx264', '-crf', '26', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
-    console.log(`Encoded public/media/${name}.mp4 from ${files.length} frames, ${elapsed.toFixed(1)}s before zoom and crossfades.`);
+    console.log(`Encoded ${path.relative(root, out)} from ${files.length} frames, ${elapsed.toFixed(1)}s before zoom and crossfades.`);
     const shots = cutRows.map((row) => ({ start: startOf.get(row.frame)!, card: row.card }));
-    const sceneDir = path.join(recordDir, `${name}-scenes`);
-    fs.rmSync(sceneDir, { recursive: true, force: true });
-    fs.mkdirSync(sceneDir, { recursive: true });
     // A wall-clock moment maps into the encoded timeline through the kept frame showing at that moment: its start, plus
     // the time since, at that frame's speed and no longer than the frame is held. A moment inside dropped navigation
     // frames therefore lands at the end of the last frame shown before them.
@@ -1008,6 +1009,10 @@ async function encodeVideo(ffmpeg: string, name: string, frameDir: string, times
 }
 
 async function main() {
+  // A marketing recording replaces the clips and timeline.json in PromotionalVideo/, so an existing edit is kept unless asked.
+  if (marketingPromo && fs.existsSync(path.join(promoDir, timelineFile)) && !process.argv.includes('--replace')) {
+    throw new Error(`${path.relative(root, promoDir)} already holds a recording. Commit or copy any timeline.json edits, then rerun with --replace.`);
+  }
   const uncached = snapshot.filter((item) => !fs.existsSync(path.join(coverDir, `${item.isbn}.jpg`)));
   if (uncached.length) throw new Error(`${uncached.length} covers are not cached. Run: node --import tsx scripts/about-screenshots/snapshot.ts`);
   if (!process.argv.includes('--skip-build')) buildExport();

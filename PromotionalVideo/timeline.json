@@ -1,0 +1,182 @@
+{
+  "name": "Book Club Paradise promo",
+  "fps": 25,
+  "width": 1920,
+  "height": 1080,
+  "footage": {
+    "width": 1920,
+    "height": 1200
+  },
+  "montage": [
+    {
+      "file": "02-compare.mp4",
+      "in": 161,
+      "frames": 10
+    },
+    {
+      "file": "03-schedule.mp4",
+      "in": 134,
+      "frames": 10
+    },
+    {
+      "file": "03-schedule.mp4",
+      "in": 456,
+      "frames": 10
+    },
+    {
+      "file": "04-share.mp4",
+      "in": 147,
+      "frames": 10
+    }
+  ],
+  "scenes": [
+    {
+      "title": "Book Club Paradise",
+      "card": {
+        "heading": "Book Club Paradise",
+        "text": "Book club kits, sorted. From first vote to final meeting.",
+        "frames": 55,
+        "logo": true
+      }
+    },
+    {
+      "title": "Gather",
+      "card": {
+        "heading": "Gather",
+        "text": "Every member gets a say",
+        "frames": 50
+      },
+      "clip": {
+        "file": "01-gather.mp4",
+        "length": 293,
+        "in": 12,
+        "out": 281,
+        "callouts": [
+          {
+            "text": "Add a must-read in one click",
+            "in": 12,
+            "out": 124
+          },
+          {
+            "text": "Preview every book before you vote",
+            "in": 124,
+            "out": 218
+          },
+          {
+            "text": "Reprioritise in a tap, saved instantly",
+            "in": 218,
+            "out": 280
+          }
+        ]
+      }
+    },
+    {
+      "title": "Compare",
+      "card": {
+        "heading": "Compare",
+        "text": "Know what every club wants to read",
+        "frames": 50
+      },
+      "clip": {
+        "file": "02-compare.mp4",
+        "length": 206,
+        "in": 13,
+        "out": 193,
+        "callouts": [
+          {
+            "text": "Every club’s favourites, side by side",
+            "in": 57,
+            "out": 114
+          },
+          {
+            "text": "Sort by any club to find the crowd-pleasers",
+            "in": 114,
+            "out": 193
+          }
+        ]
+      }
+    },
+    {
+      "title": "Schedule",
+      "card": {
+        "heading": "Schedule",
+        "text": "Every meeting, every kit, one view",
+        "frames": 50
+      },
+      "clip": {
+        "file": "03-schedule.mp4",
+        "length": 486,
+        "in": 12,
+        "out": 473,
+        "callouts": [
+          {
+            "text": "Spot kit clashes before they cause problems",
+            "in": 12,
+            "out": 90
+          },
+          {
+            "text": "Trace any book across every club",
+            "in": 90,
+            "out": 255
+          },
+          {
+            "text": "Know where every kit is, and when it’s back",
+            "in": 255,
+            "out": 473
+          }
+        ]
+      }
+    },
+    {
+      "title": "Share",
+      "card": {
+        "heading": "Share",
+        "text": "Keep every club in the loop",
+        "frames": 50
+      },
+      "clip": {
+        "file": "04-share.mp4",
+        "length": 188,
+        "in": 12,
+        "out": 175,
+        "callouts": [
+          {
+            "text": "One link keeps every member up to date",
+            "in": 12,
+            "out": 79
+          },
+          {
+            "text": "Or send a polished one-page PDF",
+            "in": 79,
+            "out": 173
+          }
+        ]
+      }
+    },
+    {
+      "title": "Every club",
+      "stills": {
+        "pages": [
+          "pdfs/01-c1.png",
+          "pdfs/02-c2.png",
+          "pdfs/03-c3.png",
+          "pdfs/04-c4.png",
+          "pdfs/05-c5.png",
+          "pdfs/06-c6.png"
+        ],
+        "frames": 7,
+        "holdFrames": 30,
+        "callout": "A ready-to-send schedule for every club"
+      }
+    },
+    {
+      "title": "Your next book club starts here",
+      "card": {
+        "heading": "Your next book club starts here",
+        "text": "bookclubparadise.app",
+        "frames": 55,
+        "logo": true
+      }
+    }
+  ]
+}

@@ -44,3 +44,9 @@ yarn-error.*
 /ios
 /android
 /.env
+
+# Promotional video: only the README and the editable cut are tracked; clips, images and renders are regenerated or large
+/PromotionalVideo/*
+!/PromotionalVideo/README.md
+!/PromotionalVideo/timeline.json
+/PromotionalVideo.7z
