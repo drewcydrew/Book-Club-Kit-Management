@@ -8,7 +8,7 @@ const transitions = ['slideleft', 'wipeup', 'circleopen', 'smoothright', 'slideu
 // point in that video's pixels, and `scale` the magnification at its height.
 export type Zoom = { in: number; out: number; x: number; y: number; scale: number };
 // Frames spent easing in and out of each zoom; a short zoom eases over half its length.
-const zoomRamp = 12;
+const zoomRamp = 20;
 // zoompan places its window on whole pixels, which judders on slow moves; working at twice the size halves the steps.
 const zoomOversample = 2;
 
@@ -27,11 +27,12 @@ export function zoomGraph(zooms: Zoom[], width: number, height: number): string 
   const kept = keptZooms(zooms);
   if (!kept.length) return null;
   const k = zoomOversample;
-  // Smoothstep of the distance into the zoom from its nearer end.
+  // Smootherstep (6u⁵ − 15u⁴ + 10u³) of the distance into the zoom from its nearer end: it starts and settles gently,
+  // so a push in reads as a camera move rather than a snap.
   const ease = (zoom: Zoom) => {
     const ramp = Math.max(1, Math.min(zoomRamp, Math.floor((zoom.out - zoom.in) / 2)));
     const u = `clip(min(on-${zoom.in},${zoom.out}-on)/${ramp},0,1)`;
-    return `(${u}*${u}*(3-2*${u}))`;
+    return `(${u}*${u}*${u}*(${u}*(6*${u}-15)+10))`;
   };
   const pick = (fallback: string, value: (zoom: Zoom) => string) =>
     kept.reduceRight((rest, zoom) => `if(between(on,${zoom.in},${zoom.out}),${value(zoom)},${rest})`, fallback);

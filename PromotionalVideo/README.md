@@ -39,6 +39,8 @@ This writes the muted header video and its poster. Then bump `?v=` in `promoVide
 node --import tsx scripts/about-screenshots/capture.ts --record=promo-marketing --replace
 ```
 
+**Change the pace.** Speeds, card lengths and the hold after each moment are in `promoPace` in `scripts/about-screenshots/capture.ts`. `baseSpeed` sets the overall pace: higher is faster and shorter. Record again afterwards.
+
 See "Edit the marketing video in DaVinci Resolve" in the main README for the track layout and details.
 
 ## Resolve notes

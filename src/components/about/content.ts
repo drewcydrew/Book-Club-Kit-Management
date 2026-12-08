@@ -67,7 +67,7 @@ export const steps = [
 export const scheduleVideo: LoopVideoSource = { webm: '/media/schedule-highlight.webm?v=1', mp4: '/media/schedule-highlight.mp4?v=1' };
 export const shareVideo: LoopVideoSource = { webm: '/media/club-share.webm?v=1', mp4: '/media/club-share.mp4?v=1' };
 export const preferenceVideo: LoopVideoSource = { webm: '/media/preference-demo.webm?v=1', mp4: '/media/preference-demo.mp4?v=1' };
-export const promoVideo: LoopVideoSource = { webm: '/media/promo-hero.webm?v=2', mp4: '/media/promo-hero.mp4?v=2' };
+export const promoVideo: LoopVideoSource = { webm: '/media/promo-hero.webm?v=3', mp4: '/media/promo-hero.mp4?v=3' };
 
 export const features: Feature[] = [
   {

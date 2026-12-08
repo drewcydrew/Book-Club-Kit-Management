@@ -85,9 +85,15 @@ const glows = [
   { x: 0.88, y: 0.12, rgb: '253, 197, 22', alpha: 0.28, reach: 0.42 },
 ];
 
-export function gradientPng({ width, height }: Size): Buffer {
-  const canvas = createCanvas(width, height);
-  const context = canvas.getContext('2d');
+type Context = ReturnType<ReturnType<typeof createCanvas>['getContext']>;
+
+export function gradientPng(size: Size): Buffer {
+  const canvas = createCanvas(size.width, size.height);
+  paintGradient(canvas.getContext('2d'), size);
+  return canvas.toBuffer('image/png');
+}
+
+function paintGradient(context: Context, { width, height }: Size) {
   const radians = (angleDegrees * Math.PI) / 180;
   const dx = Math.sin(radians);
   const dy = -Math.cos(radians);
@@ -106,7 +112,6 @@ export function gradientPng({ width, height }: Size): Buffer {
     context.fillStyle = radial;
     context.fillRect(0, 0, width, height);
   }
-  return canvas.toBuffer('image/png');
 }
 
 // The window sits under the recording: a light title bar with three dots and the site address, a body the recording
@@ -182,6 +187,17 @@ export function calloutPng(text: string, size: Size, placement: CalloutPlacement
 export function phoneFramePng(size: Size, phone: PhoneLayout): Buffer {
   const canvas = createCanvas(size.width, size.height);
   const context = canvas.getContext('2d');
+  // The body's outer corners curve in further than its bezel is thick, so the recording's square corners (and a pixel
+  // or two of scaling error along its edges) would show just outside the phone. The background is painted over that
+  // margin, matching the gradient track exactly, so the recording ends at the phone's edge.
+  context.save();
+  const margin = 6;
+  const cover = new Path2D();
+  cover.rect(phone.screen.x - margin, phone.screen.y - margin, phone.screen.width + margin * 2, phone.screen.height + margin * 2);
+  cover.roundRect(phone.x, phone.y, phone.width, phone.height, phoneRadius);
+  context.clip(cover, 'evenodd');
+  paintGradient(context, size);
+  context.restore();
   context.save();
   context.shadowColor = 'rgba(8, 12, 20, 0.5)';
   context.shadowBlur = 70;

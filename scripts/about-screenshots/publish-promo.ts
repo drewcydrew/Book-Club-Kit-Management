@@ -11,7 +11,7 @@ import { promoDir } from './scene-timeline';
 
 const root = path.resolve(__dirname, '..', '..');
 // The opening title card is fully in view at this point of the edit.
-const posterSeconds = 3.4;
+const posterSeconds = 6.2;
 const ffmpeg = process.env.FFMPEG ?? 'ffmpeg';
 
 function newestRender(): string {

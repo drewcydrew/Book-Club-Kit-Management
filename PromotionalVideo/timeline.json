@@ -10,43 +10,33 @@
   "montage": [
     {
       "file": "01-gather.mp4",
-      "in": 85,
-      "frames": 10
+      "in": 181,
+      "frames": 24
     },
     {
       "file": "02-compare.mp4",
-      "in": 123,
-      "frames": 10
+      "in": 184,
+      "frames": 24
     },
     {
       "file": "03-schedule.mp4",
-      "in": 39,
-      "frames": 10
+      "in": 59,
+      "frames": 24
     },
     {
       "file": "03-schedule.mp4",
-      "in": 76,
-      "frames": 10
-    },
-    {
-      "file": "03-schedule.mp4",
-      "in": 256,
-      "frames": 10
-    },
-    {
-      "file": "04-share.mp4",
-      "in": 31,
-      "frames": 10
+      "in": 194,
+      "frames": 24
     }
   ],
-  "montageFlash": true,
+  "montageFlash": false,
   "scenes": [
     {
       "title": "Book Club Paradise",
       "card": {
         "heading": "Book Club Paradise",
         "text": "Book club kits, sorted. From first vote to final meeting.",
-        "frames": 55,
+        "frames": 75,
         "badge": "logo"
       }
     },
@@ -55,14 +45,14 @@
       "card": {
         "heading": "Gather",
         "text": "Every member gets a say, right from their phone",
-        "frames": 50,
+        "frames": 60,
         "badge": "ranking"
       },
       "clip": {
         "file": "01-gather.mp4",
-        "length": 231,
+        "length": 373,
         "in": 12,
-        "out": 218,
+        "out": 360,
         "device": "phone",
         "footage": {
           "width": 554,
@@ -73,17 +63,17 @@
           {
             "text": "Add a must-read in one click",
             "in": 12,
-            "out": 54
+            "out": 107
           },
           {
             "text": "Preview every book before you vote",
-            "in": 54,
-            "out": 184
+            "in": 107,
+            "out": 290
           },
           {
             "text": "Reprioritise in a tap, saved instantly",
-            "in": 184,
-            "out": 218
+            "in": 290,
+            "out": 360
           }
         ]
       }
@@ -93,14 +83,14 @@
       "card": {
         "heading": "Compare",
         "text": "Know what every club wants to read",
-        "frames": 50,
+        "frames": 60,
         "badge": "compare"
       },
       "clip": {
         "file": "02-compare.mp4",
-        "length": 166,
+        "length": 259,
         "in": 12,
-        "out": 154,
+        "out": 247,
         "device": "desktop",
         "footage": {
           "width": 1920,
@@ -108,8 +98,8 @@
         },
         "zooms": [
           {
-            "in": 106,
-            "out": 151,
+            "in": 167,
+            "out": 227,
             "x": 660,
             "y": 688,
             "scale": 1.54
@@ -118,13 +108,13 @@
         "callouts": [
           {
             "text": "Every club’s favourites, side by side",
-            "in": 35,
-            "out": 75
+            "in": 39,
+            "out": 112
           },
           {
             "text": "Sort by any club to find the crowd-pleasers",
-            "in": 75,
-            "out": 151
+            "in": 112,
+            "out": 227
           }
         ]
       }
@@ -134,14 +124,14 @@
       "card": {
         "heading": "Schedule",
         "text": "Every meeting, every kit, one view",
-        "frames": 50,
+        "frames": 60,
         "badge": "calendar"
       },
       "clip": {
         "file": "03-schedule.mp4",
-        "length": 303,
+        "length": 524,
         "in": 13,
-        "out": 290,
+        "out": 511,
         "device": "desktop",
         "footage": {
           "width": 1920,
@@ -149,15 +139,22 @@
         },
         "zooms": [
           {
-            "in": 21,
-            "out": 66,
+            "in": 42,
+            "out": 101,
             "x": 739,
             "y": 828,
             "scale": 1.6
           },
           {
-            "in": 235,
-            "out": 288,
+            "in": 101,
+            "out": 151,
+            "x": 1044,
+            "y": 1046,
+            "scale": 1
+          },
+          {
+            "in": 417,
+            "out": 491,
             "x": 962,
             "y": 401,
             "scale": 1.15
@@ -167,17 +164,17 @@
           {
             "text": "Spot kit clashes before they cause problems",
             "in": 13,
-            "out": 66
+            "out": 151
           },
           {
             "text": "Trace any book across every club",
-            "in": 66,
-            "out": 176
+            "in": 151,
+            "out": 319
           },
           {
             "text": "Know where every kit is, and when it’s back",
-            "in": 176,
-            "out": 288
+            "in": 319,
+            "out": 491
           }
         ]
       }
@@ -187,14 +184,14 @@
       "card": {
         "heading": "Share",
         "text": "Keep every club in the loop",
-        "frames": 50,
+        "frames": 60,
         "badge": "share"
       },
       "clip": {
         "file": "04-share.mp4",
-        "length": 141,
+        "length": 262,
         "in": 12,
-        "out": 128,
+        "out": 249,
         "device": "desktop",
         "footage": {
           "width": 1920,
@@ -202,15 +199,15 @@
         },
         "zooms": [
           {
-            "in": 16,
-            "out": 57,
+            "in": 34,
+            "out": 93,
             "x": 103,
             "y": 604,
             "scale": 1.3
           },
           {
-            "in": 73,
-            "out": 125,
+            "in": 152,
+            "out": 228,
             "x": 346,
             "y": 1092,
             "scale": 1.4
@@ -219,13 +216,13 @@
         "callouts": [
           {
             "text": "One link keeps every member up to date",
-            "in": 13,
-            "out": 57
+            "in": 12,
+            "out": 113
           },
           {
             "text": "Or send a polished one-page PDF",
-            "in": 57,
-            "out": 125
+            "in": 113,
+            "out": 228
           }
         ]
       }
@@ -241,8 +238,8 @@
           "pdfs/05-c5.png",
           "pdfs/06-c6.png"
         ],
-        "frames": 7,
-        "holdFrames": 30,
+        "frames": 11,
+        "holdFrames": 55,
         "callout": "A ready-to-send schedule for every club"
       }
     },
@@ -251,7 +248,7 @@
       "card": {
         "heading": "Your next book club starts here",
         "text": "",
-        "frames": 60,
+        "frames": 80,
         "badge": "logo",
         "button": "bookclubparadise.app"
       }

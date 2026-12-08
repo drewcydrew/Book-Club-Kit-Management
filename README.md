@@ -431,14 +431,14 @@ To record it, set `FFMPEG` as above (or put ffmpeg on PATH), then run:
 node --import tsx scripts/about-screenshots/capture.ts --record=promo-marketing --replace
 ```
 
-The Gather scene is recorded on a phone (390x844 at 3x), because members rank on their phones. The staff scenes are recorded at 1600x1000 CSS pixels and 1.2x density, so more of each page is in view and the footage is still a sharp 1920x1200. At each key moment the recorder focuses on part of the page: a pulsing ring (and, for small targets, a dimmed page) is baked into the footage, and a zoom is written to `timeline.json` for the edit. Moments are timed in seconds on screen, so each one stays long enough to read.
+The Gather scene is recorded on a phone (390x844 at 3x), because members rank on their phones. The staff scenes are recorded at 1600x1000 CSS pixels and 1.2x density, so more of each page is in view and the footage is still a sharp 1920x1200. At each key moment the recorder focuses on part of the page: a pulsing ring (and, for small targets, a dimmed page) is baked into the footage, and a zoom is written to `timeline.json` for the edit. Moments are timed in seconds on screen, so each one stays long enough to read: each callout appears just before its action, and the result holds before the next step. All the pacing (the overall speed, the cursor and scroll speeds, card lengths and the hold after each moment) is in `promoPace` in `capture.ts`; raise `baseSpeed` for a shorter cut or lower it for a longer one, then record again.
 
 Before recording, the script exports the compact PDF for six fixture clubs and renders their first pages. The run uses the same fixture data and network and write checks as the other recordings. The book descriptions come from `scripts/about-screenshots/synopses.ts`, written for the demonstration (a synopsis saved by `snapshot.ts --synopses` takes precedence), and the discussion notes are fictional prompts from `fixtures.ts`. The script refuses to replace an existing recording without `--replace`, and it replaces only what it writes, keeping `renders\` and the README:
 
 - `source\`: one unzoomed clip per recorded scene. Titles, callouts and crossfades are not baked in, but the cursor, click ripples and focus rings are. The phone scene is a tall clip about 554x1200.
 - The clips the timeline uses (`01-gather.mp4` and so on), rendered from `source\` with the zooms in `timeline.json`.
 - `timeline.json`: the cut, all in frames at 25 fps.
-  - `montage`: the opening quick cuts, each a moment (`file`, `in`, `frames`) taken from a clip. `montageFlash` puts a 2-frame white flash between them.
+  - `montage`: the opening cuts, each a moment (`file`, `in`, `frames`) taken from a clip, with an 8-frame cross dissolve between them. Set `montageFlash` to `true` for a 2-frame white flash between cuts instead.
   - `scenes`: each has an optional card (heading, text, length, a `badge` that is `logo` or a chapter icon, and an optional `button`), and either a clip or `stills`.
   - A clip has its file, length, the `in`/`out` frames of the recording inside the clip's handles, its `device` (`phone` or `desktop`) and `footage` size, its `zooms` (`in`/`out`, the point `x`/`y` in the clip's pixels, and `scale`), and its `callouts`, with text and `in`/`out` on the same clip-local count.
   - `stills` is the PDF flick: the page renders in `pdfs\`, frames per page, the hold on the last one, and its callout.
@@ -450,14 +450,14 @@ Import the FCPXML into Resolve (File → Import → Timeline). It has six video 
 
 - V1: the gradient, for the whole length.
 - V2: the window under each desktop recording, and the logo or chapter badge on each card.
-- V3: the storyline. The montage (with its flashes), title cards, recordings (scaled into the window or phone) and the PDF flick, with a cross dissolve between sections and a marker at each card.
+- V3: the storyline. The montage, title cards, recordings (scaled into the window or phone) and the PDF flick, with a 22-frame cross dissolve between sections and a marker at each card.
 - V4: the callout pills, and the button on the closing card.
 - V5: the callout text, as editable titles. Beside the phone, callouts sit to its left and are larger.
 - V6: the phone, above its recording, so its rounded screen opening trims the recording's corners.
 
 The frames, badges and callouts are attached to their clip or card, so they move with it. The frames and badges extend over the dissolves either side of their item at full opacity; they carry no opacity keyframes, because Resolve imports those as a fixed 0%. For a softer entrance, drag in each V2 clip's fade handles by about 8 frames.
 
-To change copy, timings, zooms, montage cuts or the flick without recording again, edit `timeline.json` and run `node --import tsx scripts/about-screenshots/build-timeline.ts`. That re-renders any clip whose zooms changed (it needs ffmpeg) and regenerates every image; the pills don't resize when text is edited in Resolve. Zooms are baked into the clips rather than keyframed in Resolve, since Resolve's FCPXML import is unreliable with keyframes. The FCPXML refers to media by absolute path, so run the same command after moving the folder. Transition length and section structure are in `scene-timeline.ts`; the zoom easing is in `marketing-post.ts`; the window and phone layouts, callout placement, font sizes and image styles are in `timeline-images.ts`. The titles use DM Sans; install it from `node_modules/@expo-google-fonts/dm-sans` if Resolve substitutes another font.
+To change copy, timings, zooms, montage cuts or the flick without recording again, edit `timeline.json` and run `node --import tsx scripts/about-screenshots/build-timeline.ts`. That re-renders any clip whose zooms changed (it needs ffmpeg) and regenerates every image; the pills don't resize when text is edited in Resolve. Zooms are baked into the clips rather than keyframed in Resolve, since Resolve's FCPXML import is unreliable with keyframes. The FCPXML refers to media by absolute path, so run the same command after moving the folder. Transition length and section structure are in `scene-timeline.ts`; the zoom easing (a 20-frame smootherstep ramp) is in `marketing-post.ts`; the window and phone layouts, callout placement, font sizes and image styles are in `timeline-images.ts`. The titles use DM Sans; install it from `node_modules/@expo-google-fonts/dm-sans` if Resolve substitutes another font.
 
 To publish an edit on the About page:
 

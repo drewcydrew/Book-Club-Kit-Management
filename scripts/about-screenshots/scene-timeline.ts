@@ -33,19 +33,23 @@ export const timelineSize: Size = { width: 1920, height: 1080 };
 
 // Each clip carries this much extra footage on both sides, so trims and transitions in Resolve have frames to use.
 export const sceneHandleSeconds = 0.5;
-// A cut with less recording than this after its card becomes a card on its own, with no clip.
-const minRecordingSeconds = 0.5;
+// A cut with less recording than this after its card becomes a card on its own, with no clip. That includes the
+// moment of page left after the closing card when the screencast stops, which is too short to dissolve.
+const minRecordingSeconds = 1.5;
 // A callout with less screen time than this, after trimming to its clip, is left out.
 const minCalloutFrames = 12;
 // Each montage cut starts this long before its marked moment, so the moment lands inside the cut.
-const montageLeadSeconds = 0.2;
-const montageFrames = 10;
+// About a second each, starting half a second before the moment, so each shows a settled, zoomed-in frame.
+const montageLeadSeconds = 0.5;
+const montageFrames = 24;
 // The white flash between montage cuts.
 const flashFrames = 2;
 
 // Look of the generated timeline.
-const transitionFrames = 16;
-const edgeFrames = 12;
+const transitionFrames = 22;
+// The montage's cuts blend with a short dissolve rather than cutting hard.
+const montageTransitionFrames = 8;
+const edgeFrames = 20;
 const titleFont = calloutFont;
 const buttonFontSize = 46;
 
@@ -100,7 +104,7 @@ export function planScenes(shots: Shot[], total: number, dir: string, callouts: 
 //   is trimmed. A zoom's `x`/`y` are in the clip's pixels (`footage`), and `scale` is its magnification.
 // - `device` says whether the clip stands in the browser window or the phone.
 // - The montage opens the video with quick cuts from the clips, each `frames` long from `in`, with a white flash
-//   between them unless `montageFlash` is false.
+//   between them only if `montageFlash` is true; otherwise each cut dissolves briefly into the next.
 // - A stills scene flicks through PDF page renders (paths relative to the scene folder), piling them up.
 export type TimelineCard = { heading: string; text: string; frames: number; badge?: Badge; button?: string; logo?: boolean };
 export type TimelineCallout = { text: string; in: number; out: number };
@@ -147,11 +151,11 @@ export function timelineFor(scenes: Scene[], name: string, extras: { footage: Si
     };
   });
   if (extras.flick?.pages.length) {
-    const flick: TimelineScene = { title: 'Every club', stills: { pages: extras.flick.pages, frames: 7, holdFrames: 30, callout: extras.flick.callout } };
+    const flick: TimelineScene = { title: 'Every club', stills: { pages: extras.flick.pages, frames: 11, holdFrames: 55, callout: extras.flick.callout } };
     const last = timelineScenes[timelineScenes.length - 1];
     timelineScenes.splice(last && !last.clip ? timelineScenes.length - 1 : timelineScenes.length, 0, flick);
   }
-  return { name, fps: promoFps, ...timelineSize, footage: extras.footage, montage, montageFlash: true, scenes: timelineScenes };
+  return { name, fps: promoFps, ...timelineSize, footage: extras.footage, montage, montageFlash: false, scenes: timelineScenes };
 }
 
 function escapeXml(value: string): string {
@@ -273,7 +277,7 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
   (timeline.montage ?? []).forEach((cut, index) => {
     const clip = clips.get(cut.file);
     if (!clip) throw new Error(`Montage clip ${cut.file} is not one of the timeline's clips.`);
-    if (index > 0 && timeline.montageFlash !== false) items.push({ kind: 'still', group: 'montage', frames: flashFrames, asset: 'flash', name: 'Flash' });
+    if (index > 0 && timeline.montageFlash) items.push({ kind: 'still', group: 'montage', frames: flashFrames, asset: 'flash', name: 'Flash' });
     items.push({ kind: 'clip', group: 'montage', frames: cut.frames, title: 'Montage', asset: clipAsset(clip), start: cut.in, clip, callouts: [] });
   });
   timeline.scenes.forEach((scene, index) => {
@@ -305,15 +309,24 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
   });
   items.push({ kind: 'edge', frames: edgeFrames });
   const total = items.reduce((sum, item) => sum + item.frames, 0);
-  const dissolves = (left: Item | undefined, right: Item | undefined) => !!left && !!right && !(left.group && left.group === right.group);
+  // The dissolve between two neighbours, in frames: a short one inside the montage, none between flick stills or
+  // into and out of a montage flash, and the full length everywhere else.
+  const dissolves = (left: Item | undefined, right: Item | undefined) => {
+    if (!left || !right) return 0;
+    if (left.group && left.group === right.group) {
+      const flash = (item: Item) => item.kind === 'still' && item.asset === 'flash';
+      return left.group === 'montage' && !flash(left) && !flash(right) ? montageTransitionFrames : 0;
+    }
+    return transitionFrames;
+  };
 
   // A full-frame image under a storyline item (lane -1), stretched over the dissolves either side so it is in place
   // while its item fades in and out. `base` is the item's own start time, which anchored offsets are measured in.
   // It carries no opacity keyframes: Resolve imports FCPXML `adjust-blend` keyframes as a fixed 0% opacity, which
   // hid every frame and logo. Fades on these clips are added in Resolve with their fade handles.
-  const underlay = (ref: string, name: string, base: number, frames: number, before: boolean, after: boolean, lane = -1) => {
-    const lead = before ? half : 0;
-    const length = frames + lead + (after ? half : 0);
+  const underlay = (ref: string, name: string, base: number, frames: number, before: number, after: number, lane = -1) => {
+    const lead = before / 2;
+    const length = frames + lead + after / 2;
     return [`              <video ref="${ref}" lane="${lane}" name="${name}" offset="${at(base - lead)}" start="0s" duration="${at(length)}"/>`];
   };
   // A pill (lane 1) and its text (lane 2), placed together. Lines match the pill's own wrapping.
@@ -331,7 +344,7 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
   items.forEach((item, index) => {
     const before = dissolves(items[index - 1], item);
     const after = dissolves(item, items[index + 1]);
-    if (before) spine.push(`            <transition name="Cross Dissolve" offset="${at(offset - half)}" duration="${at(transitionFrames)}"><filter-video ref="r4" name="Cross Dissolve"/></transition>`);
+    if (before) spine.push(`            <transition name="Cross Dissolve" offset="${at(offset - before / 2)}" duration="${at(before)}"><filter-video ref="r4" name="Cross Dissolve"/></transition>`);
     if (item.kind === 'edge') {
       // The background hangs off the opening gap, at the bottom of the stack, and runs to the end.
       const background = index === 0 ? `\n              <video ref="bg" lane="-2" name="Background gradient" offset="3600s" start="0s" duration="${at(total)}"/>\n            ` : '';
@@ -354,8 +367,8 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
       ].join('\n'));
     } else if (item.kind === 'clip') {
       const view = clipView(timeline, item.clip);
-      if ((before && item.start < half) || (after && item.start + item.frames + half > item.clip.length)) {
-        throw new Error(`${item.clip.file} needs ${half} frames of handle around ${item.title} for its dissolves.`);
+      if (item.start < before / 2 || item.start + item.frames + after / 2 > item.clip.length) {
+        throw new Error(`${item.clip.file} needs ${Math.max(before, after) / 2} frames of handle around ${item.title} for its dissolves.`);
       }
       // Resolve fits mismatched footage to the timeline first; the transform then scales from that fitted size.
       const fitted = Math.min(timeline.width / view.footage.width, timeline.height / view.footage.height);

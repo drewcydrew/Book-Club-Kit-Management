@@ -678,8 +678,26 @@ type View = { width: number; height: number; scale: number; device: Device };
 const promoDesktop: View = marketingPromo ? { width: 1600, height: 1000, scale: 1.2, device: 'desktop' } : { width: 1280, height: 800, scale: 1, device: 'desktop' };
 const promoPhone: View = { width: 390, height: 844, scale: 3, device: 'phone' };
 const marketingFrame = { width: 1920, height: 1200 };
-// The marketing cut plays everything this much faster than it was recorded; per-stop speed marks multiply it.
-const marketingBaseSpeed = 3.1;
+// The marketing cut's pacing, all in one place. It plays everything `baseSpeed` times faster than it was recorded, and
+// travel between moments faster again (`quick`, `scroll`). Beats and cards are seconds on screen, so each moment lasts
+// as long as it needs to be read; raise them, or lower `baseSpeed`, for a calmer video.
+const promoPace = {
+  baseSpeed: 2.6,
+  // Cursor travel and clicks between beats, and the phone's long scrolls.
+  quick: 2,
+  scroll: 3.4,
+  // A new callout shows on its own this long before the action it describes.
+  lead: 0.7,
+  // After a focus ends, the zoom eases back out before the page changes.
+  release: 0.8,
+  card: 2.4,
+  intro: 3,
+  outro: 3.2,
+  beats: {
+    added: 1, details: 2.6, reorder: 1.6, overview: 2, sorted: 2.4, clash: 1.8, clashPanel: 2,
+    highlight: 2.2, otherTitle: 1.2, kits: 2.8, copied: 1.6, exported: 2,
+  },
+};
 
 // Records the general promo in one session: title card, then gather, compare, schedule and share with a chapter card before each.
 // Product stops play at 1.2x through per-stop speed marks, so the video runs quicker without changing the recorded flow.
@@ -699,13 +717,22 @@ async function recordPromo(client: Client) {
   const say = (plain: string, marketing: string) => (marketingPromo ? marketing : plain);
   // The marketing cut is timed in seconds on screen, so a moment lasts as long as it needs to be read at the current
   // speed; `hold` keeps the other promo's wall-clock timings unchanged.
-  const hold = (plain: number, seconds: number) => sleep(marketingPromo ? seconds * 1000 * marketingBaseSpeed * speed : plain);
+  const hold = (plain: number, seconds: number) => sleep(marketingPromo ? seconds * 1000 * promoPace.baseSpeed * speed : plain);
+  const pace = promoPace;
+  // Travel speed between beats; the other promo keeps its own.
+  const quick = marketingPromo ? pace.quick : 2.3;
+  const cardMs = (seconds: number, plain: number) => (marketingPromo ? seconds * 1000 : plain);
   const captionMarks: CaptionMark[] = [];
   const onCaption = marketingPromo ? (at: number, text: string) => captionMarks.push({ at, text }) : undefined;
   // Moments for the opening montage, as wall-clock times. Focus marks add theirs when they are encoded.
   const montageMarks: number[] = [];
   const mark = () => { montageMarks.push(Date.now() / 1000); };
   const { caption, clickButton, moveTo, scrollUntil, panAcross, panToward, boxOf } = createRecorder(client, undefined, onCaption);
+  // A callout appears, then holds on its own before the action it describes, so it is read first.
+  async function callout(plain: string, marketing: string) {
+    await caption(say(plain, marketing));
+    if (marketingPromo) await hold(0, pace.lead);
+  }
   const { built, showcase } = promoShowcase!;
   // Covers must be https for the compact PDF export, so the promo points them at the placeholder host served from the cache.
   for (const title of built.shared.titles) title.coverUrl = `https://${coverHost}/${title.isbn}.jpg`;
@@ -723,6 +750,8 @@ async function recordPromo(client: Client) {
   // The sorted club's header cell. Once sorted, the button's label also gives its direction, so it is found by its start.
   const sortedHeader = `(() => { const button = [...document.querySelectorAll('[role=button]')].find((item) => (item.getAttribute('aria-label') || '').startsWith(${JSON.stringify(`Sort titles by ${clubName} ranking`)})); return button && button.parentElement && button.parentElement.parentElement; })()`;
   const highlightButton = "[...document.querySelectorAll('[role=button]')].find((button) => button.innerText.trim().startsWith('Highlight title'))";
+  // The details panel a flagged meeting opens: the nearest ancestor of its Highlight button that explains the clash.
+  const clashPanel = `(() => { let element = ${highlightButton}; while (element && element !== document.body && !(element.innerText || '').toLowerCase().includes('needs review')) element = element.parentElement; return element === document.body ? null : element; })()`;
   const descriptionHeading = "[...document.querySelectorAll('h3')].find((heading) => heading.innerText.trim().toLowerCase() === 'description')";
   // Grid cells are labelled "<club>, <title>, <month>…", so a title's cell is found by its title between two commas.
   const cellFor = (title: string) => `[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || '').includes(${JSON.stringify(`, ${title}, `)}))`;
@@ -753,12 +782,12 @@ async function recordPromo(client: Client) {
   // footage, and in the marketing cut a zoom on it, written to timeline.json for the edit. `area` widens the zoom to
   // more than the element, from the element's top-left corner, in CSS pixels.
   const focusMarks: FocusMark[] = [];
-  async function focus(finder: string, options: { spot?: 'ring' | 'dim' | false; scale?: number; area?: { width?: number; height?: number } } = {}) {
+  async function focus(finder: string, options: { spot?: 'ring' | 'dim' | false; scale?: number; area?: { width?: number; height?: number }; montage?: boolean } = {}) {
     await unfocus();
     const box = await boxOf(finder);
     if (!box) throw new Error(`Unable to find ${finder} to focus on.`);
     const area = { ...box, width: options.area?.width ?? box.width, height: options.area?.height ?? box.height };
-    if (marketingPromo) focusMarks.push({ start: Date.now() / 1000, box: area, view, scale: options.scale });
+    if (marketingPromo) focusMarks.push({ start: Date.now() / 1000, box: area, view, scale: options.scale, montage: options.montage });
     const spot = options.spot ?? 'dim';
     if (spot && marketingPromo) await evaluate(client, `window.__demo.spot(() => ${finder}, ${spot === 'dim'})`);
   }
@@ -865,46 +894,48 @@ async function recordPromo(client: Client) {
   await client.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: frameSize.width, maxHeight: frameSize.height, everyNthFrame: 1 });
   try {
     await evaluate(client, demoOverlay);
-    await chapter({ title: 'Book Club Paradise', text: say('Gather, compare, schedule and share your book club kits', 'Book club kits, sorted. From first vote to final meeting.'), ms: 2200, badge: 'logo' });
+    await chapter({ title: 'Book Club Paradise', text: say('Gather, compare, schedule and share your book club kits', 'Book club kits, sorted. From first vote to final meeting.'), ms: cardMs(pace.intro, 2200), badge: 'logo' });
 
-    await chapter({ title: 'Gather', text: say('Members pick the titles they want to read', 'Every member gets a say, right from their phone'), ms: 2000, badge: 'ranking' });
-    setSpeed(2.3);
-    await caption(say('Add a title to a ranking in one click', 'Add a must-read in one click'));
+    await chapter({ title: 'Gather', text: say('Members pick the titles they want to read', 'Every member gets a say, right from their phone'), ms: cardMs(pace.card, 2000), badge: 'ranking' });
+    setSpeed(quick);
+    await callout('Add a title to a ranking in one click', 'Add a must-read in one click');
     await sleep(900);
     // The phone's palette is a long scroll, so it is passed over quickly.
     if (marketingPromo) {
-      setSpeed(4);
+      setSpeed(pace.scroll);
       await scrollUntil(buttonLabelled(`Add ${added}`), 120, 600);
-      setSpeed(2.3);
+      setSpeed(quick);
     }
     await clickButton(buttonLabelled(`Add ${added}`), 120, 600);
     await sleep(1800);
-    // Scrolls at 1x so the ranking panel and its Details buttons are readable before the next steps.
-    setSpeed(marketingPromo ? 4 : 1);
+    // Scrolls back to the ranking, where the new cover now sits, and lets it be seen before the details.
+    setSpeed(marketingPromo ? pace.scroll : 1);
     await moveTo(view.width * 0.78, view.height * 0.62);
     await scrollUntil(`[...document.querySelectorAll('*')].filter((element) => (element.innerText || '').trim().startsWith('Your ranked choices')).pop()`, 110, 150);
     setSpeed(1);
-    await sleep(600);
-    await caption(say('Details show the synopsis and title labels', 'Preview every book before you vote'));
+    await hold(600, pace.beats.added);
+    await callout('Details show the synopsis and title labels', 'Preview every book before you vote');
     await clickButton(buttonLabelled(`Show details for ${topRanked}`), 120, 600);
     if (marketingPromo) {
       await hold(0, 0.8);
-      mark();
       // On a phone the description sits below the cover and the catalogue details, so the panel scrolls to it.
-      setSpeed(2.3);
+      setSpeed(quick);
       await moveTo(view.width / 2, view.height * 0.6);
       // A short panel may not scroll that far, so anywhere in the top half of the screen will do.
       if (await boxOf(descriptionHeading)) await scrollUntil(descriptionHeading, 90, 420);
       setSpeed(1);
+      await hold(0, 0.8);
+      mark();
     }
-    await hold(2500, 2.4);
+    await hold(2500, pace.beats.details);
     await clickButton('document.querySelector(\'[aria-label="Close details"]\')', 0, 600);
     await sleep(800);
-    setSpeed(2.3);
-    await caption(say('Reorder with ← and → to change priority', 'Reprioritise in a tap, saved instantly'));
+    setSpeed(quick);
+    await callout('Reorder with ← and → to change priority', 'Reprioritise in a tap, saved instantly');
     await sleep(600);
     await clickButton(buttonLabelled(`Move ${topRanked} later`), 120, 600);
-    await hold(1500, 1);
+    if (marketingPromo) setSpeed(1);
+    await hold(1500, pace.beats.reorder);
     if (!marketingPromo) {
       await caption('Changes save automatically');
       await sleep(1200);
@@ -912,12 +943,12 @@ async function recordPromo(client: Client) {
     await caption('');
 
     await signInAsAdmin(client);
-    await arrive(`${base}/preferences`, "document.body.innerText.includes('Export preferences')", { title: 'Compare', text: say('Staff see every club’s ranking side by side', 'Know what every club wants to read'), ms: 2000, badge: 'compare' }, promoDesktop);
+    await arrive(`${base}/preferences`, "document.body.innerText.includes('Export preferences')", { title: 'Compare', text: say('Staff see every club’s ranking side by side', 'Know what every club wants to read'), ms: cardMs(pace.card, 2000), badge: 'compare' }, promoDesktop);
     setSpeed(1);
     await moveTo(view.width * 0.78, view.height * 0.62);
     await scrollUntil(sortButton, 230, 280);
     await sleep(600);
-    await caption(say('Scan each club’s column for its ranking', 'Every club’s favourites, side by side'));
+    await callout('Scan each club’s column for its ranking', 'Every club’s favourites, side by side');
     await sleep(600);
     // A wide enough page shows every club at once; otherwise the table is panned to show them all.
     const scrolls = await boxOf(tableScroller);
@@ -927,53 +958,61 @@ async function recordPromo(client: Client) {
       await panAcross(tableScroller, 'start');
       await sleep(600);
     } else {
-      await hold(0, 1.4);
+      await hold(0, pace.beats.overview);
     }
-    await caption(say('Sort the titles by one club’s ranking', 'Sort by any club to find the crowd-pleasers'));
+    await callout('Sort the titles by one club’s ranking', 'Sort by any club to find the crowd-pleasers');
     await sleep(1000);
     if (scrolls) await panToward(tableScroller, sortButton);
     await sleep(500);
     await clickButton(sortButton, 120, 600);
     await sleep(300);
     // The sorted column: a ring on its header, and a zoom that takes in the rows under it.
-    await focus(sortedHeader, { spot: 'ring', area: { height: 480 } });
-    await hold(2500, 1.8);
+    await focus(sortedHeader, { spot: 'ring', area: { height: 480 }, montage: true });
+    await hold(2500, pace.beats.sorted);
     await unfocus();
     await caption('');
-    await hold(400, 0.1);
+    await hold(400, pace.release);
 
-    await arrive(`${base}/schedule?serviceId=${serviceId}`, `${flaggedCell} !== undefined`, { title: 'Schedule', text: say(`Trace ${showcase.title} through every club’s meetings`, 'Every meeting, every kit, one view'), ms: 2000, badge: 'calendar' });
-    setSpeed(2.3);
-    await caption(say('Spot the clash flagged for review', 'Spot kit clashes before they cause problems'));
+    await arrive(`${base}/schedule?serviceId=${serviceId}`, `${flaggedCell} !== undefined`, { title: 'Schedule', text: say(`Trace ${showcase.title} through every club’s meetings`, 'Every meeting, every kit, one view'), ms: cardMs(pace.card, 2000), badge: 'calendar' });
+    setSpeed(quick);
+    await callout('Spot the clash flagged for review', 'Spot kit clashes before they cause problems');
     await sleep(900);
     await scrollUntil(flaggedCell, 120, 600);
     setSpeed(1);
-    await focus(flaggedCell, { spot: 'dim' });
-    await hold(0, 1.4);
-    setSpeed(2.3);
+    await focus(flaggedCell, { spot: 'dim', montage: true });
+    await hold(0, pace.beats.clash);
+    setSpeed(quick);
     await clickButton(flaggedCell, 120, 600);
     await sleep(900);
+    // The opened panel explains the clash, so the spotlight moves to it and holds while it is read, without a zoom.
+    if (marketingPromo) {
+      setSpeed(1);
+      if (await boxOf(clashPanel)) await focus(clashPanel, { spot: 'dim', scale: 1 });
+      await hold(0, pace.beats.clashPanel);
+    }
     await unfocus();
-    await caption(say(`Highlight every meeting that uses ${showcase.title}`, 'Trace any book across every club'));
+    await callout(`Highlight every meeting that uses ${showcase.title}`, 'Trace any book across every club');
+    if (marketingPromo) setSpeed(quick);
     await clickButton(highlightButton, 120, 600);
     setSpeed(1);
     await sleep(600);
+    if (marketingPromo) await hold(0, 0.8);
     mark();
-    await hold(2400, 1.8);
+    await hold(2400, pace.beats.highlight);
     for (const name of otherTitles) {
       if (!marketingPromo) {
         await caption(`Trace ${name} the same way`);
         await sleep(1500);
       }
-      setSpeed(2.3);
+      setSpeed(quick);
       await clickButton(cellFor(name), 120, 600);
       await sleep(900);
       await clickButton(highlightButton, 120, 600);
       setSpeed(1);
-      await hold(3000, 1.2);
+      await hold(3000, pace.beats.otherTitle);
     }
-    if (marketingPromo) setSpeed(2.3);
-    await caption(say('Switch to Kits to see when each kit is out', 'Know where every kit is, and when it’s back'));
+    if (marketingPromo) setSpeed(quick);
+    await callout('Switch to Kits to see when each kit is out', 'Know where every kit is, and when it’s back');
     await sleep(1500);
     await clickButton(buttonNamed('Kits'), 120, 600);
     await sleep(1200);
@@ -986,23 +1025,24 @@ async function recordPromo(client: Client) {
     await focus(featuredRow, { spot: false, area: { height: 360 } });
     await sleep(400);
     if (!marketingPromo) await caption('Bars run from pickup to return, with each meeting marked');
-    await hold(5000, 2);
+    await hold(5000, pace.beats.kits);
     await unfocus();
     await caption('');
-    await hold(400, 0.1);
+    await hold(400, pace.release);
 
-    await arrive(`${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')", { title: 'Share', text: say('Send each club its schedule, or a compact PDF', 'Keep every club in the loop'), ms: 2000, badge: 'share' });
-    setSpeed(2.3);
-    await caption(say('Staff share a link with the club’s members', 'One link keeps every member up to date'));
+    await arrive(`${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')", { title: 'Share', text: say('Send each club its schedule, or a compact PDF', 'Keep every club in the loop'), ms: cardMs(pace.card, 2000), badge: 'share' });
+    setSpeed(quick);
+    await callout('Staff share a link with the club’s members', 'One link keeps every member up to date');
     await sleep(600);
     await scrollUntil(buttonNamed('Copy link'), 60, 500);
     setSpeed(1);
     await focus(buttonNamed('Copy link'), { spot: 'ring', scale: 1.3 });
     await clickButton(buttonNamed('Copy link'), 60, 500);
-    await hold(1200, 1);
+    await hold(1200, pace.beats.copied);
     await unfocus();
-    setSpeed(2.3);
-    await caption(say('Export a compact PDF to send to the club', 'Or send a polished one-page PDF'));
+    await hold(0, pace.release);
+    setSpeed(quick);
+    await callout('Export a compact PDF to send to the club', 'Or send a polished one-page PDF');
     await scrollUntil(buttonNamed('Export compact PDF'), 120, 900);
     setSpeed(1);
     await focus(buttonNamed('Export compact PDF'), { spot: 'dim', scale: 1.4 });
@@ -1021,15 +1061,15 @@ async function recordPromo(client: Client) {
       await sleep(900);
       setSpeed(2.3);
     } else {
-      await hold(0, 1.2);
+      await hold(0, pace.beats.exported);
     }
     await unfocus();
     await caption('');
-    await hold(400, 0.1);
+    await hold(400, pace.release);
 
     setSpeed(1);
     if (marketingPromo) {
-      await cutFrame({ title: 'Your next book club starts here', text: '', ms: 2400, badge: 'logo', button: 'bookclubparadise.app' });
+      await cutFrame({ title: 'Your next book club starts here', text: '', ms: cardMs(pace.outro, 2400), badge: 'logo', button: 'bookclubparadise.app' });
     } else {
       await showCard('Try it yourself', 'bookclubparadise.app');
       await sleep(2000);
@@ -1038,7 +1078,7 @@ async function recordPromo(client: Client) {
     await client.send('Page.stopScreencast').catch(() => undefined);
     await sleep(300);
   }
-  await encodeVideo(ffmpeg, marketingPromo ? 'promo-marketing' : 'promo', frameDir, timestamps, speeds, marketingPromo ? { baseSpeed: marketingBaseSpeed, cutFrames, cutCards, hidden, captions: captionMarks, montage: montageMarks, focus: focusMarks, views: viewMarks, pdfPages, footage: marketingFrame } : undefined);
+  await encodeVideo(ffmpeg, marketingPromo ? 'promo-marketing' : 'promo', frameDir, timestamps, speeds, marketingPromo ? { baseSpeed: promoPace.baseSpeed, cutFrames, cutCards, hidden, captions: captionMarks, montage: montageMarks, focus: focusMarks, views: viewMarks, pdfPages, footage: marketingFrame } : undefined);
 }
 
 type CaptionMark = { at: number; text: string };
@@ -1046,7 +1086,8 @@ type CaptionMark = { at: number; text: string };
 type SpeedMark = { at: number; speed: number };
 type ViewMark = { at: number; view: View };
 // A focus as recorded: wall-clock start and end, and the area in CSS pixels of the view it was in.
-type FocusMark = { start: number; end?: number; box: Box; view: View; scale?: number };
+// `montage` marks it as one of the opening montage's moments.
+type FocusMark = { start: number; end?: number; box: Box; view: View; scale?: number; montage?: boolean };
 type MarketingFinish = {
   baseSpeed: number; cutFrames: number[]; cutCards: Card[]; hidden: { from: number; to: number; at: number }[]; captions: CaptionMark[];
   montage: number[]; focus: FocusMark[]; views: ViewMark[]; pdfPages: { name: string; png: Buffer }[]; footage: { width: number; height: number };
@@ -1057,7 +1098,7 @@ const navigationHoldSeconds = 0.5;
 // The shortest time a recorded frame is shown, half a frame of the 25 fps video.
 const minFrameSeconds = 0.02;
 // The montage takes at most this many moments, in story order.
-const montageCuts = 6;
+const montageCuts = 4;
 // A zoom fits its area with this much room around it, and stays within these magnifications.
 const zoomMargin = 1.35;
 const zoomRange = { min: 1.15, max: 1.6 };
@@ -1170,7 +1211,7 @@ async function encodeVideo(ffmpeg: string, name: string, frameDir: string, times
       const height = mark.box.height * place.scale;
       const fitted = Math.min(place.width / (width * zoomMargin), frame.height / (height * zoomMargin));
       const scale = mark.scale ?? Math.min(zoomRange.max, Math.max(zoomRange.min, fitted));
-      return [{ start, end, x: (mark.box.left + mark.box.width / 2) * place.scale, y: (mark.box.top + mark.box.height / 2) * place.scale, scale, left: place.left }];
+      return [{ start, end, x: (mark.box.left + mark.box.width / 2) * place.scale, y: (mark.box.top + mark.box.height / 2) * place.scale, scale, left: place.left, montage: !!mark.montage }];
     });
     for (const scene of scenes) {
       const recording = scene.recording;
@@ -1200,8 +1241,8 @@ async function encodeVideo(ffmpeg: string, name: string, frameDir: string, times
       const source = path.join(sceneDir, sourceDir, path.basename(clip.file));
       run(['-ss', clip.clipStart.toFixed(3), '-i', raw, '-t', (clip.clipEnd - clip.clipStart).toFixed(3), ...crop, '-an', '-r', String(promoFps), '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', source]);
     }
-    // The montage opens on the focus moments, at the middle of each zoom, and on the marked moments, in story order.
-    const moments = [...marketing.montage.map(elapsedAt), ...zooms.filter((zoom) => zoom.end - zoom.start > 0.6).map((zoom) => (zoom.start + zoom.end) / 2)]
+    // The montage opens on the focus moments marked for it, at the middle of each zoom, and on the marked moments, in story order.
+    const moments = [...marketing.montage.map(elapsedAt), ...zooms.filter((zoom) => zoom.montage).map((zoom) => (zoom.start + zoom.end) / 2)]
       .sort((a, b) => a - b)
       .slice(0, montageCuts);
     const timeline = timelineFor(scenes, 'Book Club Paradise promo', { footage: marketing.footage, montage: moments, flick: { pages, callout: flickCallout } });
