@@ -401,6 +401,20 @@ The "See demand across all your clubs" row plays a short, silent, looping video 
 2. Bump `?v=` in the `preferenceVideo` URLs in `src/components/about/content.ts` so browsers fetch the new files.
 3. The poster is `assets/about/preference-demo-poster.webp`, a frame from the admin grid sort. Replace it if the look changes.
 
+### Re-record the promotional video
+
+The About page opens with a silent, captioned promotional video of about 33 seconds. It walks through Gather, Compare, Schedule and Share, with title and chapter cards, larger captions and quick product stops. It uses the same fictional Harbour Library data and real covers as the other videos, and never touches Hume data.
+
+1. Point `FFMPEG` at the `ffmpeg-static` binary, as above, then run:
+
+   ```powershell
+   node --import tsx scripts/about-screenshots/capture.ts --record=promo --skip-build
+   ```
+
+   This writes `public/media/promo.webm` and `promo.mp4`. It runs the real flows, so it takes several minutes. It applies the same network and write checks as the other recordings.
+2. Bump `?v=` in the `promoVideo` URLs in `src/components/about/content.ts`.
+3. The poster is `assets/about/promo-poster.webp`, the title card. Re-extract it from the first second of the video if the title card changes.
+
 Deploy the frontend through the existing Render static site and custom domain. Preserve its existing public Expo environment variables and build steps; the web export command is `npx expo export -p web`, with `dist` as the publish directory. A clean dependency installation uses `npm ci` from the repository root.
 
 The app uses Expo Router's single-page web output. In Render, keep a **Rewrite** rule from `/*` to `/index.html`, after any more-specific rules, so shared routes and reloads work without changing the browser URL. Do not use a redirect to Home. No backend changes or database migrations are required for this page. Because the output is a single page, link previews on social networks and chat apps show the app's generic title rather than this page's. After deployment, verify `/about` directly in a fresh browser, reload it, and check that every **Try app** link opens the normal Home flow. The URL is ready to share only once that deployment is verified.

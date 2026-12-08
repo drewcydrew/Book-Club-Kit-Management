@@ -185,8 +185,7 @@ export function buildClubShareShowcase(): { built: Built; clubId: string } {
 }
 
 // The preference video follows one fictional Harbour Readers member adding a title to their ranking, then staff compare every club.
-export function buildPreferenceDemoShowcase(): { built: Built; memberId: string; clubId: string } {
-  const built = build();
+export function buildPreferenceDemoShowcase(built: Built = build()): { built: Built; memberId: string; clubId: string } {
   const memberId = 'm1-2';
   const ballot = built.shared.ballots.find((item) => item.personId === memberId && item.clubId === 'c1');
   if (!ballot) throw new Error('The demo member has no ballot.');

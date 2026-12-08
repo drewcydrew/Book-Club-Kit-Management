@@ -4,6 +4,7 @@
 //   or: node --import tsx scripts/about-screenshots/capture.ts --serve --scenario=highlight   (serve the highlight video's app)
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=share   (record the club-schedule share video, needs FFMPEG)
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=preferences   (record the preference video, needs FFMPEG)
+//   or: node --import tsx scripts/about-screenshots/capture.ts --record=promo   (record the promotional video, needs FFMPEG)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -29,7 +30,9 @@ const record = process.argv.find((arg) => arg.startsWith('--record='))?.slice(9)
 const showcase = process.argv.includes('--scenario=highlight') ? buildHighlightShowcase() : null;
 const shareShowcase = process.argv.includes('--scenario=share') || record === 'share' ? buildClubShareShowcase() : null;
 const preferenceShowcase = record === 'preferences' ? buildPreferenceDemoShowcase() : null;
-const built = showcase?.built ?? shareShowcase?.built ?? preferenceShowcase?.built ?? build();
+// The promo runs through every area in one session, so it uses the highlight showcase's data (published, with a flagged loan).
+const promoShowcase = record === 'promo' ? buildHighlightShowcase() : null;
+const built = showcase?.built ?? shareShowcase?.built ?? preferenceShowcase?.built ?? promoShowcase?.built ?? build();
 const featured = featuredKit(built);
 const coverDir = path.join(work, 'covers');
 const recordDir = path.join(work, 'share-recording');
@@ -76,7 +79,7 @@ function saveDemoBallot(request: http.IncomingMessage, response: http.ServerResp
 }
 
 function handleApi(request: http.IncomingMessage, response: http.ServerResponse, pathname: string) {
-  if (request.method === 'PUT' && record === 'preferences') {
+  if (request.method === 'PUT' && (record === 'preferences' || record === 'promo')) {
     const ballotPath = /^\/api\/cycles\/([^/]+)\/clubs\/([^/]+)\/ballots\/([^/]+)$/.exec(pathname);
     if (ballotPath) return saveDemoBallot(request, response, ballotPath.slice(1));
   }
@@ -165,6 +168,8 @@ async function connect() {
       return;
     }
     if (message.method === 'Page.screencastFrame' && message.params) { onFrame?.(message.params as ScreencastFrame); return; }
+    // The preferences page guards unsaved edits with a beforeunload prompt, which would otherwise stall the next navigation.
+    if (message.method === 'Page.javascriptDialogOpening') { send('Page.handleJavaScriptDialog', { accept: true }).catch(() => undefined); return; }
     if (message.method !== 'Fetch.requestPaused' || !message.params) return;
     const { requestId, request } = message.params as { requestId: string; request: { url: string; method: string } };
     const url = new URL(request.url);
@@ -287,21 +292,28 @@ async function capture(client: Client, shot: Shot) {
   console.log(`${shot.name}: ${(fs.statSync(file).size / 1024).toFixed(0)} KB`);
 }
 
-// Cursor and caption overlays for the recording. Mouse events from CDP reach the overlay through document listeners.
+// The promo's captions are larger so they read at a glance on a phone.
+const captionPx = record === 'promo' ? 34 : 18;
+// Cursor, captions and chapter cards for the recording. Mouse events from CDP reach the overlay through document listeners.
 const demoOverlay = `(() => {
   if (window.__demo) return true;
   const style = document.createElement('style');
   style.textContent = '#demo-cursor{position:fixed;left:0;top:0;width:28px;height:28px;z-index:2147483647;pointer-events:none}'
-    + '#demo-caption{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483646;pointer-events:none;background:rgba(17,24,39,.88);color:#fff;font:600 18px/1.3 system-ui,sans-serif;padding:12px 22px;border-radius:999px;opacity:0;transition:opacity .3s;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}'
+    + '#demo-caption{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483646;pointer-events:none;background:rgba(17,24,39,.88);color:#fff;font:600 ${captionPx}px/1.3 system-ui,sans-serif;padding:12px 22px;border-radius:999px;opacity:0;transition:opacity .3s;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}'
     + '.demo-ripple{position:fixed;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:3px solid #2563eb;pointer-events:none;z-index:2147483646;animation:demo-ripple .6s ease-out forwards}'
-    + '@keyframes demo-ripple{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}';
+    + '@keyframes demo-ripple{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}'
+    + '#demo-card{position:fixed;inset:0;z-index:2147483645;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 90px;text-align:center;background:rgba(17,24,39,.94);color:#fff;font-family:system-ui,sans-serif;opacity:0;transform:translateX(90px);transition:opacity .4s ease,transform .5s ease}'
+    + '#demo-card.on{opacity:1;transform:none}#demo-card h1{margin:0 0 20px;font-size:72px;font-weight:700}#demo-card p{margin:0;font-size:34px;line-height:1.3;opacity:.9;max-width:1000px}';
   document.head.appendChild(style);
   const cursor = document.createElement('div');
   cursor.id = 'demo-cursor';
   cursor.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   const caption = document.createElement('div');
   caption.id = 'demo-caption';
-  document.body.append(cursor, caption);
+  const card = document.createElement('div');
+  card.id = 'demo-card';
+  card.innerHTML = '<h1></h1><p></p>';
+  document.body.append(card, cursor, caption);
   document.addEventListener('mousemove', (event) => { cursor.style.transform = 'translate(' + event.clientX + 'px,' + event.clientY + 'px)'; }, true);
   document.addEventListener('mousedown', (event) => {
     const ripple = document.createElement('div');
@@ -311,12 +323,23 @@ const demoOverlay = `(() => {
     document.body.append(ripple);
     setTimeout(() => ripple.remove(), 700);
   }, true);
-  window.__demo = { caption(text) { caption.textContent = text; caption.style.opacity = text ? '1' : '0'; } };
+  window.__demo = {
+    caption(text) { caption.textContent = text; caption.style.opacity = text ? '1' : '0'; },
+    // A null title hides the card; it fades and slides out to the right.
+    card(title, text) {
+      if (!title) { card.classList.remove('on'); return; }
+      card.querySelector('h1').textContent = title;
+      card.querySelector('p').textContent = text;
+      card.classList.add('on');
+    },
+  };
   return true;
 })()`;
 
 type Box = { top: number; left: number; width: number; height: number };
 const buttonNamed = (text: string) => `[...document.querySelectorAll('[role=button]')].find((button) => button.innerText.trim() === ${JSON.stringify(text)})`;
+// Web labels carry a trailing state hint such as ", activate for ascending", which is not part of the name.
+const buttonLabelled = (label: string) => `[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || button.innerText.trim()).replace(/, activate for \\w+$/, '') === ${JSON.stringify(label)})`;
 
 // Cursor, click, scroll and caption helpers shared by the recordings. The real app runs under real mouse input;
 // only the cursor and captions are drawn on top.
@@ -359,7 +382,13 @@ function createRecorder(client: Client) {
   }
   const centreOf = (box: Box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
   const caption = (text: string) => evaluate(client, `window.__demo.caption(${JSON.stringify(text)})`);
-  return { moveTo, click, wheel, boxOf, scrollUntil, centreOf, caption };
+  async function clickButton(finder: string, minTop: number, maxTop: number) {
+    const centre = centreOf(await scrollUntil(finder, minTop, maxTop));
+    await moveTo(centre.x, centre.y);
+    await sleep(400);
+    await click();
+  }
+  return { moveTo, click, wheel, boxOf, scrollUntil, centreOf, caption, clickButton };
 }
 
 function requireFfmpeg() {
@@ -382,6 +411,21 @@ function captureFrames(client: Client, frameDir: string) {
   return timestamps;
 }
 
+// Waits for the compact PDF to download, then checks it is a real PDF with the expected name.
+async function waitForCompactPdf(downloadDir: string) {
+  // Chrome writes a .crdownload file and renames it on completion, so a .pdf name means the download is complete.
+  let file: string | undefined;
+  for (let attempt = 0; attempt < 600 && !file; attempt++) {
+    file = fs.readdirSync(downloadDir).find((name) => name.endsWith('.pdf'));
+    if (!file) await sleep(100);
+  }
+  if (!file) throw new Error('The compact PDF did not download.');
+  const bytes = fs.readFileSync(path.join(downloadDir, file));
+  if (bytes.length < 1000 || bytes.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error(`${file} is not a valid PDF.`);
+  if (!/-compact-overview-.+\.pdf$/.test(file)) throw new Error(`Unexpected download name ${file}.`);
+  console.log(`Compact PDF downloaded: ${file} (${(bytes.length / 1024).toFixed(0)} KB)`);
+}
+
 // Records the club-schedule share video: the club card, the staff share link, the overview calendars, then the compact PDF export.
 async function recordShare(client: Client, clubId: string) {
   const ffmpeg = requireFfmpeg();
@@ -399,16 +443,6 @@ async function recordShare(client: Client, clubId: string) {
   await waitFor(client, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')", 'club schedule');
   await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
   await sleep(1000);
-
-  async function waitForPdf(): Promise<string> {
-    // Chrome writes a .crdownload file and renames it on completion, so a .pdf name means the download is complete.
-    for (let attempt = 0; attempt < 600; attempt++) {
-      const file = fs.readdirSync(downloadDir).find((name) => name.endsWith('.pdf'));
-      if (file) return path.join(downloadDir, file);
-      await sleep(100);
-    }
-    throw new Error('The compact PDF did not download.');
-  }
 
   await client.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1280, maxHeight: 800, everyNthFrame: 1 });
   try {
@@ -433,12 +467,7 @@ async function recordShare(client: Client, clubId: string) {
     await moveTo(centreOf(exportButton).x, centreOf(exportButton).y);
     await sleep(500);
     await click();
-    const pdf = await waitForPdf();
-    const bytes = fs.readFileSync(pdf);
-    const name = path.basename(pdf);
-    if (bytes.length < 1000 || bytes.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error(`${name} is not a valid PDF.`);
-    if (!/-compact-overview-.+\.pdf$/.test(name)) throw new Error(`Unexpected download name ${name}.`);
-    console.log(`Compact PDF downloaded: ${name} (${(bytes.length / 1024).toFixed(0)} KB)`);
+    await waitForCompactPdf(downloadDir);
     await caption('Ready to send to the club');
     await sleep(2400);
 
@@ -461,19 +490,11 @@ async function recordPreferences(client: Client, showcase: ReturnType<typeof bui
   fs.rmSync(recordDir, { recursive: true, force: true });
   const frameDir = path.join(recordDir, 'frames');
   const timestamps = captureFrames(client, frameDir);
-  const { moveTo, click, scrollUntil, centreOf, caption } = createRecorder(client);
+  const { caption, clickButton } = createRecorder(client);
   const { built, memberId, clubId } = showcase;
   const ballot = built.shared.ballots.find((item) => item.personId === memberId && item.clubId === clubId)!;
   const added = built.shared.titles.find((title) => !ballot.ranking.includes(title.id))!.name;
   const clubName = built.shared.clubs.find((club) => club.id === clubId)!.name;
-  // Web labels carry a trailing state hint such as ", activate for ascending", which is not part of the name.
-  const buttonLabelled = (label: string) => `[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || button.innerText.trim()).replace(/, activate for \\w+$/, '') === ${JSON.stringify(label)})`;
-  async function clickButton(finder: string, minTop: number, maxTop: number) {
-    const centre = centreOf(await scrollUntil(finder, minTop, maxTop));
-    await moveTo(centre.x, centre.y);
-    await sleep(400);
-    await click();
-  }
 
   await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await reset(client, false);
@@ -523,12 +544,121 @@ async function recordPreferences(client: Client, showcase: ReturnType<typeof bui
 }
 
 
+// Records the general promo in one session: title card, then gather, compare, schedule and share with a chapter card before each.
+// Product stops play at 1.2x through per-stop speed marks, so the video runs quicker without changing the recorded flow.
+async function recordPromo(client: Client) {
+  const ffmpeg = requireFfmpeg();
+  fs.rmSync(recordDir, { recursive: true, force: true });
+  const frameDir = path.join(recordDir, 'frames');
+  const downloadDir = path.join(recordDir, 'downloads');
+  fs.mkdirSync(downloadDir, { recursive: true });
+  const timestamps = captureFrames(client, frameDir);
+  const speeds: { from: number; speed: number }[] = [];
+  const setSpeed = (speed: number) => speeds.push({ from: timestamps.length, speed });
+  const { caption, clickButton } = createRecorder(client);
+  const { built, showcase } = promoShowcase!;
+  const { memberId, clubId } = buildPreferenceDemoShowcase(built);
+  const ballot = built.shared.ballots.find((item) => item.personId === memberId && item.clubId === clubId)!;
+  const added = built.shared.titles.find((title) => !ballot.ranking.includes(title.id))!.name;
+  const clubName = built.shared.clubs.find((club) => club.id === clubId)!.name;
+  const flaggedCell = "[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || '').includes('needs review'))";
+  const highlightButton = "[...document.querySelectorAll('[role=button]')].find((button) => button.innerText.trim().startsWith('Highlight title'))";
+  const showCard = (title: string | null, text = '') => evaluate(client, `window.__demo.card(${JSON.stringify(title)}, ${JSON.stringify(text)})`);
+  // The card covers the page for the change of view, so the navigation happens behind it.
+  async function chapter(title: string, text: string, ms: number) {
+    setSpeed(1);
+    await showCard(title, text);
+    await sleep(ms);
+    await showCard(null);
+    await sleep(300);
+  }
+  async function arrive(url: string, ready: string) {
+    await open(client, url);
+    await waitFor(client, ready, url);
+    await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
+    await sleep(800);
+    await evaluate(client, demoOverlay);
+  }
+
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await client.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
+  await reset(client, false);
+  await open(client, `${base}/preferences?serviceId=${serviceId}&personId=${memberId}`);
+  await waitFor(client, "document.body.innerText.includes('Your ranked choices')", 'member preferences');
+  await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
+  await sleep(800);
+
+  await client.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1280, maxHeight: 800, everyNthFrame: 1 });
+  try {
+    await evaluate(client, demoOverlay);
+    await chapter('Book Club Paradise', 'Gather, compare, schedule and share your book club kits', 1200);
+
+    await chapter('Gather', 'Members pick the titles they want to read', 800);
+    setSpeed(2.3);
+    await caption('Add a title to a ranking in one click');
+    await sleep(900);
+    await clickButton(buttonLabelled(`Add ${added}`), 120, 600);
+    await sleep(1800);
+    await caption('Changes save automatically');
+    await sleep(1200);
+    await caption('');
+
+    await signInAsAdmin(client);
+    await arrive(`${base}/preferences`, "document.body.innerText.includes('Export preferences')");
+    await chapter('Compare', 'Staff see every club’s ranking side by side', 800);
+    setSpeed(2.3);
+    await caption('Sort the titles by one club’s ranking');
+    await sleep(900);
+    await clickButton(buttonLabelled(`Sort titles by ${clubName} ranking`), 120, 600);
+    await sleep(2200);
+    await caption('');
+    await sleep(400);
+
+    await arrive(`${base}/schedule?serviceId=${serviceId}`, `${flaggedCell} !== undefined`);
+    await chapter('Schedule', `Trace ${showcase.title} through every club’s meetings`, 900);
+    setSpeed(2.3);
+    await caption('Spot the clash flagged for review');
+    await sleep(900);
+    await clickButton(flaggedCell, 120, 600);
+    await sleep(900);
+    await caption(`Highlight every meeting that uses ${showcase.title}`);
+    await clickButton(highlightButton, 120, 600);
+    await sleep(2400);
+    await caption('');
+    await sleep(400);
+
+    await arrive(`${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')");
+    await chapter('Share', 'Send each club its schedule, or a compact PDF', 800);
+    setSpeed(2.3);
+    await caption('Staff share a link with the club’s members');
+    await sleep(600);
+    await clickButton(buttonNamed('Copy link'), 60, 500);
+    await sleep(1200);
+    await caption('Export a compact PDF to send to the club');
+    await clickButton(buttonNamed('Export compact PDF'), 120, 700);
+    await waitForCompactPdf(downloadDir);
+    await sleep(1800);
+    await caption('');
+    await sleep(400);
+
+    setSpeed(1);
+    await showCard('Try it yourself', 'bookclubparadise.app');
+    await sleep(1200);
+  } finally {
+    await client.send('Page.stopScreencast').catch(() => undefined);
+    await sleep(300);
+  }
+  encodeVideo(ffmpeg, 'promo', frameDir, timestamps, speeds);
+}
+
 // Frames arrive only when the page changes, so each frame is held for the time until the next one.
-function encodeVideo(ffmpeg: string, name: string, frameDir: string, timestamps: number[]) {
+// Speed marks apply from a frame index onward, so a stop can play faster while the recording stays one continuous capture.
+function encodeVideo(ffmpeg: string, name: string, frameDir: string, timestamps: number[], speeds: { from: number; speed: number }[] = []) {
   const files = fs.readdirSync(frameDir).sort();
   if (files.length < 2) throw new Error('The recording captured too few frames.');
   const lines = files.map((file, index) => {
-    const duration = index + 1 < files.length ? Math.max(0.02, timestamps[index + 1] - timestamps[index]) : 1;
+    const speed = speeds.reduce((current, mark) => (mark.from <= index ? mark.speed : current), 1);
+    const duration = index + 1 < files.length ? Math.max(0.02, (timestamps[index + 1] - timestamps[index]) / speed) : 1;
     return `file '${path.join(frameDir, file).replace(/\\/g, '/')}'\nduration ${duration.toFixed(3)}`;
   });
   lines.push(`file '${path.join(frameDir, files[files.length - 1]).replace(/\\/g, '/')}'`);
@@ -564,6 +694,7 @@ async function main() {
     if (record) {
       if (record === 'share') await recordShare(client, shareShowcase!.clubId);
       else if (record === 'preferences') await recordPreferences(client, preferenceShowcase!);
+      else if (record === 'promo') await recordPromo(client);
       else throw new Error(`Unknown recording: ${record}`);
     } else {
       const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7);

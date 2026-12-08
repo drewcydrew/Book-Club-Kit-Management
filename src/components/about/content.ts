@@ -7,9 +7,10 @@ export type Feature = { tag: string; title: string; text: string; screenshot: Sc
 // The screenshots show real catalogue titles and covers inside a fictional library, clubs and members. Regenerate them
 // with scripts/about-screenshots/capture.ts.
 export const screenshots = {
-  scheduleGrid: {
-    source: require('../../../assets/about/schedule-grid.webp'), width: 1440, height: 900,
-    alt: 'The staff schedule grid showing a year of meetings for ten clubs, each with the assigned book cover and the club’s priority for that title.',
+  // The poster for the promo video at the top of the page, which also describes it: the video itself has no audio.
+  promoVideo: {
+    source: require('../../../assets/about/promo-poster.webp'), width: 1280, height: 800,
+    alt: 'A short silent video that walks through gathering member choices, comparing club demand, scheduling meetings and sharing each club’s schedule, with captions on screen.',
   },
   // The poster for the schedule video, which also describes it: the video itself has no audio or captions.
   scheduleHighlight: {
@@ -65,6 +66,7 @@ export const steps = [
 export const scheduleVideo: LoopVideoSource = { webm: '/media/schedule-highlight.webm?v=1', mp4: '/media/schedule-highlight.mp4?v=1' };
 export const shareVideo: LoopVideoSource = { webm: '/media/club-share.webm?v=1', mp4: '/media/club-share.mp4?v=1' };
 export const preferenceVideo: LoopVideoSource = { webm: '/media/preference-demo.webm?v=1', mp4: '/media/preference-demo.mp4?v=1' };
+export const promoVideo: LoopVideoSource = { webm: '/media/promo.webm?v=1', mp4: '/media/promo.mp4?v=1' };
 
 export const features: Feature[] = [
   {
