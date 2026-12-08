@@ -9,26 +9,37 @@
   },
   "montage": [
     {
+      "file": "01-gather.mp4",
+      "in": 85,
+      "frames": 10
+    },
+    {
       "file": "02-compare.mp4",
-      "in": 161,
+      "in": 123,
       "frames": 10
     },
     {
       "file": "03-schedule.mp4",
-      "in": 134,
+      "in": 39,
       "frames": 10
     },
     {
       "file": "03-schedule.mp4",
-      "in": 456,
+      "in": 76,
+      "frames": 10
+    },
+    {
+      "file": "03-schedule.mp4",
+      "in": 256,
       "frames": 10
     },
     {
       "file": "04-share.mp4",
-      "in": 147,
+      "in": 31,
       "frames": 10
     }
   ],
+  "montageFlash": true,
   "scenes": [
     {
       "title": "Book Club Paradise",
@@ -36,36 +47,43 @@
         "heading": "Book Club Paradise",
         "text": "Book club kits, sorted. From first vote to final meeting.",
         "frames": 55,
-        "logo": true
+        "badge": "logo"
       }
     },
     {
       "title": "Gather",
       "card": {
         "heading": "Gather",
-        "text": "Every member gets a say",
-        "frames": 50
+        "text": "Every member gets a say, right from their phone",
+        "frames": 50,
+        "badge": "ranking"
       },
       "clip": {
         "file": "01-gather.mp4",
-        "length": 293,
+        "length": 231,
         "in": 12,
-        "out": 281,
+        "out": 218,
+        "device": "phone",
+        "footage": {
+          "width": 554,
+          "height": 1200
+        },
+        "zooms": [],
         "callouts": [
           {
             "text": "Add a must-read in one click",
             "in": 12,
-            "out": 124
+            "out": 54
           },
           {
             "text": "Preview every book before you vote",
-            "in": 124,
-            "out": 218
+            "in": 54,
+            "out": 184
           },
           {
             "text": "Reprioritise in a tap, saved instantly",
-            "in": 218,
-            "out": 280
+            "in": 184,
+            "out": 218
           }
         ]
       }
@@ -75,23 +93,38 @@
       "card": {
         "heading": "Compare",
         "text": "Know what every club wants to read",
-        "frames": 50
+        "frames": 50,
+        "badge": "compare"
       },
       "clip": {
         "file": "02-compare.mp4",
-        "length": 206,
-        "in": 13,
-        "out": 193,
+        "length": 166,
+        "in": 12,
+        "out": 154,
+        "device": "desktop",
+        "footage": {
+          "width": 1920,
+          "height": 1200
+        },
+        "zooms": [
+          {
+            "in": 106,
+            "out": 151,
+            "x": 660,
+            "y": 688,
+            "scale": 1.54
+          }
+        ],
         "callouts": [
           {
             "text": "Every club’s favourites, side by side",
-            "in": 57,
-            "out": 114
+            "in": 35,
+            "out": 75
           },
           {
             "text": "Sort by any club to find the crowd-pleasers",
-            "in": 114,
-            "out": 193
+            "in": 75,
+            "out": 151
           }
         ]
       }
@@ -101,28 +134,50 @@
       "card": {
         "heading": "Schedule",
         "text": "Every meeting, every kit, one view",
-        "frames": 50
+        "frames": 50,
+        "badge": "calendar"
       },
       "clip": {
         "file": "03-schedule.mp4",
-        "length": 486,
-        "in": 12,
-        "out": 473,
+        "length": 303,
+        "in": 13,
+        "out": 290,
+        "device": "desktop",
+        "footage": {
+          "width": 1920,
+          "height": 1200
+        },
+        "zooms": [
+          {
+            "in": 21,
+            "out": 66,
+            "x": 739,
+            "y": 828,
+            "scale": 1.6
+          },
+          {
+            "in": 235,
+            "out": 288,
+            "x": 962,
+            "y": 401,
+            "scale": 1.15
+          }
+        ],
         "callouts": [
           {
             "text": "Spot kit clashes before they cause problems",
-            "in": 12,
-            "out": 90
+            "in": 13,
+            "out": 66
           },
           {
             "text": "Trace any book across every club",
-            "in": 90,
-            "out": 255
+            "in": 66,
+            "out": 176
           },
           {
             "text": "Know where every kit is, and when it’s back",
-            "in": 255,
-            "out": 473
+            "in": 176,
+            "out": 288
           }
         ]
       }
@@ -132,23 +187,45 @@
       "card": {
         "heading": "Share",
         "text": "Keep every club in the loop",
-        "frames": 50
+        "frames": 50,
+        "badge": "share"
       },
       "clip": {
         "file": "04-share.mp4",
-        "length": 188,
+        "length": 141,
         "in": 12,
-        "out": 175,
+        "out": 128,
+        "device": "desktop",
+        "footage": {
+          "width": 1920,
+          "height": 1200
+        },
+        "zooms": [
+          {
+            "in": 16,
+            "out": 57,
+            "x": 103,
+            "y": 604,
+            "scale": 1.3
+          },
+          {
+            "in": 73,
+            "out": 125,
+            "x": 346,
+            "y": 1092,
+            "scale": 1.4
+          }
+        ],
         "callouts": [
           {
             "text": "One link keeps every member up to date",
-            "in": 12,
-            "out": 79
+            "in": 13,
+            "out": 57
           },
           {
             "text": "Or send a polished one-page PDF",
-            "in": 79,
-            "out": 173
+            "in": 57,
+            "out": 125
           }
         ]
       }
@@ -173,9 +250,10 @@
       "title": "Your next book club starts here",
       "card": {
         "heading": "Your next book club starts here",
-        "text": "bookclubparadise.app",
-        "frames": 55,
-        "logo": true
+        "text": "",
+        "frames": 60,
+        "badge": "logo",
+        "button": "bookclubparadise.app"
       }
     }
   ]

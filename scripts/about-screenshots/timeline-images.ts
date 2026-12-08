@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas';
+import { createCanvas, GlobalFonts, loadImage, Path2D } from '@napi-rs/canvas';
+import { iconPaths } from '../../src/components/about/icon-paths';
 
 // Images for the Resolve timeline: the background gradient, the app window frame, the logo, the callout pills and
 // the PDF flick. Every image is full-frame and transparent where it is not drawn, so none needs positioning in Resolve.
@@ -27,11 +28,53 @@ export function windowLayout(timeline: Size, footage: Size): WindowLayout {
   return { x: Math.round((timeline.width - width) / 2), y, width, titleBar: titleBarHeight, top: y + titleBarHeight, recordingHeight, scale: recordingScale };
 }
 
-// Callout look. The row sits across the bottom of the recording, where the baked-in pill used to be.
+// A phone recording stands in a phone body right of centre, leaving the left of the frame for its callouts.
+// `x`/`y`/`width`/`height` are the phone body; `screen` is where the recording shows, and `scale` its size relative to the footage.
+export type PhoneLayout = { x: number; y: number; width: number; height: number; bezel: number; screen: { x: number; y: number; width: number; height: number }; scale: number };
+const phoneScreenHeight = 900;
+const phoneCentreX = 1390;
+const phoneBezel = 16;
+const phoneRadius = 64;
+
+export function phoneLayout(timeline: Size, footage: Size): PhoneLayout {
+  const scale = phoneScreenHeight / footage.height;
+  const width = Math.round(footage.width * scale);
+  const screen = { x: Math.round(phoneCentreX - width / 2), y: Math.round((timeline.height - phoneScreenHeight) / 2), width, height: phoneScreenHeight };
+  return { x: screen.x - phoneBezel, y: screen.y - phoneBezel, width: width + phoneBezel * 2, height: phoneScreenHeight + phoneBezel * 2, bezel: phoneBezel, screen, scale };
+}
+
+// Callout look. On a desktop recording the row sits across the bottom of the window; beside a phone it sits in the
+// middle of the space to the phone's left, larger. `x`/`y` are the centre of the pill.
+export type CalloutPlacement = { x: number; y: number; fontSize: number; maxWidth: number };
 export const calloutFontSize = 42;
 export const calloutInset = 62;
+const sideCalloutFontSize = 50;
 const pillPadding = { x: 32, y: 16 };
 const pillColor = 'rgba(17, 24, 39, 0.88)';
+const lineHeight = 1.3;
+
+export function bottomPlacement(size: Size, layout: WindowLayout): CalloutPlacement {
+  return { x: size.width / 2, y: layout.top + layout.recordingHeight - calloutInset, fontSize: calloutFontSize, maxWidth: size.width - 80 };
+}
+
+export function sidePlacement(size: Size, phone: PhoneLayout): CalloutPlacement {
+  const margin = 90;
+  return { x: Math.round((margin + phone.x - margin) / 2), y: size.height / 2, fontSize: sideCalloutFontSize, maxWidth: phone.x - margin * 2 };
+}
+
+// The callout's text broken into lines that fit its pill. The Resolve title uses the same lines, so the two match.
+export function calloutLines(text: string, placement: CalloutPlacement): string[] {
+  const context = createCanvas(8, 8).getContext('2d');
+  context.font = `bold ${placement.fontSize}px "${calloutFont}"`;
+  const room = placement.maxWidth - pillPadding.x * 2;
+  const lines: string[] = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && context.measureText(`${last} ${word}`).width <= room) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+}
 
 // The About hero's teal-to-purple gradient with its yellow and red glows (see src/components/about/theme.ts).
 const angleDegrees = 115;
@@ -113,20 +156,104 @@ export async function logoPng(size: Size): Promise<Buffer> {
   return canvas.toBuffer('image/png');
 }
 
-// A rounded pill sized to the text, centred on the callout row. The text is a Resolve title on the track above.
-export function calloutPng(text: string, size: Size, centreY: number): Buffer {
+// A rounded pill sized to the text, centred on its placement. The text is a Resolve title on the track above.
+export function calloutPng(text: string, size: Size, placement: CalloutPlacement): Buffer {
   const canvas = createCanvas(size.width, size.height);
   const context = canvas.getContext('2d');
-  context.font = `bold ${calloutFontSize}px "${calloutFont}"`;
-  const pillWidth = Math.min(size.width - 40, Math.ceil(context.measureText(text).width) + pillPadding.x * 2);
-  const pillHeight = Math.round(calloutFontSize * 1.3) + pillPadding.y * 2;
+  context.font = `bold ${placement.fontSize}px "${calloutFont}"`;
+  const lines = calloutLines(text, placement);
+  const widest = Math.max(...lines.map((line) => context.measureText(line).width));
+  const pillWidth = Math.min(placement.maxWidth, Math.ceil(widest) + pillPadding.x * 2);
+  const pillHeight = Math.round(placement.fontSize * lineHeight * lines.length) + pillPadding.y * 2;
+  // A one-line pill is fully round; a taller one keeps the same corner.
+  const radius = Math.round(placement.fontSize * lineHeight) / 2 + pillPadding.y;
   context.shadowColor = 'rgba(0, 0, 0, 0.3)';
   context.shadowBlur = 24;
   context.shadowOffsetY = 8;
   context.fillStyle = pillColor;
   context.beginPath();
-  context.roundRect((size.width - pillWidth) / 2, centreY - pillHeight / 2, pillWidth, pillHeight, pillHeight / 2);
+  context.roundRect(placement.x - pillWidth / 2, placement.y - pillHeight / 2, pillWidth, pillHeight, radius);
   context.fill();
+  return canvas.toBuffer('image/png');
+}
+
+// The phone body: a dark rounded case with a thin rim and a shadow. The screen is cut out, and the phone goes on a
+// track above its recording, so the recording shows through the opening with rounded corners.
+export function phoneFramePng(size: Size, phone: PhoneLayout): Buffer {
+  const canvas = createCanvas(size.width, size.height);
+  const context = canvas.getContext('2d');
+  context.save();
+  context.shadowColor = 'rgba(8, 12, 20, 0.5)';
+  context.shadowBlur = 70;
+  context.shadowOffsetY = 30;
+  context.fillStyle = '#111418';
+  context.beginPath();
+  context.roundRect(phone.x, phone.y, phone.width, phone.height, phoneRadius);
+  context.fill();
+  context.restore();
+  context.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  context.lineWidth = 2;
+  context.beginPath();
+  context.roundRect(phone.x + 1, phone.y + 1, phone.width - 2, phone.height - 2, phoneRadius - 1);
+  context.stroke();
+  context.globalCompositeOperation = 'destination-out';
+  context.beginPath();
+  // The phone sits on a track above its recording, so this rounded opening also rounds off the recording's corners.
+  context.roundRect(phone.screen.x, phone.screen.y, phone.screen.width, phone.screen.height, phoneRadius - phone.bezel);
+  context.fill();
+  return canvas.toBuffer('image/png');
+}
+
+// A chapter badge above a card's heading: the About page's icon for the chapter in a teal disc, with its number.
+export type BadgeIcon = keyof typeof iconPaths;
+const badgeSize = 168;
+export function badgePng(size: Size, icon: BadgeIcon, number: number): Buffer {
+  const canvas = createCanvas(size.width, size.height);
+  const context = canvas.getContext('2d');
+  const cx = size.width / 2;
+  const cy = size.height / 2 - 150 - logoSize / 2;
+  context.save();
+  context.shadowColor = 'rgba(8, 12, 20, 0.35)';
+  context.shadowBlur = 30;
+  context.shadowOffsetY = 12;
+  const disc = context.createLinearGradient(cx - badgeSize / 2, cy - badgeSize / 2, cx + badgeSize / 2, cy + badgeSize / 2);
+  disc.addColorStop(0, '#14b8a6');
+  disc.addColorStop(1, '#0e6f73');
+  context.fillStyle = disc;
+  context.beginPath();
+  context.arc(cx, cy, badgeSize / 2, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+  const iconSize = badgeSize * 0.5;
+  context.save();
+  context.translate(cx - iconSize / 2, cy - iconSize / 2);
+  context.scale(iconSize / 24, iconSize / 24);
+  context.strokeStyle = '#ffffff';
+  context.lineWidth = 2;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.stroke(new Path2D(iconPaths[icon]));
+  context.restore();
+  // The number sits on a small chip at the disc's upper right.
+  const chip = { x: cx + badgeSize * 0.36, y: cy - badgeSize * 0.36, r: 30 };
+  context.fillStyle = '#fdc516';
+  context.beginPath();
+  context.arc(chip.x, chip.y, chip.r, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = '#1b2330';
+  context.font = `bold 28px "${calloutFont}"`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(String(number).padStart(2, '0'), chip.x, chip.y + 1);
+  return canvas.toBuffer('image/png');
+}
+
+// A plain white frame, flashed between the opening montage's cuts.
+export function flashPng(size: Size): Buffer {
+  const canvas = createCanvas(size.width, size.height);
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, size.width, size.height);
   return canvas.toBuffer('image/png');
 }
 

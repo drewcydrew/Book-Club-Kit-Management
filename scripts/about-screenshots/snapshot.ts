@@ -1,6 +1,8 @@
 /// <reference types="node" />
 // Reads the Hume catalogue once, read-only, to choose real book titles and covers for the About page screenshots.
 // Usage (from the repository root): node --import tsx scripts/about-screenshots/snapshot.ts [--refresh]
+// With --synopses, it only adds catalogue synopses to the titles already in data/titles.json, matched by ISBN, and keeps
+// the selection and covers as they are.
 //
 // Safety: this script only ever issues unauthenticated GET requests, so it cannot change anything in Hume. It keeps
 // a whitelist of catalogue fields and a popularity count; no club, member, ballot or schedule detail is saved.
@@ -16,10 +18,12 @@ const service = 'hume';
 
 export type SnapshotTitle = {
   name: string; author: string; isbn: string; pages: number; genre: string; publisher: string | null;
-  datePublished: string | null; largePrint: boolean; audio: boolean; coverUrl: string; popularity: number;
+  datePublished: string | null; largePrint: boolean; audio: boolean; coverUrl: string; popularity: number; synopsis?: string | null;
 };
 
-const allowed = ['name', 'author', 'isbn', 'pages', 'genre', 'publisher', 'datePublished', 'largePrint', 'audio', 'coverUrl', 'popularity'];
+const allowed = ['name', 'author', 'isbn', 'pages', 'genre', 'publisher', 'datePublished', 'largePrint', 'audio', 'coverUrl', 'popularity', 'synopsis'];
+// Synopses are shown in a details panel, so a long one is cut at the last sentence that fits.
+const synopsisLimit = 420;
 
 function apiBase(): string {
   const env = fs.readFileSync(path.join(root, '.env'), 'utf8');
@@ -35,7 +39,7 @@ async function get(url: string): Promise<Response> {
 
 type ApiTitle = {
   id: string; name: string; author: string; isbn: string; pages: number; genres: string; coverUrl?: string | null;
-  publisher?: string | null; datePublished?: string | null; largePrint: boolean; audio: boolean;
+  publisher?: string | null; datePublished?: string | null; largePrint: boolean; audio: boolean; synopsis?: string | null;
 };
 type ApiSchedule = { assignments: { kitId: string }[]; kits: { id: string; titleId: string }[]; titles: ApiTitle[] };
 
@@ -66,6 +70,15 @@ export function repairText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+export function tidySynopsis(text: string | null | undefined): string | null {
+  const clean = repairText(text ?? '');
+  if (!clean) return null;
+  if (clean.length <= synopsisLimit) return clean;
+  const cut = clean.slice(0, synopsisLimit);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  return end > synopsisLimit / 3 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+}
+
 // "Surname, Given" becomes "Given Surname"; anything more complex is left alone.
 export function tidyAuthor(author: string): string {
   const fixed = repairText(author).replace(/\s*\(.*\)\s*$/, '');
@@ -89,8 +102,8 @@ export function deriveGenre(genres: string, name: string): string {
   return 'Fiction';
 }
 
-async function main() {
-  const base = apiBase();
+// Every scheduled title in the catalogue, with how many clubs scheduled it.
+async function readCatalogue(base: string) {
   console.log(`Reading the ${service} catalogue (GET only) from ${new URL(base).host}`);
   const clubs = await get(`${base}/api/club-schedules`).then((response) => response.json() as Promise<{ id: string }[]>);
   const popularity = new Map<string, number>();
@@ -105,6 +118,28 @@ async function main() {
     for (const title of schedule.titles) titles.set(title.id, title);
   }
   console.log(`${titles.size} scheduled titles across ${clubs.length} clubs`);
+  return { titles, popularity };
+}
+
+async function addSynopses(base: string) {
+  const { titles } = await readCatalogue(base);
+  // Shared schedules list titles only while a schedule is published, so an empty read changes nothing.
+  if (!titles.size) throw new Error('The catalogue returned no scheduled titles (no schedule is published), so titles.json was left unchanged.');
+  const byIsbn = new Map([...titles.values()].map((title) => [title.isbn, title]));
+  const saved: SnapshotTitle[] = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  let found = 0;
+  for (const item of saved) {
+    item.synopsis = tidySynopsis(byIsbn.get(item.isbn)?.synopsis);
+    if (item.synopsis) found += 1;
+  }
+  fs.writeFileSync(dataFile, `${JSON.stringify(saved, null, 2)}\n`);
+  console.log(`Added synopses to ${found} of ${saved.length} titles in ${path.relative(root, dataFile)}.`);
+}
+
+async function main() {
+  const base = apiBase();
+  if (process.argv.includes('--synopses')) return addSynopses(base);
+  const { titles, popularity } = await readCatalogue(base);
 
   fs.mkdirSync(coverDir, { recursive: true });
   const ranked = [...popularity].sort((a, b) => b[1] - a[1] || (titles.get(a[0])!.name).localeCompare(titles.get(b[0])!.name));
@@ -125,7 +160,7 @@ async function main() {
     picked.push({
       name: nameOverrides[title.name] ?? tidyTitle(repairText(title.name)), author: tidyAuthor(title.author), isbn: title.isbn, pages: title.pages,
       genre: deriveGenre(title.genres, title.name), publisher: title.publisher ?? null, datePublished: title.datePublished ?? null,
-      largePrint: title.largePrint, audio: title.audio, coverUrl: title.coverUrl, popularity: count,
+      largePrint: title.largePrint, audio: title.audio, coverUrl: title.coverUrl, popularity: count, synopsis: tidySynopsis(title.synopsis),
     });
   }
   if (picked.length < wanted) throw new Error(`Only ${picked.length} titles had a usable cover; ${wanted} are needed.`);

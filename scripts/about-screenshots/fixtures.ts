@@ -8,6 +8,7 @@ import { assignmentIssues, draft, rankings } from '../../src/domain/logic';
 import type { Assignment, Ballot, Club, Cycle, Data, Event, Kit, KitLabel, Membership, Person, Slot, Title } from '../../src/domain/model';
 import type { ClubKit, SharedClub, SharedData } from '../../src/state/api';
 import type { SnapshotTitle } from './snapshot';
+import { demoSynopses } from './synopses';
 
 export const serviceId = 'harbour';
 export const services = [{ id: serviceId, name: 'Harbour Library' }];
@@ -34,7 +35,25 @@ const titles: (Title & { revision: number })[] = snapshot.map((item, index) => (
   id: `t${index + 1}`, name: item.name, author: item.author, isbn: item.isbn, pages: item.pages, genres: item.genre,
   labelIds: [labelId(item.genre)], notes: '', largePrint: item.largePrint, audio: item.audio,
   coverUrl: `/covers/${item.isbn}.jpg`, publisher: item.publisher, datePublished: item.datePublished, binding: 'Paperback', language: 'English', revision: 1,
+  synopsis: item.synopsis ?? demoSynopses[item.isbn] ?? null,
 }));
+
+// Fictional discussion notes, written for the demonstration library. They are general prompts that suit any novel or
+// memoir, so nothing is claimed about a real book. Each title gets three, chosen by its position.
+const discussionPrompts = [
+  'Which character changed the most over the story, and what drove that change?',
+  'Was there a moment that shifted how you felt about the narrator?',
+  'How did the setting shape the choices people made?',
+  'Which scene would you most like to talk through as a group?',
+  'Did the ending feel earned? What would you have changed?',
+  'What did the title come to mean for you by the last page?',
+  'Which relationship in the book felt the most true to life?',
+];
+export function discussionNotesFor(titleId: string): string | null {
+  const index = titles.findIndex((title) => title.id === titleId);
+  if (index < 0) return null;
+  return [0, 1, 2].map((step) => `• ${discussionPrompts[(index * 3 + step) % discussionPrompts.length]}`).join('\n');
+}
 
 const library = { name: 'Harbour Library', branches: ['Central', 'West', 'Riverside'], loanDays: 42, bufferDays: 7, revision: 1 };
 

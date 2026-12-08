@@ -6,17 +6,18 @@ The DaVinci Resolve edit of the Book Club Paradise marketing promo. Only this RE
 
 | Path | What it is | Made by |
 |---|---|---|
-| `timeline.json` | The cut: montage, cards, clip in/out points, callout text and timings, PDF flick. **Edit this.** | recorder, then you |
+| `timeline.json` | The cut: montage, cards, clip in/out points, zooms, callout text and timings, PDF flick. **Edit this.** | recorder, then you |
 | `book-club-paradise-promo.fcpxml` | The Resolve timeline. Import with File → Import → Timeline. | `build-timeline.ts` |
-| `01-gather.mp4` … `04-share.mp4` | The screen recordings, 1920x1200, with half-second handles. | recorder |
+| `source/` | The unzoomed screen recordings: desktop scenes at 1920x1200, the phone scene about 554x1200, with half-second handles. | recorder |
+| `01-gather.mp4` … `04-share.mp4` | The clips the timeline uses: `source/` with the zooms from `timeline.json`. | `build-timeline.ts` |
 | `pdfs/` | First-page renders of six clubs' compact PDFs. | recorder |
-| `background-gradient.png`, `window-frame.png`, `logo.png`, `callouts/`, `flick/` | Full-frame images used on the timeline's tracks. | `build-timeline.ts` |
-| `review.mp4` | A quick review cut straight from the recorder (cards baked in, no callouts). Not the final video. | recorder |
+| `background-gradient.png`, `window-frame.png`, `phone-frame.png`, `logo.png`, `badge-*.png`, `flash.png`, `callouts/`, `flick/` | Full-frame images used on the timeline's tracks. | `build-timeline.ts` |
+| `review.mp4` | A quick review cut straight from the recorder (cards and zooms baked in, no callouts). Not the final video. | recorder |
 | `renders/` | Your renders from Resolve. Never touched by the scripts. | you |
 
 ## Common tasks
 
-**Change copy or timings.** Edit `timeline.json`, then rebuild the images and the timeline, and re-import the FCPXML into Resolve:
+**Change copy, timings or zooms.** Edit `timeline.json`, then rebuild the clips, images and timeline, and re-import the FCPXML into Resolve. A zoom is `{ "in", "out", "x", "y", "scale" }` on a clip: frames of that clip, its point in the clip's pixels, and its magnification. Delete a zoom to drop it. Only clips whose zooms changed are re-rendered, which needs ffmpeg (on PATH, or `FFMPEG` set):
 
 ```powershell
 node --import tsx scripts/about-screenshots/build-timeline.ts
@@ -43,4 +44,5 @@ See "Edit the marketing video in DaVinci Resolve" in the main README for the tra
 ## Resolve notes
 
 - Titles use DM Sans. Install it from `node_modules/@expo-google-fonts/dm-sans` (Bold and Regular), or Resolve substitutes a default font.
-- The window frame and logo on V2 have no fades. Drag their fade handles in Resolve if you want softer entrances.
+- The window, logo and badges on V2, and the phone on V6, have no fades. Drag their fade handles in Resolve if you want softer entrances.
+- If the phone recording doesn't sit exactly in its frame, adjust `phoneLayout` in `scripts/about-screenshots/timeline-images.ts` and rebuild; no re-recording is needed.

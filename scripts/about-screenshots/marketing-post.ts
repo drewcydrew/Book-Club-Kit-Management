@@ -1,25 +1,44 @@
-// Post-processing for the marketing promo: a punch-in zoom on each click, then crossfades where the picture changes.
+// Post-processing for the marketing promo: eased zooms on the moments that matter, and crossfades where the picture changes.
 
 export const promoFps = 25;
-export const zoomFrames = 30;
 export const crossfadeSeconds = 0.6;
-const zoomStrength = 0.15;
 const transitions = ['slideleft', 'wipeup', 'circleopen', 'smoothright', 'slideup', 'fade'];
 
-export type ZoomWindow = { from: number; to: number; x: number; y: number };
+// A zoom pushes in on a point of the footage and back out: `in`/`out` are frames of the video it applies to, `x`/`y` the
+// point in that video's pixels, and `scale` the magnification at its height.
+export type Zoom = { in: number; out: number; x: number; y: number; scale: number };
+// Frames spent easing in and out of each zoom; a short zoom eases over half its length.
+const zoomRamp = 12;
+// zoompan places its window on whole pixels, which judders on slow moves; working at twice the size halves the steps.
+const zoomOversample = 2;
 
-// A click inside an earlier zoom is skipped, so the camera never jumps between two focal points mid-zoom.
-export function zoomFilter(windows: ZoomWindow[], frameWidth: number, frameHeight: number): string {
-  const kept: ZoomWindow[] = [];
-  for (const window of [...windows].sort((a, b) => a.from - b.from)) {
-    if (!kept.length || window.from >= kept[kept.length - 1].to) kept.push(window);
+// Overlapping zooms keep the earlier one, so the camera never jumps between two points mid-zoom.
+export function keptZooms(zooms: Zoom[]): Zoom[] {
+  const kept: Zoom[] = [];
+  for (const zoom of [...zooms].sort((a, b) => a.in - b.in)) {
+    if (zoom.out - zoom.in >= 2 && zoom.scale > 1 && (!kept.length || zoom.in >= kept[kept.length - 1].out)) kept.push(zoom);
   }
-  const pick = (fallback: string, value: (window: ZoomWindow) => string) =>
-    kept.reduceRight((rest, window) => `if(between(on,${window.from},${window.to}),${value(window)},${rest})`, fallback);
-  const zoom = pick('1', (window) => `1+${zoomStrength}*sin(PI*(on-${window.from})/${window.to - window.from})`);
-  const x = pick(String(frameWidth / 2), (window) => String(window.x));
-  const y = pick(String(frameHeight / 2), (window) => String(window.y));
-  return `zoompan=z='${zoom}':x='clip(${x}-iw/zoom/2,0,iw-iw/zoom)':y='clip(${y}-ih/zoom/2,0,ih-ih/zoom)':d=1:s=${frameWidth}x${frameHeight}:fps=${promoFps}`;
+  return kept;
+}
+
+// A filter that eases into each zoom, holds, and eases out, panning from the centre toward the zoom's point as it goes.
+// Returns null when there is nothing to zoom, so the video can be copied as it is.
+export function zoomGraph(zooms: Zoom[], width: number, height: number): string | null {
+  const kept = keptZooms(zooms);
+  if (!kept.length) return null;
+  const k = zoomOversample;
+  // Smoothstep of the distance into the zoom from its nearer end.
+  const ease = (zoom: Zoom) => {
+    const ramp = Math.max(1, Math.min(zoomRamp, Math.floor((zoom.out - zoom.in) / 2)));
+    const u = `clip(min(on-${zoom.in},${zoom.out}-on)/${ramp},0,1)`;
+    return `(${u}*${u}*(3-2*${u}))`;
+  };
+  const pick = (fallback: string, value: (zoom: Zoom) => string) =>
+    kept.reduceRight((rest, zoom) => `if(between(on,${zoom.in},${zoom.out}),${value(zoom)},${rest})`, fallback);
+  const z = pick('1', (zoom) => `1+${(zoom.scale - 1).toFixed(4)}*${ease(zoom)}`);
+  const cx = pick(String((width * k) / 2), (zoom) => `${(width * k) / 2}+${((zoom.x - width / 2) * k).toFixed(1)}*${ease(zoom)}`);
+  const cy = pick(String((height * k) / 2), (zoom) => `${(height * k) / 2}+${((zoom.y - height / 2) * k).toFixed(1)}*${ease(zoom)}`);
+  return `scale=${width * k}:${height * k}:flags=lanczos,zoompan=z='${z}':x='clip(${cx}-iw/zoom/2,0,iw-iw/zoom)':y='clip(${cy}-ih/zoom/2,0,ih-ih/zoom)':d=1:s=${width}x${height}:fps=${promoFps}`;
 }
 
 // Each cut holds the frame before it, so that frame crossfades into the frame after it. The picture therefore slides or wipes between a page and a card.
