@@ -310,10 +310,10 @@ const demoOverlay = `(() => {
     + '#demo-caption{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483646;pointer-events:none;background:rgba(17,24,39,.88);color:#fff;font:600 ${captionPx}px/1.3 system-ui,sans-serif;padding:12px 22px;border-radius:999px;opacity:0;transition:opacity .3s;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}'
     + '.demo-ripple{position:fixed;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:3px solid #2563eb;pointer-events:none;z-index:2147483646;animation:demo-ripple .6s ease-out forwards}'
     + '@keyframes demo-ripple{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}'
-    + '#demo-card{position:fixed;inset:0;z-index:2147483645;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 90px;text-align:center;background:rgba(17,24,39,.94);color:#fff;font-family:system-ui,sans-serif;opacity:0;transform:translateX(90px);transition:opacity .7s ease,transform .8s ease}'
-    + '#demo-card.on{opacity:1;transform:none}#demo-card h1{margin:0 0 20px;font-size:72px;font-weight:700}#demo-card p{margin:0;font-size:34px;line-height:1.3;opacity:.9;max-width:1000px}'
-    + '#demo-pdf{position:fixed;inset:0;z-index:2147483644;pointer-events:none;display:flex;justify-content:center;align-items:center;background:rgba(17,24,39,.94);opacity:0;transform:translateY(40px);transition:opacity .7s ease,transform .8s ease}'
-    + '#demo-pdf.on{opacity:1;transform:none}#demo-pdf img{height:86%;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.45)}';
+    + '#demo-card{position:fixed;inset:0;z-index:2147483645;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 90px;    text-align:center;background:#111827;color:#fff;font-family:system-ui,sans-serif;opacity:0;transition:opacity .7s ease}'
+        + '#demo-card.on{opacity:1}#demo-card h1{margin:0 0 20px;font-size:72px;font-weight:700}#demo-card p{margin:0;font-size:34px;line-height:1.3;opacity:.9;max-width:1000px}'
+    + '#demo-pdf{position:fixed;inset:0;z-index:2147483644;pointer-events:none;display:flex;justify-content:center;align-items:center;    background:rgba(17,24,39,.94);opacity:0;transition:opacity .7s ease}'
+        + '#demo-pdf.on{opacity:1}#demo-pdf img{height:86%;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.45)}';
   document.head.appendChild(style);
   const cursor = document.createElement('div');
   cursor.id = 'demo-cursor';
@@ -354,6 +354,20 @@ const demoOverlay = `(() => {
   };
   return true;
 })()`;
+
+// Runs before each page's own scripts, so the veil covers the first paint of every navigation. The veil sits below the cards and the PDF overlay.
+const demoVeilScript = `(() => {
+  const install = () => {
+    const style = document.createElement('style');
+    style.textContent = 'html::after{content:"";position:fixed;inset:0;z-index:2147483643;pointer-events:none;background:#111827;opacity:0;transition:opacity .7s ease}html.demo-veil::after{opacity:1}';
+    document.documentElement.append(style);
+    document.documentElement.classList.add('demo-veil');
+  };
+  if (document.documentElement) install();
+  else new MutationObserver((records, observer) => { if (document.documentElement) { observer.disconnect(); install(); } }).observe(document, { childList: true });
+})()`;
+
+const setVeil = (on: boolean) => `document.documentElement.classList.toggle('demo-veil', ${on})`;
 
 type Box = { top: number; left: number; width: number; height: number };
 const buttonNamed = (text: string) => `[...document.querySelectorAll('[role=button]')].find((button) => button.innerText.trim() === ${JSON.stringify(text)})`;
@@ -650,28 +664,40 @@ async function recordPromo(client: Client) {
     .map((title) => title.name);
   const featured = featuredKit(built);
   const showCard = (title: string | null, text = '') => evaluate(client, `window.__demo.card(${JSON.stringify(title)}, ${JSON.stringify(text)})`);
-  // The card covers the page for the change of view, so the navigation happens behind it.
+  // Chapters inside a page fade the card in and out; the fade-out finishes before the next action.
   async function chapter(title: string, text: string, ms: number) {
     setSpeed(1);
     await showCard(title, text);
     await sleep(ms);
     await showCard(null);
-    await sleep(600);
+    await sleep(700);
   }
-  async function arrive(url: string, ready: string) {
+  // The veil fades to dark over the old page, the navigation happens under it, and the card and veil fade out together to reveal the new page.
+  async function arrive(url: string, ready: string, card: { title: string; text: string; ms: number }) {
+    setSpeed(1);
+    await evaluate(client, setVeil(true));
+    await sleep(800);
     await open(client, url);
     await waitFor(client, ready, url);
     await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
-    await sleep(800);
+    await sleep(500);
     await evaluate(client, demoOverlay);
+    await showCard(card.title, card.text);
+    await sleep(card.ms);
+    await showCard(null);
+    await evaluate(client, setVeil(false));
+    await sleep(700);
   }
 
   await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await client.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
   await reset(client, false);
+  // Registered after reset so its navigations are not veiled; every page the promo navigates to then starts dark, before its first paint.
+  await client.send('Page.addScriptToEvaluateOnNewDocument', { source: demoVeilScript });
   await open(client, `${base}/preferences?serviceId=${serviceId}&personId=${memberId}`);
   await waitFor(client, "document.body.innerText.includes('Your ranked choices')", 'member preferences');
   await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
+  await evaluate(client, setVeil(false));
   await sleep(800);
 
   await client.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1280, maxHeight: 800, everyNthFrame: 1 });
@@ -705,8 +731,7 @@ async function recordPromo(client: Client) {
     await caption('');
 
     await signInAsAdmin(client);
-    await arrive(`${base}/preferences`, "document.body.innerText.includes('Export preferences')");
-    await chapter('Compare', 'Staff see every club’s ranking side by side', 2000);
+    await arrive(`${base}/preferences`, "document.body.innerText.includes('Export preferences')", { title: 'Compare', text: 'Staff see every club’s ranking side by side', ms: 2000 });
     setSpeed(1);
     await moveTo(1000, 500);
     await scrollUntil(sortButton, 230, 280);
@@ -726,8 +751,7 @@ async function recordPromo(client: Client) {
     await caption('');
     await sleep(400);
 
-    await arrive(`${base}/schedule?serviceId=${serviceId}`, `${flaggedCell} !== undefined`);
-    await chapter('Schedule', `Trace ${showcase.title} through every club’s meetings`, 2000);
+    await arrive(`${base}/schedule?serviceId=${serviceId}`, `${flaggedCell} !== undefined`, { title: 'Schedule', text: `Trace ${showcase.title} through every club’s meetings`, ms: 2000 });
     setSpeed(2.3);
     await caption('Spot the clash flagged for review');
     await sleep(900);
@@ -751,15 +775,17 @@ async function recordPromo(client: Client) {
     await sleep(1500);
     await clickButton(buttonNamed('Kits'), 120, 600);
     await sleep(1200);
-    await clickButton(buttonLabelled(`${featured.title}, ${featured.barcode}`), 120, 600);
+    const featuredRow = buttonLabelled(`${featured.title}, ${featured.barcode}`);
+    await clickButton(featuredRow, 120, 600);
     await sleep(600);
+    await scrollUntil(featuredRow, 110, 170);
+    await sleep(400);
     await caption('Bars run from pickup to return, with each meeting marked');
     await sleep(5000);
     await caption('');
     await sleep(400);
 
-    await arrive(`${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')");
-    await chapter('Share', 'Send each club its schedule, or a compact PDF', 2000);
+    await arrive(`${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')", { title: 'Share', text: 'Send each club its schedule, or a compact PDF', ms: 2000 });
     setSpeed(2.3);
     await caption('Staff share a link with the club’s members');
     await sleep(600);
