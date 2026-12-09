@@ -161,7 +161,8 @@ export async function logoPng(size: Size): Promise<Buffer> {
   return canvas.toBuffer('image/png');
 }
 
-// A rounded pill sized to the text, centred on its placement. The text is a Resolve title on the track above.
+// A rounded pill sized to the text, centred on its placement, with the text inside it. The pill and its text are one
+// image, so they fade together on the timeline.
 export function calloutPng(text: string, size: Size, placement: CalloutPlacement): Buffer {
   const canvas = createCanvas(size.width, size.height);
   const context = canvas.getContext('2d');
@@ -179,6 +180,15 @@ export function calloutPng(text: string, size: Size, placement: CalloutPlacement
   context.beginPath();
   context.roundRect(placement.x - pillWidth / 2, placement.y - pillHeight / 2, pillWidth, pillHeight, radius);
   context.fill();
+  context.shadowColor = 'transparent';
+  context.shadowBlur = 0;
+  context.shadowOffsetY = 0;
+  context.fillStyle = '#ffffff';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  const lineStep = placement.fontSize * lineHeight;
+  const firstLine = placement.y - ((lines.length - 1) * lineStep) / 2;
+  lines.forEach((line, index) => context.fillText(line, placement.x, firstLine + index * lineStep));
   return canvas.toBuffer('image/png');
 }
 

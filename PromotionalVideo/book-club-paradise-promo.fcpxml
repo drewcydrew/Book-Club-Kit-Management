@@ -50,22 +50,22 @@
             <transition name="Cross Dissolve" offset="9/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a1" name="Montage" offset="20/25s" start="181/25s" duration="24/25s" format="f2" tcFormat="NDF">
               <adjust-transform position="153.318 0" scale="0.8333 0.8333"/>
-              <video ref="phone" lane="3" name="Phone" offset="170/25s" start="0s" duration="39/25s"/>
+              <asset-clip ref="phone" lane="3" name="Phone" offset="170/25s" start="0s" duration="39/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="31/25s" value="1"/><keyframe time="39/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="40/25s" duration="8/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a2" name="Montage" offset="44/25s" start="184/25s" duration="24/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <video ref="frame" lane="-1" name="Window frame" offset="180/25s" start="0s" duration="32/25s"/>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="180/25s" start="0s" duration="32/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="8/25s" value="1"/><keyframe time="32/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="64/25s" duration="8/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a3" name="Montage" offset="68/25s" start="59/25s" duration="24/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <video ref="frame" lane="-1" name="Window frame" offset="55/25s" start="0s" duration="32/25s"/>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="55/25s" start="0s" duration="32/25s" format="r2" tcFormat="NDF"></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="88/25s" duration="8/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a3" name="Montage" offset="92/25s" start="194/25s" duration="24/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <video ref="frame" lane="-1" name="Window frame" offset="190/25s" start="0s" duration="39/25s"/>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="190/25s" start="0s" duration="39/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="1"/><keyframe time="17/25s" value="1"/><keyframe time="39/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="105/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <title ref="r3" name="Book Club Paradise" offset="116/25s" start="3600s" duration="75/25s">
@@ -73,7 +73,7 @@
 Book club kits, sorted. From first vote to final meeting.</text-style></text>
               <text-style-def id="ts1a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
               <text-style-def id="ts1b"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.9" alignment="center"/></text-style-def>
-              <video ref="b1" lane="-1" name="Logo" offset="89989/25s" start="0s" duration="97/25s"/>
+              <asset-clip ref="b1" lane="-1" name="Logo" offset="89989/25s" start="0s" duration="97/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="75/25s" value="1"/><keyframe time="97/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <marker start="3600s" duration="1/25s" value="Book Club Paradise"/>
             </title>
             <transition name="Cross Dissolve" offset="180/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
@@ -82,31 +82,16 @@ Book club kits, sorted. From first vote to final meeting.</text-style></text>
 Every member gets a say, right from their phone</text-style></text>
               <text-style-def id="ts2a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
               <text-style-def id="ts2b"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.9" alignment="center"/></text-style-def>
-              <video ref="b2" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s"/>
+              <asset-clip ref="b2" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="60/25s" value="1"/><keyframe time="82/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <marker start="3600s" duration="1/25s" value="Gather"/>
             </title>
             <transition name="Cross Dissolve" offset="240/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a1" name="Gather" offset="251/25s" start="12/25s" duration="337/25s" format="f2" tcFormat="NDF">
               <adjust-transform position="153.318 0" scale="0.8333 0.8333"/>
-              <video ref="phone" lane="3" name="Phone" offset="1/25s" start="0s" duration="359/25s"/>
-              <video ref="a1p1" lane="1" name="Callout pill" offset="12/25s" start="0s" duration="95/25s"/>
-              <title ref="r3" lane="2" name="Add a must-read in one click" offset="12/25s" start="3600s" duration="95/25s">
-                <text><text-style ref="a1c1">Add a must-read in one click</text-style></text>
-                <text-style-def id="a1c1"><text-style font="DM Sans" fontSize="50" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="-34.907 0"/>
-              </title>
-              <video ref="a1p2" lane="1" name="Callout pill" offset="107/25s" start="0s" duration="183/25s"/>
-              <title ref="r3" lane="2" name="Preview every book before you vote" offset="107/25s" start="3600s" duration="183/25s">
-                <text><text-style ref="a1c2">Preview every book before you vote</text-style></text>
-                <text-style-def id="a1c2"><text-style font="DM Sans" fontSize="50" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="-34.907 0"/>
-              </title>
-              <video ref="a1p3" lane="1" name="Callout pill" offset="290/25s" start="0s" duration="59/25s"/>
-              <title ref="r3" lane="2" name="Reprioritise in a tap, saved instantly" offset="290/25s" start="3600s" duration="59/25s">
-                <text><text-style ref="a1c3">Reprioritise in a tap, saved instantly</text-style></text>
-                <text-style-def id="a1c3"><text-style font="DM Sans" fontSize="50" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="-34.907 0"/>
-              </title>
+              <asset-clip ref="phone" lane="3" name="Phone" offset="1/25s" start="0s" duration="359/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="337/25s" value="1"/><keyframe time="359/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a1p1" lane="1" name="Callout" offset="12/25s" start="0s" duration="95/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="89/25s" value="1"/><keyframe time="95/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a1p2" lane="1" name="Callout" offset="107/25s" start="0s" duration="183/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="177/25s" value="1"/><keyframe time="183/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a1p3" lane="1" name="Callout" offset="290/25s" start="0s" duration="59/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="53/25s" value="1"/><keyframe time="59/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="577/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <title ref="r3" name="Compare" offset="588/25s" start="3600s" duration="60/25s">
@@ -114,25 +99,15 @@ Every member gets a say, right from their phone</text-style></text>
 Know what every club wants to read</text-style></text>
               <text-style-def id="ts3a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
               <text-style-def id="ts3b"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.9" alignment="center"/></text-style-def>
-              <video ref="b3" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s"/>
+              <asset-clip ref="b3" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="60/25s" value="1"/><keyframe time="82/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <marker start="3600s" duration="1/25s" value="Compare"/>
             </title>
             <transition name="Cross Dissolve" offset="637/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a2" name="Compare" offset="648/25s" start="12/25s" duration="224/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <video ref="frame" lane="-1" name="Window frame" offset="1/25s" start="0s" duration="246/25s"/>
-              <video ref="a2p1" lane="1" name="Callout pill" offset="39/25s" start="0s" duration="73/25s"/>
-              <title ref="r3" lane="2" name="Every club’s favourites, side by side" offset="39/25s" start="3600s" duration="73/25s">
-                <text><text-style ref="a2c1">Every club’s favourites, side by side</text-style></text>
-                <text-style-def id="a2c1"><text-style font="DM Sans" fontSize="42" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="0 -40.741"/>
-              </title>
-              <video ref="a2p2" lane="1" name="Callout pill" offset="112/25s" start="0s" duration="115/25s"/>
-              <title ref="r3" lane="2" name="Sort by any club to find the crowd-pleasers" offset="112/25s" start="3600s" duration="115/25s">
-                <text><text-style ref="a2c2">Sort by any club to find the crowd-pleasers</text-style></text>
-                <text-style-def id="a2c2"><text-style font="DM Sans" fontSize="42" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="0 -40.741"/>
-              </title>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="1/25s" start="0s" duration="246/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="224/25s" value="1"/><keyframe time="246/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a2p1" lane="1" name="Callout" offset="39/25s" start="0s" duration="73/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="67/25s" value="1"/><keyframe time="73/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a2p2" lane="1" name="Callout" offset="112/25s" start="0s" duration="115/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="109/25s" value="1"/><keyframe time="115/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="861/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <title ref="r3" name="Schedule" offset="872/25s" start="3600s" duration="60/25s">
@@ -140,31 +115,16 @@ Know what every club wants to read</text-style></text>
 Every meeting, every kit, one view</text-style></text>
               <text-style-def id="ts4a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
               <text-style-def id="ts4b"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.9" alignment="center"/></text-style-def>
-              <video ref="b4" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s"/>
+              <asset-clip ref="b4" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="60/25s" value="1"/><keyframe time="82/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <marker start="3600s" duration="1/25s" value="Schedule"/>
             </title>
             <transition name="Cross Dissolve" offset="921/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a3" name="Schedule" offset="932/25s" start="13/25s" duration="487/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <video ref="frame" lane="-1" name="Window frame" offset="2/25s" start="0s" duration="509/25s"/>
-              <video ref="a3p1" lane="1" name="Callout pill" offset="13/25s" start="0s" duration="138/25s"/>
-              <title ref="r3" lane="2" name="Spot kit clashes before they cause problems" offset="13/25s" start="3600s" duration="138/25s">
-                <text><text-style ref="a3c1">Spot kit clashes before they cause problems</text-style></text>
-                <text-style-def id="a3c1"><text-style font="DM Sans" fontSize="42" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="0 -40.741"/>
-              </title>
-              <video ref="a3p2" lane="1" name="Callout pill" offset="151/25s" start="0s" duration="168/25s"/>
-              <title ref="r3" lane="2" name="Trace any book across every club" offset="151/25s" start="3600s" duration="168/25s">
-                <text><text-style ref="a3c2">Trace any book across every club</text-style></text>
-                <text-style-def id="a3c2"><text-style font="DM Sans" fontSize="42" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="0 -40.741"/>
-              </title>
-              <video ref="a3p3" lane="1" name="Callout pill" offset="319/25s" start="0s" duration="172/25s"/>
-              <title ref="r3" lane="2" name="Know where every kit is, and when it’s back" offset="319/25s" start="3600s" duration="172/25s">
-                <text><text-style ref="a3c3">Know where every kit is, and when it’s back</text-style></text>
-                <text-style-def id="a3c3"><text-style font="DM Sans" fontSize="42" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="0 -40.741"/>
-              </title>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="2/25s" start="0s" duration="509/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="487/25s" value="1"/><keyframe time="509/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a3p1" lane="1" name="Callout" offset="13/25s" start="0s" duration="138/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="132/25s" value="1"/><keyframe time="138/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a3p2" lane="1" name="Callout" offset="151/25s" start="0s" duration="168/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="162/25s" value="1"/><keyframe time="168/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a3p3" lane="1" name="Callout" offset="319/25s" start="0s" duration="172/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="166/25s" value="1"/><keyframe time="172/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="1408/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <title ref="r3" name="Share" offset="1419/25s" start="3600s" duration="60/25s">
@@ -172,34 +132,19 @@ Every meeting, every kit, one view</text-style></text>
 Keep every club in the loop</text-style></text>
               <text-style-def id="ts5a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
               <text-style-def id="ts5b"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.9" alignment="center"/></text-style-def>
-              <video ref="b5" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s"/>
+              <asset-clip ref="b5" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="60/25s" value="1"/><keyframe time="82/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <marker start="3600s" duration="1/25s" value="Share"/>
             </title>
             <transition name="Cross Dissolve" offset="1468/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a4" name="Share" offset="1479/25s" start="12/25s" duration="226/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <video ref="frame" lane="-1" name="Window frame" offset="1/25s" start="0s" duration="248/25s"/>
-              <video ref="a4p1" lane="1" name="Callout pill" offset="12/25s" start="0s" duration="101/25s"/>
-              <title ref="r3" lane="2" name="One link keeps every member up to date" offset="12/25s" start="3600s" duration="101/25s">
-                <text><text-style ref="a4c1">One link keeps every member up to date</text-style></text>
-                <text-style-def id="a4c1"><text-style font="DM Sans" fontSize="42" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="0 -40.741"/>
-              </title>
-              <video ref="a4p2" lane="1" name="Callout pill" offset="113/25s" start="0s" duration="115/25s"/>
-              <title ref="r3" lane="2" name="Or send a polished one-page PDF" offset="113/25s" start="3600s" duration="115/25s">
-                <text><text-style ref="a4c2">Or send a polished one-page PDF</text-style></text>
-                <text-style-def id="a4c2"><text-style font="DM Sans" fontSize="42" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="0 -40.741"/>
-              </title>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="1/25s" start="0s" duration="248/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="226/25s" value="1"/><keyframe time="248/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a4p1" lane="1" name="Callout" offset="12/25s" start="0s" duration="101/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="95/25s" value="1"/><keyframe time="101/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a4p2" lane="1" name="Callout" offset="113/25s" start="0s" duration="115/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="109/25s" value="1"/><keyframe time="115/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="1694/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <video ref="s6-1" name="PDF" offset="1705/25s" start="0s" duration="11/25s">
-              <video ref="s6-1p" lane="1" name="Callout pill" offset="11/25s" start="0s" duration="88/25s"/>
-              <title ref="r3" lane="2" name="A ready-to-send schedule for every club" offset="11/25s" start="3600s" duration="88/25s">
-                <text><text-style ref="s6-1c">A ready-to-send schedule for every club</text-style></text>
-                <text-style-def id="s6-1c"><text-style font="DM Sans" fontSize="42" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="0 -40.741"/>
-              </title>
+              <asset-clip ref="s6-1p" lane="1" name="Callout" offset="11/25s" start="0s" duration="88/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="82/25s" value="1"/><keyframe time="88/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </video>
             <video ref="s6-2" name="PDF" offset="1716/25s" start="0s" duration="11/25s"/>
             <video ref="s6-3" name="PDF" offset="1727/25s" start="0s" duration="11/25s"/>
@@ -210,13 +155,8 @@ Keep every club in the loop</text-style></text>
             <title ref="r3" name="Your next book club starts here" offset="1815/25s" start="3600s" duration="80/25s">
               <text><text-style ref="ts7a">Your next book club starts here</text-style></text>
               <text-style-def id="ts7a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-              <video ref="b1" lane="-1" name="Logo" offset="89989/25s" start="0s" duration="102/25s"/>
-              <video ref="k7p" lane="1" name="Button pill" offset="90000/25s" start="0s" duration="80/25s"/>
-              <title ref="r3" lane="2" name="bookclubparadise.app" offset="90000/25s" start="3600s" duration="80/25s">
-                <text><text-style ref="ts7c">bookclubparadise.app</text-style></text>
-                <text-style-def id="ts7c"><text-style font="DM Sans" fontSize="46" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
-                <adjust-transform position="0 -12.037"/>
-              </title>
+              <asset-clip ref="b1" lane="-1" name="Logo" offset="89989/25s" start="0s" duration="102/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="80/25s" value="1"/><keyframe time="102/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="k7p" lane="1" name="Button" offset="89989/25s" start="0s" duration="102/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="80/25s" value="1"/><keyframe time="102/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <marker start="3600s" duration="1/25s" value="Your next book club starts here"/>
             </title>
             <transition name="Cross Dissolve" offset="1884/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
