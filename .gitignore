@@ -45,8 +45,6 @@ yarn-error.*
 /android
 /.env
 
-# Promotional video: only the README and the editable cut are tracked; clips, images and renders are regenerated or large
-/PromotionalVideo/*
-!/PromotionalVideo/README.md
-!/PromotionalVideo/timeline.json
+# Promotional video: everything is tracked except the regenerated final renders (large, rebuilt on every export)
+/PromotionalVideo/renders/
 /PromotionalVideo.7z
