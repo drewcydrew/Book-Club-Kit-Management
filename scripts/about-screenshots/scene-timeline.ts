@@ -299,6 +299,9 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
     }
     if (scene.stills) {
       const { pages, frames, holdFrames, callout } = scene.stills;
+      // After a recording, the pages arrive on a beat of plain gradient, a dissolve long. Otherwise the recording and its
+      // window are still fading out behind the first page, which reads as a double exposure.
+      if (items[items.length - 1]?.kind === 'clip') items.push({ kind: 'edge', frames: transitionFrames });
       const total = frames * (pages.length - 1) + holdFrames;
       pages.forEach((_, page) => {
         const asset = `s${index + 1}-${page + 1}`;
@@ -335,6 +338,11 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
     return image !== undefined && image === frameOf(right);
   };
 
+  // Resolve places a window or phone frame that starts inside a recording's leading dissolve about a dissolve late, so
+  // it appears only after the footage has faded in. Starting it half a dissolve earlier in the XML lands it with the
+  // footage. Measured on import (Share and Schedule); it applies to recording frames only, not card badges.
+  const frameEarly = (dissolve: number) => dissolve / 2;
+
   // Opacity keyframes for an overlay, in frames from its own start. Resolve honours them only on an asset-clip (on a
   // video or a title they import at 0%), so every fading overlay is an asset-clip. Empty when neither edge fades.
   const fadeBlend = (length: number, fadeIn: number, fadeOut: number) => {
@@ -352,11 +360,12 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
   // while its item fades in and out. `base` is the item's own start time, which anchored offsets are measured in.
   // It fades in over the dissolve before it and out over the one after. A side is left solid when the neighbour shows
   // the same image (see sharesFrame), so the image does not dip across the join.
-  const underlay = (ref: string, name: string, base: number, frames: number, before: number, after: number, lane = -1, fadeIn = true, fadeOut = true) => {
+  // `early` starts the overlay that many frames sooner, for a recording whose frame Resolve places late (see frameEarly).
+  const underlay = (ref: string, name: string, base: number, frames: number, before: number, after: number, lane = -1, fadeIn = true, fadeOut = true, early = 0) => {
     const lead = before / 2;
-    const length = frames + lead + after / 2;
+    const length = frames + lead + after / 2 + early;
     const blend = fadeBlend(length, fadeIn ? before : 0, fadeOut ? after : 0);
-    return [`              <asset-clip ref="${ref}" lane="${lane}" name="${name}" offset="${at(base - lead)}" start="0s" duration="${at(length)}" format="r2" tcFormat="NDF">${blend}</asset-clip>`];
+    return [`              <asset-clip ref="${ref}" lane="${lane}" name="${name}" offset="${at(base - lead - early)}" start="0s" duration="${at(length)}" format="r2" tcFormat="NDF">${blend}</asset-clip>`];
   };
   // A callout: its pill, with the text inside the image, on lane 1 of its clip. It fades in and out over a few frames.
   const callout = (image: string, name: string, offset: number, frames: number) => {
@@ -411,8 +420,8 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
         // The window sits under its recording. The phone sits above it (lane 3, over the callouts beside it), so its
         // rounded screen opening covers the recording's square corners.
         ...(view.device === 'phone'
-          ? underlay('phone', 'Phone', item.start, item.frames, before, after, 3, !sharesFrame(items[index - 1], item), !sharesFrame(item, items[index + 1]))
-          : underlay('frame', 'Window frame', item.start, item.frames, before, after, -1, !sharesFrame(items[index - 1], item), !sharesFrame(item, items[index + 1]))),
+          ? underlay('phone', 'Phone', item.start, item.frames, before, after, 3, !sharesFrame(items[index - 1], item), !sharesFrame(item, items[index + 1]), frameEarly(before))
+          : underlay('frame', 'Window frame', item.start, item.frames, before, after, -1, !sharesFrame(items[index - 1], item), !sharesFrame(item, items[index + 1]), frameEarly(before))),
         ...item.callouts.flatMap((shown, number) => callout(`${item.asset}p${number + 1}`, 'Callout', shown.in, shown.out - shown.in)),
         '            </asset-clip>',
       ].join('\n'));

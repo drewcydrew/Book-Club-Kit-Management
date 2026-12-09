@@ -42,30 +42,30 @@
   <library>
     <event name="Book Club Paradise">
       <project name="Book Club Paradise promo">
-        <sequence format="r0" duration="1915/25s" tcStart="0s" tcFormat="NDF">
+        <sequence format="r0" duration="1937/25s" tcStart="0s" tcFormat="NDF">
           <spine>
             <gap name="Gap" offset="0/25s" start="3600s" duration="20/25s">
-              <video ref="bg" lane="-2" name="Background gradient" offset="3600s" start="0s" duration="1915/25s"/>
+              <video ref="bg" lane="-2" name="Background gradient" offset="3600s" start="0s" duration="1937/25s"/>
             </gap>
             <transition name="Cross Dissolve" offset="9/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a1" name="Montage" offset="20/25s" start="181/25s" duration="24/25s" format="f2" tcFormat="NDF">
               <adjust-transform position="153.318 0" scale="0.8333 0.8333"/>
-              <asset-clip ref="phone" lane="3" name="Phone" offset="170/25s" start="0s" duration="39/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="31/25s" value="1"/><keyframe time="39/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="phone" lane="3" name="Phone" offset="159/25s" start="0s" duration="50/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="42/25s" value="1"/><keyframe time="50/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="40/25s" duration="8/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a2" name="Montage" offset="44/25s" start="184/25s" duration="24/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <asset-clip ref="frame" lane="-1" name="Window frame" offset="180/25s" start="0s" duration="32/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="8/25s" value="1"/><keyframe time="32/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="176/25s" start="0s" duration="36/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="8/25s" value="1"/><keyframe time="36/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="64/25s" duration="8/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a3" name="Montage" offset="68/25s" start="59/25s" duration="24/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <asset-clip ref="frame" lane="-1" name="Window frame" offset="55/25s" start="0s" duration="32/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="51/25s" start="0s" duration="36/25s" format="r2" tcFormat="NDF"></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="88/25s" duration="8/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a3" name="Montage" offset="92/25s" start="194/25s" duration="24/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <asset-clip ref="frame" lane="-1" name="Window frame" offset="190/25s" start="0s" duration="39/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="1"/><keyframe time="17/25s" value="1"/><keyframe time="39/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="186/25s" start="0s" duration="43/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="1"/><keyframe time="21/25s" value="1"/><keyframe time="43/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="105/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <title ref="r3" name="Book Club Paradise" offset="116/25s" start="3600s" duration="75/25s">
@@ -88,7 +88,7 @@ Every member gets a say, right from their phone</text-style></text>
             <transition name="Cross Dissolve" offset="240/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a1" name="Gather" offset="251/25s" start="12/25s" duration="337/25s" format="f2" tcFormat="NDF">
               <adjust-transform position="153.318 0" scale="0.8333 0.8333"/>
-              <asset-clip ref="phone" lane="3" name="Phone" offset="1/25s" start="0s" duration="359/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="337/25s" value="1"/><keyframe time="359/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="phone" lane="3" name="Phone" offset="-10/25s" start="0s" duration="370/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="348/25s" value="1"/><keyframe time="370/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="a1p1" lane="1" name="Callout" offset="12/25s" start="0s" duration="95/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="89/25s" value="1"/><keyframe time="95/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="a1p2" lane="1" name="Callout" offset="107/25s" start="0s" duration="183/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="177/25s" value="1"/><keyframe time="183/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="a1p3" lane="1" name="Callout" offset="290/25s" start="0s" duration="59/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="53/25s" value="1"/><keyframe time="59/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
@@ -105,7 +105,7 @@ Know what every club wants to read</text-style></text>
             <transition name="Cross Dissolve" offset="637/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a2" name="Compare" offset="648/25s" start="12/25s" duration="224/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <asset-clip ref="frame" lane="-1" name="Window frame" offset="1/25s" start="0s" duration="246/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="224/25s" value="1"/><keyframe time="246/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="-10/25s" start="0s" duration="257/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="235/25s" value="1"/><keyframe time="257/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="a2p1" lane="1" name="Callout" offset="39/25s" start="0s" duration="73/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="67/25s" value="1"/><keyframe time="73/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="a2p2" lane="1" name="Callout" offset="112/25s" start="0s" duration="115/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="109/25s" value="1"/><keyframe time="115/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
@@ -121,7 +121,7 @@ Every meeting, every kit, one view</text-style></text>
             <transition name="Cross Dissolve" offset="921/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a3" name="Schedule" offset="932/25s" start="13/25s" duration="487/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <asset-clip ref="frame" lane="-1" name="Window frame" offset="2/25s" start="0s" duration="509/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="487/25s" value="1"/><keyframe time="509/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="-9/25s" start="0s" duration="520/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="498/25s" value="1"/><keyframe time="520/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="a3p1" lane="1" name="Callout" offset="13/25s" start="0s" duration="138/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="132/25s" value="1"/><keyframe time="138/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="a3p2" lane="1" name="Callout" offset="151/25s" start="0s" duration="168/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="162/25s" value="1"/><keyframe time="168/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="a3p3" lane="1" name="Callout" offset="319/25s" start="0s" duration="172/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="166/25s" value="1"/><keyframe time="172/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
@@ -138,29 +138,31 @@ Keep every club in the loop</text-style></text>
             <transition name="Cross Dissolve" offset="1468/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
             <asset-clip ref="a4" name="Share" offset="1479/25s" start="12/25s" duration="226/25s" format="r1" tcFormat="NDF">
               <adjust-transform position="0 -2.037" scale="0.8889 0.8889"/>
-              <asset-clip ref="frame" lane="-1" name="Window frame" offset="1/25s" start="0s" duration="248/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="226/25s" value="1"/><keyframe time="248/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="frame" lane="-1" name="Window frame" offset="-10/25s" start="0s" duration="259/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="237/25s" value="1"/><keyframe time="259/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="a4p1" lane="1" name="Callout" offset="12/25s" start="0s" duration="101/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="95/25s" value="1"/><keyframe time="101/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="a4p2" lane="1" name="Callout" offset="113/25s" start="0s" duration="115/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="109/25s" value="1"/><keyframe time="115/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </asset-clip>
             <transition name="Cross Dissolve" offset="1694/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
-            <video ref="s6-1" name="PDF" offset="1705/25s" start="0s" duration="11/25s">
+            <gap name="Gap" offset="1705/25s" start="3600s" duration="22/25s"></gap>
+            <transition name="Cross Dissolve" offset="1716/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <video ref="s6-1" name="PDF" offset="1727/25s" start="0s" duration="11/25s">
               <asset-clip ref="s6-1p" lane="1" name="Callout" offset="11/25s" start="0s" duration="88/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="82/25s" value="1"/><keyframe time="88/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
             </video>
-            <video ref="s6-2" name="PDF" offset="1716/25s" start="0s" duration="11/25s"/>
-            <video ref="s6-3" name="PDF" offset="1727/25s" start="0s" duration="11/25s"/>
-            <video ref="s6-4" name="PDF" offset="1738/25s" start="0s" duration="11/25s"/>
-            <video ref="s6-5" name="PDF" offset="1749/25s" start="0s" duration="11/25s"/>
-            <video ref="s6-6" name="PDF" offset="1760/25s" start="0s" duration="55/25s"/>
-            <transition name="Cross Dissolve" offset="1804/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
-            <title ref="r3" name="Your next book club starts here" offset="1815/25s" start="3600s" duration="80/25s">
+            <video ref="s6-2" name="PDF" offset="1738/25s" start="0s" duration="11/25s"/>
+            <video ref="s6-3" name="PDF" offset="1749/25s" start="0s" duration="11/25s"/>
+            <video ref="s6-4" name="PDF" offset="1760/25s" start="0s" duration="11/25s"/>
+            <video ref="s6-5" name="PDF" offset="1771/25s" start="0s" duration="11/25s"/>
+            <video ref="s6-6" name="PDF" offset="1782/25s" start="0s" duration="55/25s"/>
+            <transition name="Cross Dissolve" offset="1826/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <title ref="r3" name="Your next book club starts here" offset="1837/25s" start="3600s" duration="80/25s">
               <text><text-style ref="ts7a">Your next book club starts here</text-style></text>
               <text-style-def id="ts7a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
               <asset-clip ref="b1" lane="-1" name="Logo" offset="89989/25s" start="0s" duration="102/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="80/25s" value="1"/><keyframe time="102/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <asset-clip ref="k7p" lane="1" name="Button" offset="89989/25s" start="0s" duration="102/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="80/25s" value="1"/><keyframe time="102/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
               <marker start="3600s" duration="1/25s" value="Your next book club starts here"/>
             </title>
-            <transition name="Cross Dissolve" offset="1884/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
-            <gap name="Gap" offset="1895/25s" start="3600s" duration="20/25s"></gap>
+            <transition name="Cross Dissolve" offset="1906/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <gap name="Gap" offset="1917/25s" start="3600s" duration="20/25s"></gap>
           </spine>
         </sequence>
       </project>
