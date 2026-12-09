@@ -27,6 +27,9 @@ const calloutDir = 'callouts';
 const flickDir = 'flick';
 // Remembers the zooms each clip was last rendered with, so an unchanged clip is not encoded again.
 const renderedFile = path.join(sourceDir, 'rendered.json');
+// Clips whose window is composited into the footage itself (gradient, window and recording in one 1080p file), rather
+// than laid under it as an overlay. Used to test whether Resolve places a frame correctly when it is part of the clip.
+const bakedClips = new Set(['01-gather.mp4', '02-compare.mp4', '03-schedule.mp4', '04-share.mp4']);
 
 // The timeline is 1080p. Desktop scenes arrive as 1920x1200 footage; a phone scene is a tall clip about 554x1200.
 export const timelineSize: Size = { width: 1920, height: 1080 };
@@ -172,6 +175,13 @@ type ClipView = { footage: Size; device: Device; scale: number; centre: { x: num
 function clipView(timeline: Timeline, clip: TimelineClip): ClipView {
   const size = { width: timeline.width, height: timeline.height };
   const footage = clip.footage ?? timeline.footage ?? size;
+  if (bakedClips.has(clip.file)) {
+    // A baked clip already holds its window or phone at timeline size, so it sits at identity. Its callouts keep the
+    // layout of the device they sit beside.
+    const centre = { x: size.width / 2, y: size.height / 2 };
+    if (clip.device === 'phone') return { footage: size, device: 'phone', scale: 1, centre, callouts: sidePlacement(size, phoneLayout(size, footage)) };
+    return { footage: size, device: 'desktop', scale: 1, centre, callouts: bottomPlacement(size, windowLayout(size, footage)) };
+  }
   if (clip.device === 'phone') {
     const phone = phoneLayout(size, footage);
     const centre = { x: phone.screen.x + phone.screen.width / 2, y: phone.screen.y + phone.screen.height / 2 };
@@ -222,11 +232,12 @@ type Item = { frames: number; group?: string } & (
 
 // Track layout after import:
 //   V1  the background gradient, the whole length of the timeline
-//   V2  the app window under each desktop recording, and the logo or chapter badge on each card
-//   V3  the storyline: montage, cards, recordings and the PDF flick, with a cross dissolve between sections
+//   V2  the logo or chapter badge on each card, attached to the card
+//   V3  the storyline: montage, cards, recordings (each with its window or phone baked in) and the PDF flick, with a cross
+//       dissolve between sections
 //   V4  callout pills (text inside the image) and the closing card's button, attached to their item so they move with it
 //   V5  unused: callout text is baked into the pill images, so it fades with them
-//   V6  the phone, over its recording so the opening rounds the recording's corners
+//   V6  unused: a phone is baked into its recording
 // The frames and badges span the dissolves either side of their item, so they are in place while it fades.
 // The timeline opens and closes on a moment of bare gradient. Each recording ends half a transition early, so the
 // dissolve's tail plays recorded frames rather than the next page.
@@ -325,24 +336,6 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
     return transitionFrames;
   };
 
-  // The full-frame image an item shows, if any. Neighbours with the same image (the montage's desktop cuts share one
-  // window) keep it solid across their join, so it is not faded out and back in.
-  const frameOf = (item: Item | undefined): string | undefined => {
-    if (!item) return undefined;
-    if (item.kind === 'clip') return item.clip.device === 'phone' ? 'phone' : 'window';
-    if (item.kind === 'card') return badges.get(item.scene)?.image;
-    return undefined;
-  };
-  const sharesFrame = (left: Item | undefined, right: Item | undefined) => {
-    const image = frameOf(left);
-    return image !== undefined && image === frameOf(right);
-  };
-
-  // Resolve places a window or phone frame that starts inside a recording's leading dissolve about a dissolve late, so
-  // it appears only after the footage has faded in. Starting it half a dissolve earlier in the XML lands it with the
-  // footage. Measured on import (Share and Schedule); it applies to recording frames only, not card badges.
-  const frameEarly = (dissolve: number) => dissolve / 2;
-
   // Opacity keyframes for an overlay, in frames from its own start. Resolve honours them only on an asset-clip (on a
   // video or a title they import at 0%), so every fading overlay is an asset-clip. Empty when neither edge fades.
   const fadeBlend = (length: number, fadeIn: number, fadeOut: number) => {
@@ -356,16 +349,14 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
     ];
     return `<adjust-blend><param name="amount"><keyframeAnimation>${keys.join('')}</keyframeAnimation></param></adjust-blend>`;
   };
-  // A full-frame image under a storyline item (lane -1), stretched over the dissolves either side so it is in place
-  // while its item fades in and out. `base` is the item's own start time, which anchored offsets are measured in.
-  // It fades in over the dissolve before it and out over the one after. A side is left solid when the neighbour shows
-  // the same image (see sharesFrame), so the image does not dip across the join.
-  // `early` starts the overlay that many frames sooner, for a recording whose frame Resolve places late (see frameEarly).
-  const underlay = (ref: string, name: string, base: number, frames: number, before: number, after: number, lane = -1, fadeIn = true, fadeOut = true, early = 0) => {
+  // A card's image (its badge, or the closing card's button) under the card's title, stretched over the dissolves either
+  // side so it is in place while the card fades in and out. `base` is the title's start, which anchored offsets are
+  // measured in. Recordings carry their own window or phone, so they have no such overlay.
+  const underlay = (ref: string, name: string, base: number, frames: number, before: number, after: number, lane = -1) => {
     const lead = before / 2;
-    const length = frames + lead + after / 2 + early;
-    const blend = fadeBlend(length, fadeIn ? before : 0, fadeOut ? after : 0);
-    return [`              <asset-clip ref="${ref}" lane="${lane}" name="${name}" offset="${at(base - lead - early)}" start="0s" duration="${at(length)}" format="r2" tcFormat="NDF">${blend}</asset-clip>`];
+    const length = frames + lead + after / 2;
+    const blend = fadeBlend(length, before, after);
+    return [`              <asset-clip ref="${ref}" lane="${lane}" name="${name}" offset="${at(base - lead)}" start="0s" duration="${at(length)}" format="r2" tcFormat="NDF">${blend}</asset-clip>`];
   };
   // A callout: its pill, with the text inside the image, on lane 1 of its clip. It fades in and out over a few frames.
   const callout = (image: string, name: string, offset: number, frames: number) => {
@@ -419,9 +410,6 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
         `              <adjust-transform position="${clipPosition}" scale="${scale} ${scale}"/>`,
         // The window sits under its recording. The phone sits above it (lane 3, over the callouts beside it), so its
         // rounded screen opening covers the recording's square corners.
-        ...(view.device === 'phone'
-          ? underlay('phone', 'Phone', item.start, item.frames, before, after, 3, !sharesFrame(items[index - 1], item), !sharesFrame(item, items[index + 1]), frameEarly(before))
-          : underlay('frame', 'Window frame', item.start, item.frames, before, after, -1, !sharesFrame(items[index - 1], item), !sharesFrame(item, items[index + 1]), frameEarly(before))),
         ...item.callouts.flatMap((shown, number) => callout(`${item.asset}p${number + 1}`, 'Callout', shown.in, shown.out - shown.in)),
         '            </asset-clip>',
       ].join('\n'));
@@ -436,7 +424,6 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
   });
 
   // Only images the timeline uses are listed, so Resolve reports no missing media.
-  const usesPhone = items.some((item) => item.kind === 'clip' && item.clip.device === 'phone');
   const usesFlash = items.some((item) => item.kind === 'still' && item.asset === 'flash');
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -449,8 +436,6 @@ export function buildFcpxml(timeline: Timeline, dir: string): string {
     '    <effect id="r3" name="Basic Title" uid=".../Titles.localized/Bumper:Opener.localized/Basic Title.localized/Basic Title.moti"/>',
     '    <effect id="r4" name="Cross Dissolve" uid="FxPlug:4731E73A-8DAC-4113-9A30-AE85B1761265"/>',
     `    <asset id="bg" name="Background gradient" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="${src(backgroundFile)}"/></asset>`,
-    `    <asset id="frame" name="Window frame" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="${src(frameFile)}"/></asset>`,
-    ...(usesPhone ? [`    <asset id="phone" name="Phone" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="${src(phoneFile)}"/></asset>`] : []),
     ...(usesFlash ? [`    <asset id="flash" name="Flash" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="${src(flashFile)}"/></asset>`] : []),
     ...assets,
     '  </resources>',
@@ -487,7 +472,7 @@ function renderClips(dir: string, timeline: Timeline) {
   const rendered: Record<string, string> = fs.existsSync(recordFile) ? JSON.parse(fs.readFileSync(recordFile, 'utf8')) : {};
   for (const scene of timeline.scenes) {
     const clip = scene.clip;
-    if (!clip) continue;
+    if (!clip || bakedClips.has(clip.file)) continue;
     const source = path.join(dir, sourceDir, clip.file);
     const output = path.join(dir, clip.file);
     if (!fs.existsSync(source)) {
@@ -508,6 +493,32 @@ function renderClips(dir: string, timeline: Timeline) {
   fs.writeFileSync(recordFile, `${JSON.stringify(rendered, null, 2)}\n`);
 }
 
+// Renders a baked clip into one 1080p file: its zooms, scaled into its screen, over the gradient. A window goes under
+// its recording, a phone over it, so the recording shows through the phone's screen opening. The file is cut to the
+// clip's length, so the spine can use it with no overlay.
+function bakeClip(dir: string, timeline: Timeline, clip: TimelineClip) {
+  const ffmpeg = process.env.FFMPEG ?? 'ffmpeg';
+  const footage = clip.footage ?? timeline.footage ?? timelineSize;
+  const zoom = zoomGraph(clip.zooms ?? [], footage.width, footage.height) ?? 'null';
+  const phone = clip.device === 'phone';
+  const layout = windowLayout(timelineSize, footage);
+  const place = phone ? phoneLayout(timelineSize, footage).screen : { x: layout.x, y: layout.top, width: layout.width, height: layout.recordingHeight };
+  const recording = `[0:v]${zoom},scale=${place.width}:${place.height}[rec]`;
+  const filter = phone
+    ? `${recording};[1:v][rec]overlay=${place.x}:${place.y}[bg];[bg][2:v]overlay=0:0,format=yuv420p[out]`
+    : `${recording};[1:v][2:v]overlay=0:0[bg];[bg][rec]overlay=${place.x}:${place.y},format=yuv420p[out]`;
+  execFileSync(ffmpeg, [
+    '-y', '-loglevel', 'error',
+    '-i', path.join(dir, sourceDir, clip.file),
+    '-loop', '1', '-i', path.join(dir, backgroundFile),
+    '-loop', '1', '-i', path.join(dir, phone ? phoneFile : frameFile),
+    '-filter_complex', filter, '-map', '[out]', '-t', (clip.length / promoFps).toFixed(3), '-an', '-r', String(promoFps),
+    '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+    path.join(dir, clip.file),
+  ], { stdio: 'inherit' });
+  console.log(`Baked the ${phone ? 'phone' : 'window'} into ${clip.file}.`);
+}
+
 // Renders the clips, writes every image the timeline uses, then the FCPXML. timeline.json itself is written only by the recorder.
 export async function writeTimeline(dir: string, timeline: Timeline): Promise<string> {
   const size = { width: timeline.width, height: timeline.height };
@@ -515,7 +526,7 @@ export async function writeTimeline(dir: string, timeline: Timeline): Promise<st
   fs.writeFileSync(path.join(dir, backgroundFile), gradientPng(size));
   fs.writeFileSync(path.join(dir, frameFile), windowFramePng(size, windowLayout(size, timeline.footage ?? size)));
   const phoneClip = timeline.scenes.find((scene) => scene.clip?.device === 'phone')?.clip;
-  if (phoneClip) fs.writeFileSync(path.join(dir, phoneFile), phoneFramePng(size, phoneLayout(size, clipView(timeline, phoneClip).footage)));
+  if (phoneClip) fs.writeFileSync(path.join(dir, phoneFile), phoneFramePng(size, phoneLayout(size, phoneClip.footage ?? timeline.footage ?? size)));
   fs.writeFileSync(path.join(dir, flashFile), flashPng(size));
   for (const name of fs.readdirSync(dir)) if (/^badge-[a-z0-9-]+\.png$/.test(name)) fs.rmSync(path.join(dir, name));
   for (const [, { badge, image }] of cardBadges(timeline)) {
@@ -539,6 +550,7 @@ export async function writeTimeline(dir: string, timeline: Timeline): Promise<st
       if (scene.stills.callout) fs.writeFileSync(path.join(dir, stillsCalloutImage(scene)), calloutPng(scene.stills.callout, size, flickPlacement));
     }
   }
+  for (const scene of timeline.scenes) if (scene.clip && bakedClips.has(scene.clip.file)) bakeClip(dir, timeline, scene.clip);
   const xml = path.join(dir, fcpxmlFile);
   fs.writeFileSync(xml, buildFcpxml(timeline, dir));
   return xml;

@@ -449,13 +449,13 @@ Before recording, the script exports the compact PDF for six fixture clubs and r
 Import the FCPXML into Resolve (File → Import → Timeline). It has six video tracks:
 
 - V1: the gradient, for the whole length.
-- V2: the window under each desktop recording, and the logo or chapter badge on each card.
-- V3: the storyline. The montage, title cards, recordings (scaled into the window or phone) and the PDF flick, with a 22-frame cross dissolve between sections and a marker at each card.
+- V2: the logo or chapter badge on each card.
+- V3: the storyline. The montage, title cards, recordings and the PDF flick, with a 22-frame cross dissolve between sections and a marker at each card. Each recording already has its window or phone baked in, so it dissolves as one picture.
 - V4: the callout pills, and the button on the closing card. The text is inside each image.
 - V5: unused. Callout text used to sit here as titles; it is now baked into the pill images, so it fades with them.
-- V6: the phone, above its recording, so its rounded screen opening trims the recording's corners.
+- V6: unused. A phone is baked into its recording.
 
-The frames, badges, phone, callouts and button are attached to their clip or card, so they move with it. Each fades in and out with the dissolves either side of its item, using opacity keyframes the script writes. Where neighbouring montage cuts share the same window, it stays solid across their joins. Card headings and body text are still editable titles on V3.
+The badges, callouts and button are attached to their card or clip, so they move with it, and they fade in and out with the dissolves either side of their item, using opacity keyframes the script writes. Card headings and body text are still editable titles on V3.
 
 To change copy, timings, zooms, montage cuts or the flick without recording again, edit `timeline.json` and run `node --import tsx scripts/about-screenshots/build-timeline.ts`. That re-renders any clip whose zooms changed (it needs ffmpeg) and regenerates every image. Callout and button text is in the images, so edit it in `timeline.json` rather than in Resolve. Zooms are baked into the clips rather than keyframed in Resolve, since Resolve's FCPXML import is unreliable with keyframes. The FCPXML refers to media by absolute path, so run the same command after moving the folder. Transition length and section structure are in `scene-timeline.ts`; the zoom easing (a 20-frame smootherstep ramp) is in `marketing-post.ts`; the window and phone layouts, callout placement, font sizes and image styles are in `timeline-images.ts`. The titles use DM Sans; install it from `node_modules/@expo-google-fonts/dm-sans` if Resolve substitutes another font.
 

@@ -46,5 +46,5 @@ See "Edit the marketing video in DaVinci Resolve" in the main README for the tra
 ## Resolve notes
 
 - Titles use DM Sans. Install it from `node_modules/@expo-google-fonts/dm-sans` (Bold and Regular), or Resolve substitutes a default font.
-- The window, logo, badges and phone fade in and out with their dissolves, and callouts fade too. These are opacity keyframes written by the script, which Resolve honours only on the image clips. Callout and button text is inside their images, so edit it in `timeline.json` and rebuild.
+- Each recording has its window or phone baked into the clip (`01-gather.mp4` to `04-share.mp4`), so the frame dissolves with the footage. The card badges, callouts and closing-card button are overlays that fade with opacity keyframes the script writes, which Resolve honours only on those image clips. Callout and button text is inside their images, so edit it in `timeline.json` and rebuild.
 - If the phone recording doesn't sit exactly in its frame, adjust `phoneLayout` in `scripts/about-screenshots/timeline-images.ts` and rebuild; no re-recording is needed.
