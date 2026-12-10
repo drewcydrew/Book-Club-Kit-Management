@@ -6,7 +6,8 @@ const SOURCE_ID = 'hume';
 const MAX_NAME_LENGTH = 200;
 const MIGRATIONS_DIR = path.join(__dirname, '..', 'migrations');
 const TEXT_TYPES = new Set(['text', 'character varying']);
-const UNSHARED_TABLES = new Set(['library_services', 'schema_migrations']);
+// schedule_checkpoints is history: its JSON payloads hold ids that a copy would not remap, so a new service starts without it.
+const UNSHARED_TABLES = new Set(['library_services', 'schema_migrations', 'schedule_checkpoints']);
 // Some databases have these links without foreign keys. Without them the copy would not remap the columns, and copied rows would collide with Hume's primary keys.
 const IMPLIED_FOREIGN_KEYS = [
   { child_table: 'kit_label_assignments', child_column: 'kit_id', parent_table: 'kits', parent_column: 'id' },

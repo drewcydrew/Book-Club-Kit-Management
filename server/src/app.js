@@ -82,6 +82,7 @@ app.use('/api', require('./routes/scoped'));
 app.use('/api', require('./routes/cycles').router);
 app.use('/api', require('./routes/ballots').router);
 app.use('/api', require('./routes/schedules'));
+app.use('/api', require('./routes/checkpoints'));
 app.use('/api', require('./routes/settings-history'));
 app.use('/api', require('./routes/circulation'));
 app.use('/api', require('./routes/shared'));

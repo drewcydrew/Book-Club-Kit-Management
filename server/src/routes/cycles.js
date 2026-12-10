@@ -3,6 +3,7 @@ const { randomUUID } = require('node:crypto');
 const { withTransaction } = require('../db');
 const { HttpError, object, text } = require('../http');
 const { id, date, list, unique, expected, transaction, one, stale } = require('./workflow-util');
+const { takeCheckpoint } = require('./checkpoint-util');
 const router = express.Router();
 async function getCycle(c, cycleId) {
   const cycle = await one(c, `SELECT id,name,to_char(deadline,'YYYY-MM-DD') AS deadline,to_char(starts_on,'YYYY-MM-DD') AS "startsOn",to_char(ends_on,'YYYY-MM-DD') AS "endsOn",status,revision FROM cycles WHERE id=$1`, [cycleId], 'Cycle');
@@ -67,6 +68,7 @@ router.post('/cycles/:cycleId/reopen', async (req, res) => {
     const old = await one(c, 'SELECT status,revision FROM cycles WHERE id=$1 FOR UPDATE', [cycleId], 'Cycle');
     stale(old.revision, rev);
     if (!['drafted','published'].includes(old.status)) throw new HttpError(409, 'Only a drafted or published cycle can be reopened.');
+    await takeCheckpoint(c, cycleId, { reason: 'before_reopen', createdBy: req.auth?.uid });
     await c.query("UPDATE cycles SET status='collecting',revision=revision+1 WHERE id=$1", [cycleId]);
     return getCycle(c, cycleId);
   });
@@ -78,6 +80,7 @@ router.post('/cycles/:cycleId/discard-schedule', async (req, res) => {
   const result = await transaction(async (c) => {
     const old = await one(c, 'SELECT status,revision FROM cycles WHERE id=$1 FOR UPDATE', [cycleId], 'Cycle');
     stale(old.revision, rev);
+    await takeCheckpoint(c, cycleId, { reason: 'before_discard', createdBy: req.auth?.uid });
     const removed = await c.query('DELETE FROM schedule_assignments WHERE cycle_id=$1', [cycleId]);
     if (removed.rowCount === 0) throw new HttpError(409, 'This cycle has no schedule to discard.');
     await c.query("UPDATE cycles SET status=CASE WHEN status IN ('drafted','published') THEN 'collecting' ELSE status END,revision=revision+1 WHERE id=$1", [cycleId]);
@@ -114,6 +117,7 @@ router.put('/cycles/:cycleId', async (req, res) => {
     const submitted = new Map(b.slots.map((s) => [s.id,s]));
     const changed = (a,b) => a.clubId !== b.clubId || a.month !== b.month || a.meeting !== b.meeting;
     const removedIds = existing.filter((s) => !submitted.has(s.id) || changed(s,submitted.get(s.id))).map((s) => s.id);
+    if (removedIds.length) await takeCheckpoint(c, cycleId, { reason: 'before_slot_edit', createdBy: req.auth?.uid });
     await c.query('DELETE FROM schedule_assignments WHERE cycle_id=$1 AND slot_id=ANY($2::text[])', [cycleId,removedIds]);
     await c.query('DELETE FROM meeting_slots WHERE cycle_id=$1 AND id=ANY($2::text[])', [cycleId,removedIds]);
     for (const s of b.slots) {
@@ -129,6 +133,7 @@ router.put('/cycles/:cycleId', async (req, res) => {
 router.delete('/cycles/:cycleId', async (req, res) => {
   await transaction(async (c) => {
     const cycleId = id(req.params.cycleId); const row = await one(c,'SELECT revision FROM cycles WHERE id=$1 FOR UPDATE',[cycleId],'Cycle'); stale(row.revision,expected(Number(req.get('If-Match'))));
+    await takeCheckpoint(c, cycleId, { reason: 'before_cycle_delete', createdBy: req.auth?.uid });
     // Child rows first, in foreign-key order, since cycle references are ON DELETE RESTRICT.
     for (const table of ['schedule_assignments','finalized_rankings','finalized_groups','ballot_marks','ballots','meeting_slots']) {
       await c.query(`DELETE FROM ${table} WHERE cycle_id=$1`,[cycleId]);

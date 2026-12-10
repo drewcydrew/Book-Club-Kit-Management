@@ -1,6 +1,7 @@
 const { createHash } = require('node:crypto');
 const { HttpError, object, revision } = require('../http');
 const { transaction, one, stale } = require('./workflow-util');
+const { checkpointCycles } = require('./checkpoint-util');
 
 async function deletionSnapshot(c, clubId, expectedRevision) {
   const club = await one(c, 'SELECT id,name,revision FROM clubs WHERE id=$1 FOR UPDATE', [clubId], 'Club');
@@ -59,6 +60,7 @@ async function deleteClub(req, res) {
     const preview = await deletionSnapshot(c, req.params.id, expected);
     if (preview.token !== body.token) throw new HttpError(409, 'Club deletion details changed. Refresh and review a new preview.');
     const cycleIds = preview.cycles.map((cycle) => cycle.id);
+    await checkpointCycles(c, cycleIds, { reason: 'before_club_delete', createdBy: req.auth?.uid });
     for (const table of ['schedule_assignments', 'finalized_rankings', 'finalized_groups', 'ballot_marks',
       'ballots', 'meeting_slots', 'club_history', 'club_kits', 'memberships', 'membership_versions']) {
       await c.query(`DELETE FROM ${table} WHERE club_id=$1`, [req.params.id]);

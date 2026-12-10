@@ -3,7 +3,8 @@ const { createHash } = require('node:crypto');
 const { HttpError, object, boolean } = require('../http');
 const { id, date, list, unique, expected, transaction, one, stale } = require('./workflow-util');
 const router = express.Router();
-const addDays = (d,n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0,10);
+const { scheduleWarnings } = require('./schedule-warnings');
+const { takeCheckpoint } = require('./checkpoint-util');
 const MAX_ASSIGNMENTS = 5000;
 const found = (rows, key, label) => { const row = rows.get(key); if (!row) throw new HttpError(404, `${label} not found.`); return row; };
 
@@ -59,22 +60,7 @@ async function schedule(req, res, validateOnly) {
         throw new HttpError(409,'Unlock the assignment before changing or removing it.');
       }
     }
-    const allOther = (await c.query(`SELECT a.id,a.cycle_id AS "cycleId",a.slot_id AS "slotId",a.club_id AS "clubId",a.kit_id AS "kitId",
-      to_char(a.ready,'YYYY-MM-DD') AS ready,to_char(a.due,'YYYY-MM-DD') AS due,k.title_id AS "titleId",cy.status
-      FROM schedule_assignments a JOIN kits k ON k.id=a.kit_id JOIN cycles cy ON cy.id=a.cycle_id WHERE a.cycle_id<>$1 ORDER BY a.id`,[cycleId])).rows;
-    const kitIds = [...new Set(assignments.map((a) => a.kitId))];
-    const clubIds = [...new Set(assignments.map((a) => a.clubId))];
     const cycleSlots = (await c.query(`SELECT id,club_id AS "clubId",month,to_char(meeting,'YYYY-MM-DD') AS meeting FROM meeting_slots WHERE cycle_id=$1 ORDER BY id`,[cycleId])).rows;
-    const kits = (await c.query('SELECT id,title_id AS "titleId",status FROM kits WHERE id=ANY($1) ORDER BY id FOR SHARE',[kitIds])).rows;
-    const history = (await c.query('SELECT club_id,title_id FROM club_history WHERE club_id=ANY($1) ORDER BY club_id,title_id',[clubIds])).rows;
-    const existing = (await c.query(`SELECT id,slot_id AS "slotId",club_id AS "clubId",kit_id AS "kitId",to_char(ready,'YYYY-MM-DD') AS ready,to_char(meeting,'YYYY-MM-DD') AS meeting,
-      to_char(due,'YYYY-MM-DD') AS due FROM schedule_assignments WHERE cycle_id=$1 ORDER BY id`,[cycleId])).rows;
-    const active = (await c.query(`SELECT DISTINCT ON (a.kit_id) a.kit_id AS "kitId",a.id,to_char(a.ready,'YYYY-MM-DD') AS ready,to_char(a.due,'YYYY-MM-DD') AS due
-      FROM schedule_assignments a JOIN cycles cy ON cy.id=a.cycle_id WHERE a.kit_id=ANY($1) AND cy.status='published' AND a.ready <= CURRENT_DATE ORDER BY a.kit_id,a.ready DESC,a.id`,[kitIds])).rows;
-    const dbToday = (await c.query("SELECT to_char(CURRENT_DATE,'YYYY-MM-DD') AS today")).rows[0].today;
-    const kitById = new Map(kits.map((r) => [r.id,r]));
-    const readTitles = new Set(history.map((r) => `${r.club_id}|${r.title_id}`));
-    const existingById = new Map(existing.map((r) => [r.id,r]));
     const cycleSlotIds = new Set(cycleSlots.map((s) => s.id));
     const removedSet = new Set(removedSlotIds);
     for (const slotId of removedSlotIds) {
@@ -98,11 +84,7 @@ async function schedule(req, res, validateOnly) {
       slot.month = month;
       slot.meeting = change.meeting;
     }
-    const activeByKit = new Map(active.map((r) => [r.kitId,r]));
-    const enriched = [];
     const dateless = [];
-    const warnings = [];
-    const warn = (a, issue) => warnings.push({ slotId:a.slotId, issue });
     for (const a of assignments) {
       const slot = found(slotById,a.slotId,'Slot');
       if (slot.clubId !== a.clubId) throw new HttpError(409,'Assignment does not match the meeting slot.');
@@ -112,33 +94,8 @@ async function schedule(req, res, validateOnly) {
         if (a.meeting.slice(0,7) !== slot.month || a.meeting <= cycle.deadline) throw new HttpError(409,'Assignment meeting must fall in the slot month and after the voting deadline.');
         dateless.push({ slotId:a.slotId, meeting:a.meeting });
       }
-      const kit = found(kitById,a.kitId,'Kit');
-      if (['inspection','unavailable'].includes(kit.status)) warn(a,{ kind:'kitUnavailable', kitId:a.kitId });
-      const previous = existingById.get(a.id);
-      const changed = !previous || previous.ready !== a.ready || previous.meeting !== a.meeting || previous.due !== a.due;
-      if (changed && a.ready >= a.meeting) throw new HttpError(409,'Pickup must be before the meeting.');
-      const loanLength = (Date.parse(`${a.due}T00:00:00Z`) - Date.parse(`${a.ready}T00:00:00Z`)) / 86400000;
-      if (loanLength > settings.loan_days + settings.buffer_days) warn(a,{ kind:'longLoan', days:loanLength, loanDays:settings.loan_days, bufferDays:settings.buffer_days });
-      if (readTitles.has(`${a.clubId}|${kit.titleId}`)) {
-        const historic = previous && previous.clubId === a.clubId && previous.kitId === a.kitId && previous.meeting === a.meeting && previous.meeting < dbToday;
-        if (cycle.status !== 'published' || !historic) warn(a,{ kind:'alreadyRead', clubId:a.clubId, titleId:kit.titleId });
-      }
-      if (kit.status === 'out') {
-        const current = activeByKit.get(a.kitId);
-        if (!current || (current.id !== a.id && (a.ready <= addDays(current.due,settings.buffer_days) || (current.due < dbToday && a.ready <= addDays(dbToday,settings.buffer_days))))) {
-          warn(a,{ kind:'kitOnLoan', kitId:a.kitId });
-        }
-      }
-      const candidate = { ...a, titleId: kit.titleId };
-      for (const other of [...allOther,...enriched]) {
-        if (other.cycleId === cycleId && other.clubId === a.clubId && other.titleId === kit.titleId) warn(a,{ kind:'titleRepeated', clubId:a.clubId, titleId:kit.titleId });
-        if (other.kitId === a.kitId && a.ready <= addDays(other.due,settings.buffer_days) && other.ready <= addDays(a.due,settings.buffer_days)) {
-          warn(a,{ kind:'loanClash', kitId:a.kitId, clubId:a.clubId, ready:a.ready, due:a.due,
-            otherClubId:other.clubId, otherCycleId:other.cycleId, otherReady:other.ready, otherDue:other.due });
-        }
-      }
-      enriched.push(candidate);
     }
+    const { warnings, inputs:{ kits,history,existing,active,allOther,dbToday } } = await scheduleWarnings(c,{ cycleId,cycleStatus:cycle.status,assignments,settings });
     if (publish) {
       if (!slots.length || slots.length !== assignments.length) throw new HttpError(409,'Every meeting needs an assignment before publication.');
     }
@@ -150,6 +107,7 @@ async function schedule(req, res, validateOnly) {
     } else if (typeof b.validationToken !== 'string' || b.validationToken !== token || (warnings.length && b.acknowledge !== true)) {
       throw new HttpError(409,'Schedule validation changed or warnings were not acknowledged. Review and validate again.');
     }
+    await takeCheckpoint(c,cycleId,{ reason:publish?'before_publish':'before_save', createdBy:req.auth?.uid });
     await c.query('DELETE FROM schedule_assignments WHERE cycle_id=$1',[cycleId]);
     if (removedSlotIds.length) await c.query('DELETE FROM meeting_slots WHERE cycle_id=$1 AND id=ANY($2)',[cycleId,removedSlotIds]);
     for (const s of newSlots) await c.query('INSERT INTO meeting_slots(id,cycle_id,club_id,month,meeting) VALUES($1,$2,$3,$4,NULL)',[s.id,cycleId,s.clubId,s.month]);
