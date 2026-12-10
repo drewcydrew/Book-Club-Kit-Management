@@ -38,12 +38,21 @@ test('generation confirmation accounts for hidden and locked assignments', () =>
     generationConfirmation(1, ['other'], assignments, base, dirty, pending, cycle, data.clubs, data.kits);
   const message = confirm([{ ...shown, locked: false }, hidden]);
   assert.match(message ?? '', /1 shown club; 1 hidden club is excluded/);
-  assert.match(message ?? '', /1 shown-club meeting slot and their dates and assignments will be replaced/);
-  assert.match(message ?? '', /1 hidden-club assignment will be removed/);
-  assert.match(message ?? '', /Locked assignments will be unlocked/);
-  assert.match(message ?? '', /KIT-101\): picked up/);
-  assert.match(message ?? '', /remain local until validated and saved/);
-  assert.match(confirm([shown]) ?? '', /0 hidden-club assignments/);
+  assert.match(message ?? '', /1 shown-club meeting slot and their dates and assignments will be regenerated/);
+  assert.match(message ?? '', /Hidden clubs keep their meetings and 1 assignment unchanged/);
+  // The draft cleared the live lock, so it is replaced.
+  assert.match(message ?? '', /Locked assignments will be unlocked and replaced/);
+  // The picked-up kit belongs to the hidden club, which regeneration leaves alone.
+  assert.doesNotMatch(message ?? '', /picked up/);
+  assert.match(confirm([{ ...shown, kitId: 'k1', locked: false }]) ?? '', /KIT-101\): picked up/);
+  assert.match(message ?? '', /published schedule is unchanged until you publish/);
+  const keeping = confirm([shown]) ?? '';
+  assert.match(keeping, /Locked assignments are kept with their meeting dates/);
+  assert.match(keeping, /0 shown-club meeting slots/);
+  assert.doesNotMatch(keeping, /will be unlocked/);
+  const startOver = generationConfirmation(1, ['other'], [shown], base, false, false, cycle, data.clubs, data.kits, false) ?? '';
+  assert.match(startOver, /Locked assignments will be unlocked and replaced/);
+  assert.doesNotMatch(startOver, /are kept/);
   assert.ok(generationConfirmation(1, [], [shown], base, false, false, cycle, data.clubs, data.kits));
   assert.equal(generationConfirmation(1, [], [], [], false, false, { ...cycle, slots: [] }, data.clubs, data.kits), null);
 });

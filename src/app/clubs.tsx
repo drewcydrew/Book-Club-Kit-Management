@@ -29,7 +29,8 @@ import {
   Page,
   styles as uiStyles,
 } from "../components/ui";
-import type { Club, Membership, MeetingOccurrence, MeetingWeekday, Person } from "../domain/model";
+import type { ArchivedClub, Club, Membership, MeetingOccurrence, MeetingWeekday, Person } from "../domain/model";
+import { ArchiveClubAction, ArchivedClubs } from "../components/club-archive";
 import { id } from "../domain/logic";
 import { cadenceLabel, skipMonthsLabel } from "../domain/cadence";
 import { maxPickupOffsetDays, meetingOccurrences, meetingRuleLabel, meetingWeekdays, pickupOffsetLabel } from "../domain/meeting-rule";
@@ -822,14 +823,11 @@ function ClubsContent() {
     setOpen((current) => ({ ...current, [section]: !current[section] }));
   }
 
-  async function beginDeletion(value: Club) {
+  // Permanent deletion starts from the archived list: a club is archived first.
+  async function beginDeletion(value: ArchivedClub) {
     if (person?.role !== "admin" || busy || deletionInFlight.current) return;
-    if (draftRef.current?.club.id === value.id && hasUnsettledWork()) {
-      setMessage("Finish saving or revert this club's edits before deleting it.");
-      return;
-    }
-    const record = shared.data.clubs.find((item) => item.id === value.id);
-    if (!record) { setMessage("Club is no longer available. Refresh shared data."); return; }
+    const record = shared.data.archivedClubs?.find((item) => item.id === value.id);
+    if (!record) { setMessage("Club is no longer archived. Refresh shared data."); return; }
     deletionInFlight.current = true;
     setMessage("");
     setDeleting({ id: record.id, name: record.name, revision: record.revision, loading: true, preview: null, error: "" });
@@ -1017,7 +1015,7 @@ function ClubsContent() {
           <View style={modalStyles.backdrop}><View style={modalStyles.dialog}>
             <ScrollView contentContainerStyle={modalStyles.content}>
               <Label>Permanently delete {deleting.name}?</Label>
-              <Note>This removes the club and its related records for everyone. This cannot be undone.</Note>
+              <Note>This removes the archived club and its related records for everyone, including meetings in archived cycles. It cannot be undone; checkpoints of past schedules are kept.</Note>
               {deleting.loading && <Note>{deleting.preview ? "Deleting club…" : "Loading deletion details…"}</Note>}
               {deleting.error ? <Text accessibilityRole="alert" style={modalStyles.syncError}>{deleting.error}</Text> : null}
               {deleting.preview && <>
@@ -1245,12 +1243,17 @@ function ClubsContent() {
                       }}
                     />
                     <Actions>
-                      {person?.role === "admin" && <Action
-                        tone="danger"
-                        title="Delete club"
+                      <ArchiveClubAction
+                        club={value}
+                        data={data}
                         disabled={busy}
-                        onPress={() => { void beginDeletion(value); }}
-                      />}
+                        blockedReason={() => draftRef.current?.club.id === value.id && hasUnsettledWork()
+                          ? "Finish saving or revert this club's edits before archiving it." : null}
+                        onArchived={(text) => {
+                          if (draftRef.current?.club.id === value.id) { draftRef.current = null; setDraft(null); }
+                          setMessage(text);
+                        }}
+                      />
                     </Actions>
                   </>
                 )}
@@ -1259,6 +1262,8 @@ function ClubsContent() {
           </Card>
         );
       })}
+      {staff && <ArchivedClubs clubs={shared.data.archivedClubs ?? []} admin={person?.role === "admin"} disabled={busy}
+        onDeletePermanently={(club) => { void beginDeletion(club); }} onMessage={setMessage} />}
       {staff && (
         <Modal
           transparent

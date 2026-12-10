@@ -20,7 +20,7 @@ async function lockedDraft(c, cycleId, revision) {
 router.get('/cycles/:cycleId/draft', async (req, res) => {
   const cycleId = id(req.params.cycleId);
   res.json(await withTransaction(async (c) => {
-    await one(c, 'SELECT 1 FROM cycles WHERE id=$1', [cycleId], 'Cycle');
+    await one(c, 'SELECT 1 FROM cycles WHERE id=$1 AND archived_at IS NULL', [cycleId], 'Cycle');
     return (await c.query(`SELECT ${draftColumns} FROM cycle_working_drafts WHERE cycle_id=$1`, [cycleId])).rows[0] ?? null;
   }, { readOnly: true }));
 });
@@ -32,7 +32,7 @@ router.put('/cycles/:cycleId/draft', async (req, res) => {
   const baseRevision = integer(b.baseRevision, 'baseRevision', 1);
   const payload = parseProposal(b, cycleId);
   const saved = await transaction(async (c) => {
-    const cycle = await one(c, 'SELECT revision,status FROM cycles WHERE id=$1 FOR SHARE', [cycleId], 'Cycle');
+    const cycle = await one(c, 'SELECT revision,status FROM cycles WHERE id=$1 AND archived_at IS NULL FOR SHARE', [cycleId], 'Cycle');
     if (!['collecting', 'drafted', 'published'].includes(cycle.status)) throw new HttpError(409, 'Start collecting preferences before editing this schedule.');
     if (baseRevision > cycle.revision) throw new HttpError(400, 'baseRevision is invalid.');
     if (revision === 0) {
@@ -65,7 +65,7 @@ async function publishDraft(req, res, validateOnly) {
   const revision = integer(b.revision, 'revision', 1);
   const result = await transaction(async (c) => {
     const draft = await lockedDraft(c, cycleId, revision);
-    const cycle = await one(c, 'SELECT revision FROM cycles WHERE id=$1 FOR UPDATE', [cycleId], 'Cycle');
+    const cycle = await one(c, 'SELECT revision FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE', [cycleId], 'Cycle');
     if (cycle.revision !== draft.baseRevision) throw new HttpError(409, STALE_BASE);
     const outcome = await applySchedule(c, cycleId, parseProposal(draft.payload, cycleId), {
       revision: draft.baseRevision, publish: true, validateOnly,

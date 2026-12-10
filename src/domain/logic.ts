@@ -156,15 +156,25 @@ export function generationClubScope(data: Data, cycle: Cycle, assignments: reado
   };
 }
 
+// Hides excluded clubs from the generator without losing their work. Their meetings are left
+// out of the cycle it fills, and their assignments are moved to a stand-in cycle id, so they
+// still count as kit bookings other clubs must avoid. restoreExclusions puts them back.
 export function prepareDraftExclusions(data: Data, cycle: Cycle, excludedClubIds: readonly string[]) {
   const excluded = new Set(excludedClubIds);
-  if (!excluded.size) return { data, cycle, removed: [] as Assignment[] };
-  const removed = data.assignments.filter((assignment) => assignment.cycleId === cycle.id && excluded.has(assignment.clubId));
+  if (!excluded.size) return { data, cycle, hidden: [] as Assignment[] };
+  const hiddenCycleId = `${cycle.id}::hidden`;
+  const hidden = data.assignments.filter((assignment) => assignment.cycleId === cycle.id && excluded.has(assignment.clubId));
   return {
-    data: { ...data, assignments: data.assignments.filter((assignment) => assignment.cycleId !== cycle.id || !excluded.has(assignment.clubId)) },
+    data: { ...data, assignments: data.assignments.map((assignment) => assignment.cycleId === cycle.id && excluded.has(assignment.clubId)
+      ? { ...assignment, cycleId: hiddenCycleId } : assignment) },
     cycle: { ...cycle, slots: cycle.slots.filter((slot) => !excluded.has(slot.clubId)) },
-    removed,
+    hidden,
   };
+}
+
+export function restoreExclusions(assignments: readonly Assignment[], hidden: readonly Assignment[], cycleId: string): Assignment[] {
+  const hiddenCycleId = `${cycleId}::hidden`;
+  return [...assignments.filter((assignment) => assignment.cycleId !== hiddenCycleId), ...hidden];
 }
 
 export function exclusionUnlockIds(baseAssignments: Assignment[], removed: Assignment[], existingUnlockIds: string[]): string[] {

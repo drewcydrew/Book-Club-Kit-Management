@@ -7,7 +7,7 @@ export type DraftPayload = {
   assignments: Assignment[];
   newSlots: { id: string; clubId: string; month: string }[];
   removedSlotIds: string[];
-  datedSlots: { id: string; meeting: string }[];
+  datedSlots: { id: string; meeting: string | null }[];
   unlockIds: string[];
 };
 
@@ -26,7 +26,7 @@ export function applyDraft(liveCycle: Cycle, liveAssignments: Assignment[], payl
   const removed = new Set(payload.removedSlotIds);
   const slots = liveCycle.slots.filter((slot) => !removed.has(slot.id)).map((slot) => ({ ...slot }));
   for (const added of payload.newSlots) {
-    if (!clubIds.has(added.clubId)) { dropped.push(`A meeting added in ${added.month} for a club that no longer exists.`); continue; }
+    if (!clubIds.has(added.clubId)) { dropped.push(`A meeting added in ${added.month} for a club that is archived or no longer exists.`); continue; }
     if (slots.some((slot) => slot.id === added.id)) continue;
     if (slots.some((slot) => slot.clubId === added.clubId && slot.month === added.month)) {
       dropped.push(`A meeting added in ${added.month}, because the club now already meets that month.`); continue;
@@ -35,9 +35,9 @@ export function applyDraft(liveCycle: Cycle, liveAssignments: Assignment[], payl
   }
   for (const dated of payload.datedSlots) {
     const slot = slots.find((item) => item.id === dated.id);
-    if (!slot) { dropped.push(`A meeting date change to ${dated.meeting}, because that meeting was removed.`); continue; }
+    if (!slot) { dropped.push(dated.meeting ? `A meeting date change to ${dated.meeting}, because that meeting was removed.` : 'A cleared meeting date, because that meeting was removed.'); continue; }
     slot.meeting = dated.meeting;
-    slot.month = dated.meeting.slice(0, 7);
+    if (dated.meeting) slot.month = dated.meeting.slice(0, 7);
   }
   // A live assignment that is locked, and that the draft didn't explicitly unlock, wins over
   // the draft: someone locked it after the draft was saved.

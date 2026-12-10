@@ -372,16 +372,19 @@ export function scheduleHasChanges(initial: Assignment[], current: Assignment[],
   return unlockIds.length > 0 || snapshot(initial) !== snapshot(current);
 }
 
-// Report fixed dates that are new or have moved since the saved schedule.
-export function slotChanges(initial: Slot[], current: Slot[]): { newSlots: { id: string; clubId: string; month: string }[]; removedSlotIds: string[]; datedSlots: { id: string; meeting: string }[] } {
+// Report fixed dates that are new, moved or cleared since the saved schedule. A cleared date
+// is reported as meeting null, so the server drops the old date instead of keeping it.
+export function slotChanges(initial: Slot[], current: Slot[]): { newSlots: { id: string; clubId: string; month: string }[]; removedSlotIds: string[]; datedSlots: { id: string; meeting: string | null }[] } {
   const initialIds = new Set(initial.map((slot) => slot.id));
   const initialById = new Map(initial.map((slot) => [slot.id, slot]));
   const currentIds = new Set(current.map((slot) => slot.id));
   return {
     newSlots: current.filter((slot) => !initialIds.has(slot.id)).map(({ id, clubId, month }) => ({ id, clubId, month })),
     removedSlotIds: initial.filter((slot) => !currentIds.has(slot.id)).map((slot) => slot.id),
-    datedSlots: current.filter((slot) => slot.meeting !== null && initialById.get(slot.id)?.meeting !== slot.meeting)
-      .map((slot) => ({ id: slot.id, meeting: slot.meeting! })),
+    datedSlots: current.filter((slot) => {
+      const was = initialById.get(slot.id);
+      return was ? was.meeting !== slot.meeting : slot.meeting !== null;
+    }).map((slot) => ({ id: slot.id, meeting: slot.meeting })),
   };
 }
 

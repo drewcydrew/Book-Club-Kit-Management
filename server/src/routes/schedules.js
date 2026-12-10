@@ -31,7 +31,8 @@ function parseProposal(b, cycleId) {
   const removedSlotIds = unique(list(b.removedSlotIds ?? [],'removedSlotIds',MAX_ASSIGNMENTS).map((value) => id(value,'removedSlotIds')),'removedSlotIds').sort();
   const datedSlots = list(b.datedSlots ?? [],'datedSlots',MAX_ASSIGNMENTS).map((s) => {
     object(s);
-    return { id:id(s.id), meeting:date(s.meeting,'meeting') };
+    // meeting null clears a fixed date; the slot keeps its month.
+    return { id:id(s.id), meeting:s.meeting === null ? null : date(s.meeting,'meeting') };
   }).sort((a,b) => a.id.localeCompare(b.id));
   unique(datedSlots.map((s) => s.id),'datedSlots');
   unique(newSlots.map((s) => s.id),'newSlots'); unique(newSlots.map((s) => `${s.clubId}\0${s.month}`),'newSlots');
@@ -43,16 +44,16 @@ function parseProposal(b, cycleId) {
 // checkpoint. Returns { warnings, token } when validating, or { revision } when saved.
 async function applySchedule(c, cycleId, proposal, { revision: rev, publish, basis = null, validateOnly, validationToken, acknowledge, createdBy }) {
   const { unlockIds, assignments, newSlots, removedSlotIds, datedSlots } = proposal;
-  const cycle = await one(c,`SELECT revision,status,to_char(deadline,'YYYY-MM-DD') AS deadline,to_char(starts_on,'YYYY-MM') AS "startMonth",to_char(ends_on,'YYYY-MM') AS "endMonth" FROM cycles WHERE id=$1 FOR UPDATE`,[cycleId],'Cycle'); stale(cycle.revision,rev);
+  const cycle = await one(c,`SELECT revision,status,to_char(deadline,'YYYY-MM-DD') AS deadline,to_char(starts_on,'YYYY-MM') AS "startMonth",to_char(ends_on,'YYYY-MM') AS "endMonth" FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE`,[cycleId],'Cycle'); stale(cycle.revision,rev);
   if (!['collecting','drafted','published'].includes(cycle.status)) throw new HttpError(409,'Cycle must be collecting before drafting.');
   if (cycle.status === 'published' && !publish) throw new HttpError(409,'A published schedule cannot be reverted to a draft.');
   const settings = await one(c,'SELECT loan_days,buffer_days FROM lending_settings WHERE singleton=true',[],'Settings');
   if (basis) {
     const sortIds = (rows) => rows.sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     const currentBasis = {
-      cycles:sortIds((await c.query('SELECT id,revision FROM cycles ORDER BY id FOR SHARE')).rows),
+      cycles:sortIds((await c.query('SELECT id,revision FROM cycles WHERE archived_at IS NULL ORDER BY id FOR SHARE')).rows),
       kits:sortIds((await c.query('SELECT id,revision FROM kits ORDER BY id FOR SHARE')).rows),
-      clubs:sortIds((await c.query('SELECT id,revision FROM clubs ORDER BY id FOR SHARE')).rows),
+      clubs:sortIds((await c.query('SELECT id,revision FROM clubs WHERE archived_at IS NULL ORDER BY id FOR SHARE')).rows),
       settings:(await c.query('SELECT revision FROM lending_settings WHERE singleton=true')).rows[0].revision,
     };
     const submittedBasis = { cycles:basis.cycles, kits:basis.kits, clubs:basis.clubs, settings:basis.settings };
@@ -75,7 +76,9 @@ async function applySchedule(c, cycleId, proposal, { revision: rev, publish, bas
     if (assignments.some((a) => a.slotId === slotId)) throw new HttpError(409,'Clear the assignment before removing its meeting.');
   }
   const kept = cycleSlots.filter((s) => !removedSet.has(s.id));
+  const activeClubs = new Set((await c.query('SELECT id FROM clubs WHERE id=ANY($1::text[]) AND archived_at IS NULL',[[...new Set(newSlots.map((s) => s.clubId))]])).rows.map((r) => r.id));
   for (const s of newSlots) {
+    if (!activeClubs.has(s.clubId)) throw new HttpError(409,'A new meeting belongs to a club that is archived or no longer exists. Refresh and review the draft.');
     if (cycleSlotIds.has(s.id)) throw new HttpError(409,'A new meeting reuses an existing id. Refresh and retry.');
     if (s.month < cycle.startMonth || s.month > cycle.endMonth) throw new HttpError(400,'The month must fall within the cycle range.');
     if (kept.some((k) => k.clubId === s.clubId && k.month === s.month)) throw new HttpError(409,'This club already has a meeting in that month.');
@@ -84,6 +87,7 @@ async function applySchedule(c, cycleId, proposal, { revision: rev, publish, bas
   const slotById = new Map(slots.map((r) => [r.id,r]));
   for (const change of datedSlots) {
     const slot = found(slotById,change.id,'Slot');
+    if (change.meeting === null) { slot.meeting = null; continue; }
     const month = change.meeting.slice(0,7);
     if (month < cycle.startMonth || month > cycle.endMonth) throw new HttpError(409,'The meeting must fall within the cycle range.');
     if (change.meeting <= cycle.deadline) throw new HttpError(409,'A meeting must fall after the voting deadline.');
@@ -118,7 +122,7 @@ async function applySchedule(c, cycleId, proposal, { revision: rev, publish, bas
   await c.query('DELETE FROM schedule_assignments WHERE cycle_id=$1',[cycleId]);
   if (removedSlotIds.length) await c.query('DELETE FROM meeting_slots WHERE cycle_id=$1 AND id=ANY($2)',[cycleId,removedSlotIds]);
   for (const s of newSlots) await c.query('INSERT INTO meeting_slots(id,cycle_id,club_id,month,meeting) VALUES($1,$2,$3,$4,NULL)',[s.id,cycleId,s.clubId,s.month]);
-  for (const d of datedSlots) await c.query('UPDATE meeting_slots SET meeting=$3,month=$4 WHERE cycle_id=$1 AND id=$2',[cycleId,d.id,d.meeting,d.meeting.slice(0,7)]);
+  for (const d of datedSlots) await c.query('UPDATE meeting_slots SET meeting=$3,month=COALESCE($4,month) WHERE cycle_id=$1 AND id=$2',[cycleId,d.id,d.meeting,d.meeting?.slice(0,7) ?? null]);
   for (const d of dateless) await c.query('UPDATE meeting_slots SET meeting=$3 WHERE cycle_id=$1 AND id=$2',[cycleId,d.slotId,d.meeting]);
   const column = (key) => assignments.map((a) => a[key]);
   await c.query(`INSERT INTO schedule_assignments(id,cycle_id,slot_id,club_id,kit_id,ready,meeting,due,locked)

@@ -1,7 +1,7 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
-import { assignmentProblems, draftAsync, exclusionUnlockIds, generationClubScope, id, loanOverrun, meetingFor, prepareDraftExclusions, previousMeetingFor, windowFor, type DraftMode, type DraftScope } from '../domain/logic';
+import { assignmentProblems, draftAsync, exclusionUnlockIds, generationClubScope, id, loanOverrun, meetingFor, prepareDraftExclusions, previousMeetingFor, restoreExclusions, windowFor, type DraftMode, type DraftScope } from '../domain/logic';
 import { reconcileCadence } from '../domain/cadence';
 import { preserveUnassignedMeetingDates } from '../domain/meeting-rule';
 import { dateRegeneratedSlots, prepareFullRegeneration, regenerationUnlockIds } from '../domain/schedule-regeneration';
@@ -93,7 +93,8 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   const [generating, setGenerating] = useState(false);
   const [generationMode, setGenerationMode] = useState<DraftMode>('clubs');
   const generatingRef = useRef(false);
-  const [pendingAction, setPendingAction] = useState<{ description: string; confirmLabel: string; run: () => void; kind?: 'discard' | 'regenerate' } | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ description: string; confirmLabel: string; run: () => void; kind?: 'discard' | 'regenerate';
+    alternative?: { label: string; description: string; run: () => void } } | null>(null);
   const [draft, setDraftState] = useState<DraftMeta | null>(null);
   const draftRef = useRef<DraftMeta | null>(null);
   const [draftStatus, setDraftStatus] = useState<DraftStatus>('idle');
@@ -411,21 +412,24 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     else void changeCycle();
   }
 
-  async function regenerate(scope?: DraftScope, excludedClubIds: readonly string[] = []) {
+  async function regenerate(scope?: DraftScope, excludedClubIds: readonly string[] = [], keepLocked = true) {
     if (!currentCycle || (stale && dirty) || generatingRef.current) return;
     const source = workspace && (dirty || !stale) ? workspace : createWorkspace(currentCycle);
     generatingRef.current = true;
     setGenerating(true); setMessage(scope ? 'Generating assignments...' : 'Generating schedule...');
     try {
       if (!scope) {
-        const reset = prepareFullRegeneration(source.base, source.cycle, excludedClubIds, id);
-        const dated = dateRegeneratedSlots(source.base, reset.cycle, excludedClubIds);
+        // Work from the draft's own assignments, so locks set or cleared in the draft count.
+        const working = { ...source.base, assignments: [...source.base.assignments.filter((a) => a.cycleId !== source.cycle.id), ...source.assignments] };
+        const reset = prepareFullRegeneration(working, source.cycle, excludedClubIds, id, { keepLocked });
+        const dated = dateRegeneratedSlots(source.base, reset.cycle, excludedClubIds, reset.keptSlotIds);
         const datedData = { ...reset.data, cycles: reset.data.cycles.map((item) => item.id === dated.cycle.id ? dated.cycle : item) };
         const input = prepareDraftExclusions(datedData, dated.cycle, excludedClubIds);
         const result = await draftAsync(input.data, input.cycle, true, undefined, generationMode);
-        const unlockIds = regenerationUnlockIds(source.base.assignments, reset.cycle.id, source.unlockIds);
-        setWorkspace({ ...source, cycle: dated.cycle, assignments: result.assignments.filter((assignment) => assignment.cycleId === reset.cycle.id),
-          unlockIds, generationProblems: [...new Set([...result.problems, ...dated.problems])] });
+        const assignments = restoreExclusions(result.assignments, input.hidden, reset.cycle.id).filter((assignment) => assignment.cycleId === reset.cycle.id);
+        const kept = source.assignments.filter((a) => assignments.some((b) => b.id === a.id));
+        const unlockIds = regenerationUnlockIds(source.base.assignments, reset.cycle.id, source.unlockIds, kept);
+        setWorkspace({ ...source, cycle: dated.cycle, assignments, unlockIds, generationProblems: [...new Set([...result.problems, ...dated.problems])] });
         setValidation(null); closeSlot(); setMessage(''); setClubResult(null);
         return;
       }
@@ -443,7 +447,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
       const input = prepareDraftExclusions({ ...source.base, cycles: source.base.cycles.map((cycle) => cycle.id === dated.cycle.id ? dated.cycle : cycle), assignments: allAssignments }, dated.cycle, excludedClubIds);
       const result = await draftAsync(input.data, input.cycle, true, scope, generationMode);
       const generated = result.assignments.filter((a) => a.cycleId === source.cycle.id);
-      const unlockIds = exclusionUnlockIds(source.base.assignments.filter((assignment) => assignment.cycleId === source.cycle.id), [...input.removed, ...cadenceRemoved, ...redraft], source.unlockIds);
+      const unlockIds = exclusionUnlockIds(source.base.assignments.filter((assignment) => assignment.cycleId === source.cycle.id), [...cadenceRemoved, ...redraft], source.unlockIds);
       const cycle = preserveUnassignedMeetingDates(dated.cycle, source.assignments, generated);
       const problems = [...new Set([...result.problems, ...dated.problems])];
       setWorkspace({ ...source, cycle, assignments: generated, unlockIds, generationProblems: problems });
@@ -503,19 +507,22 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     }
     const excluded = scope.excludedClubIds;
     const cadenceDescription = cadenceConfirmation(source, source.base.clubs.filter((club) => !excluded.includes(club.id)).map((club) => club.id));
-    const description = [generationConfirmation(scope.shownCount, excluded, source.assignments, source.base.assignments,
-      dirty, hasPending, source.cycle, source.base.clubs, source.base.kits), cadenceDescription].filter(Boolean).join('\n');
+    const describe = (keepLocked: boolean) => [generationConfirmation(scope.shownCount, excluded, source.assignments, source.base.assignments,
+      dirty, hasPending, source.cycle, source.base.clubs, source.base.kits, keepLocked), cadenceDescription].filter(Boolean).join('\n');
+    const description = describe(true);
     const capturedData = snapshot(data);
-    const run = () => {
+    const run = (keepLocked: boolean) => () => {
       if (latest.current.workspace !== workspace || latest.current.currentCycle?.id !== currentCycle?.id || snapshot(latest.current.data) !== capturedData) {
         setMessage('The schedule changed while confirmation was open. Review the current selection and generate again.');
         return;
       }
-      void regenerate(undefined, excluded);
+      void regenerate(undefined, excluded, keepLocked);
     };
+    const hasLocks = source.assignments.some((assignment) => assignment.locked && !excluded.includes(assignment.clubId));
     if (description) {
-      setPendingAction({ kind: 'regenerate', description, confirmLabel: 'Confirm regenerate', run });
-    } else run();
+      setPendingAction({ kind: 'regenerate', description, confirmLabel: hasLocks ? 'Regenerate, keep locked' : 'Confirm regenerate', run: run(true),
+        alternative: hasLocks ? { label: 'Start over (replace locked too)', description: describe(false), run: run(false) } : undefined });
+    } else run(true)();
   }
 
   // Keeps every existing assignment and only fills empty slots of the scoped club.
@@ -592,14 +599,32 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     const source = workspace && (dirty || !stale) ? workspace : createWorkspace(currentCycle);
     if (!['collecting', 'drafted', 'published'].includes(source.cycle.status)) { setMessage('Start collecting preferences on Cycles before changing meetings.'); return; }
     const result = reconcileSchedule(source);
-    if (selectedSlotId) closeSlot();
-    setWorkspace({ ...source, cycle: result.cycle, assignments: result.assignments, generationProblems: [] });
-    setValidation(null);
-    const summary = result.changes.length
-      ? `Re-dated ${result.changes.length} meeting${result.changes.length === 1 ? '' : 's'} to the club rules in the draft. Kits and titles are unchanged. Check for conflicts before publishing.`
-      : 'All meetings already match the club rules. Nothing was changed.';
-    const lines = [summary, ...result.skipped.map((item) => `Not moved: ${item}`), ...result.warnings.map((item) => `Check: ${item}`)];
-    setMessage(lines.join('\n'));
+    const notes = [...result.skipped.map((item) => `Not moved: ${item}`), ...result.warnings.map((item) => `Check: ${item}`)];
+    if (!result.changes.length) {
+      setMessage(['All meetings already match the club rules. Nothing was changed.', ...notes].join('\n'));
+      return;
+    }
+    const apply = () => {
+      if (latest.current.workspace !== workspace || latest.current.currentCycle?.id !== currentCycle.id) {
+        setMessage('The schedule changed while confirmation was open. Reconcile again to review the current changes.');
+        return;
+      }
+      if (selectedSlotId) closeSlot();
+      setWorkspace({ ...source, cycle: result.cycle, assignments: result.assignments, generationProblems: [] });
+      setValidation(null);
+      setMessage([`Re-dated ${result.changes.length} meeting${result.changes.length === 1 ? '' : 's'} to the club rules in the draft. Kits and titles are unchanged. Check for conflicts before publishing.`, ...notes].join('\n'));
+    };
+    // Show every move before making it, so nothing is re-dated by surprise.
+    const moves = result.changes.map((change) => {
+      const slot = source.cycle.slots.find((item) => item.id === change.slotId);
+      const club = source.base.clubs.find((item) => item.id === slot?.clubId)?.name ?? slot?.clubId ?? change.slotId;
+      return `${club}: ${change.from} to ${change.to}`;
+    });
+    setPendingAction({
+      description: [`Re-date ${moves.length} meeting${moves.length === 1 ? '' : 's'} to the club rules? Pickup and return dates move with them; kits and titles stay.`,
+        ...moves, ...notes, 'Changes go into the draft; the published schedule is unchanged until you publish.'].join('\n'),
+      confirmLabel: 'Re-date meetings', run: apply,
+    });
   }
 
   function renderSelectedSlot() {
@@ -737,6 +762,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     preparePublication, publish, keepDraft, loadLatestDraft, keepMyDraft, retrySave,
     cancelValidation: () => setValidation(null),
     confirmAction: () => { const action = pendingAction; setPendingAction(null); action?.run(); },
+    confirmAlternative: () => { const action = pendingAction; setPendingAction(null); action?.alternative?.run(); },
     cancelAction: () => setPendingAction(null),
   };
 }

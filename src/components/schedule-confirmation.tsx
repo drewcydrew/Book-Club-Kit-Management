@@ -25,8 +25,11 @@ export function useScheduleConfirmation(editor: ScheduleEditor, modalOpen: boole
   </Card>;
   const dialogContent = dialogPending && editor.pendingAction && <>
     <Label>{dialogTitle}</Label>
-    <ScrollView style={scheduleStyles.modalScroll}><Note>{editor.pendingAction.description}</Note></ScrollView>
+    <ScrollView style={scheduleStyles.modalScroll}><Note>{editor.pendingAction.description}</Note>
+      {editor.pendingAction.alternative && <Note>{`Or ${editor.pendingAction.alternative.label.toLowerCase()}: ${editor.pendingAction.alternative.description}`}</Note>}
+    </ScrollView>
     <Actions><Action tone="danger" title={editor.pendingAction.confirmLabel} onPress={editor.confirmAction} />
+      {editor.pendingAction.alternative && <Action tone="danger" title={editor.pendingAction.alternative.label} onPress={editor.confirmAlternative} />}
       <Action title="Keep editing" accessibilityLabel={cancelLabel} onPress={editor.cancelAction} /></Actions>
   </>;
   const dialogConfirmation = dialogPending && !modalOpen && <Modal transparent visible onRequestClose={editor.cancelAction} accessibilityLabel={dialogTitle}>

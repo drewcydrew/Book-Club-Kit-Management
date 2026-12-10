@@ -150,11 +150,20 @@ test('checkpoints are taken before destructive schedule changes and can be resto
   assert.deepEqual(partial.json.dropped.map(({ kind, slotId, reason }) => ({ kind, slotId, reason })), [{ kind: 'assignment', slotId: 's4', reason: 'kitMissing' }]);
   assert.deepEqual(partial.json.restored, { slots: 4, assignments: 3 });
 
-  // Deleting the cycle keeps its checkpoints, which can no longer be restored in place.
+  // A cycle is archived before it can be deleted. Archiving checkpoints it; an archived
+  // cycle's checkpoints can't be restored until the cycle is.
   cycle = await current();
-  const ballots = (await snapshot()).ballots.length;
-  assert.ok(ballots > 0);
-  assert.equal((await req(cycleUrl, 'DELETE', undefined, { 'If-Match': String(cycle.revision) })).status, 204);
+  assert.ok((await snapshot()).ballots.length > 0);
+  const refused = await req(cycleUrl, 'DELETE', undefined, { 'If-Match': String(cycle.revision) });
+  assert.equal(refused.status, 409);
+  assert.match(refused.json.error, /Archive the cycle/);
+  const archived = await req(`${cycleUrl}/archive`, 'POST', { revision: cycle.revision });
+  assert.equal(archived.status, 200, JSON.stringify(archived.json));
+  list = await checkpoints();
+  assert.equal(list[0].reason, 'before_cycle_archive');
+  assert.equal((await req(`/api/checkpoints/${list[0].id}/restore/preview`, 'POST', {})).status, 409);
+  // Deleting the archived cycle keeps its checkpoints, which can no longer be restored in place.
+  assert.equal((await req(cycleUrl, 'DELETE', undefined, { 'If-Match': String(archived.json.revision) })).status, 204);
   list = await checkpoints();
   assert.equal(list[0].reason, 'before_cycle_delete');
   assert.equal(list[0].cycleName, 'Upcoming reading cycle');

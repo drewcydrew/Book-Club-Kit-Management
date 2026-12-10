@@ -1,4 +1,4 @@
-import type { Assignment, Ballot, Club, Cycle, Event, Kit, KitLabel, Library, Mark, Membership, Person, Title } from '../domain/model';
+import type { ArchivedClub, ArchivedCycle, Assignment, Ballot, Club, Cycle, Event, Kit, KitLabel, Library, Mark, Membership, Person, Title } from '../domain/model';
 import type { AssignmentIssue } from '../domain/assignment-issue';
 import type { DraftPayload } from '../domain/schedule-draft';
 
@@ -23,6 +23,9 @@ export type SharedData = {
   kitLabels: KitLabel[];
   clubs: SharedClub[];
   links: ClubKit[];
+  // Staff views only: Clubs lists archived clubs, Cycles lists archived cycles.
+  archivedClubs?: ArchivedClub[];
+  archivedCycles?: ArchivedCycle[];
 };
 
 export class ApiError extends Error {
@@ -236,7 +239,9 @@ function parseShared(shared: unknown, path: string): SharedData {
       !Array.isArray(shared.kits) || !shared.kits.every(isKit) ||
       !Array.isArray(shared.kitLabels) || !shared.kitLabels.every(isKitLabel) ||
       !Array.isArray(shared.clubs) || !shared.clubs.every(isClub) ||
-      !Array.isArray(shared.links) || !shared.links.every(isLink)) {
+      !Array.isArray(shared.links) || !shared.links.every(isLink) ||
+      (shared.archivedClubs !== undefined && (!Array.isArray(shared.archivedClubs) || !shared.archivedClubs.every(isArchivedClub))) ||
+      (shared.archivedCycles !== undefined && (!Array.isArray(shared.archivedCycles) || !shared.archivedCycles.every(isArchivedCycle)))) {
     throw new Error(`Server returned invalid data for ${path}.`);
   }
   return {
@@ -244,7 +249,20 @@ function parseShared(shared: unknown, path: string): SharedData {
     cycles: shared.cycles, ballots: shared.ballots, assignments: shared.assignments, library: shared.library,
     events: shared.events, history: shared.history, titles: shared.titles, kits: shared.kits, kitLabels: shared.kitLabels,
     clubs: shared.clubs, links: shared.links,
+    ...(shared.archivedClubs ? { archivedClubs: shared.archivedClubs } : {}),
+    ...(shared.archivedCycles ? { archivedCycles: shared.archivedCycles } : {}),
   };
+}
+
+function isArchived(value: unknown): value is Record<string, unknown> {
+  return isObject(value) && isString(value.id) && isString(value.name) && isString(value.archivedAt) &&
+    isNullableString(value.archivedBy) && isNumber(value.revision);
+}
+function isArchivedClub(value: unknown): value is ArchivedClub {
+  return isArchived(value) && isString(value.branch);
+}
+function isArchivedCycle(value: unknown): value is ArchivedCycle {
+  return isArchived(value) && ['open', 'collecting', 'drafted', 'published'].includes(String(value.status));
 }
 
 export async function loadShared(): Promise<SharedData> {
@@ -564,7 +582,7 @@ export async function saveSchedule(cycleId: string, assignments: Assignment[], r
 
 export type ScheduleValidation = { token: string; warnings: { slotId: string; issue: AssignmentIssue }[] };
 export type ScheduleBasis = { cycles: { id: string; revision: number }[]; kits: { id: string; revision: number }[]; clubs: { id: string; revision: number }[]; settings: number };
-export type SlotChanges = { newSlots: { id: string; clubId: string; month: string }[]; removedSlotIds: string[]; datedSlots: { id: string; meeting: string }[] };
+export type SlotChanges = { newSlots: { id: string; clubId: string; month: string }[]; removedSlotIds: string[]; datedSlots: { id: string; meeting: string | null }[] };
 export const noSlotChanges: SlotChanges = { newSlots: [], removedSlotIds: [], datedSlots: [] };
 
 export async function validateSchedule(cycleId: string, assignments: Assignment[], revision: number, publish: boolean, unlockIds: string[], basis?: ScheduleBasis, slotChanges: SlotChanges = noSlotChanges): Promise<ScheduleValidation> {
@@ -627,6 +645,70 @@ export async function validateDraft(cycleId: string, revision: number): Promise<
 // Replaces the live schedule with the draft (after a server-side checkpoint) and removes the draft.
 export async function publishDraft(cycleId: string, revision: number, token: string): Promise<number> {
   return requireRevision(await request(`${draftPath(cycleId)}/publish`, 'POST', { revision, validationToken: token, acknowledge: true }));
+}
+
+// Archiving: the server checkpoints affected schedules first, and refuses while a kit is out
+// on the club's or cycle's current loan.
+export type ClubArchiveResult = { club: { id: string; revision: number }; removed: { cycles: number; slots: number; assignments: number } };
+export type ArchivedMeetings = { checkpointId: string; cycleId: string; cycleName: string; meetings: number; assignments: number };
+
+export async function archiveClub(id: string, revision: number): Promise<ClubArchiveResult> {
+  const value = await request(`/api/clubs/${encodeURIComponent(id)}/archive`, 'POST', { revision });
+  if (!isObject(value) || !isObject(value.club) || !isObject(value.removed)) throw new Error('Server returned an invalid response; refresh before retrying.');
+  return value as ClubArchiveResult;
+}
+
+// Returns the checkpoints holding the club's meetings from when it was archived, per cycle.
+export async function restoreClub(id: string, revision: number): Promise<ArchivedMeetings[]> {
+  const value = await request(`/api/clubs/${encodeURIComponent(id)}/restore`, 'POST', { revision });
+  if (!isObject(value) || !Array.isArray(value.checkpoints) || !value.checkpoints.every((item) =>
+    isObject(item) && isString(item.checkpointId) && isString(item.cycleId) && isString(item.cycleName) && isNumber(item.meetings) && isNumber(item.assignments))) {
+    throw new Error('Server restored the club but returned an invalid response; refresh to continue.');
+  }
+  return value.checkpoints as ArchivedMeetings[];
+}
+
+export async function archiveCycle(id: string, revision: number): Promise<void> {
+  await request(`/api/cycles/${encodeURIComponent(id)}/archive`, 'POST', { revision });
+}
+
+// Returns the names of clubs, archived meanwhile, whose meetings were taken out of the cycle.
+export async function restoreCycle(id: string, revision: number): Promise<string[]> {
+  const value = await request(`/api/cycles/${encodeURIComponent(id)}/restore`, 'POST', { revision });
+  return isObject(value) && isStringArray(value.removedClubs) ? value.removedClubs : [];
+}
+
+export type CheckpointSummary = { id: string; cycleId: string; cycleName: string; kind: string; reason: string; label: string | null;
+  clubId: string | null; createdBy: string | null; createdAt: string; summary: { slots: number; assignments: number; locked: number } };
+
+export async function listCheckpoints(cycleId: string): Promise<CheckpointSummary[]> {
+  const value = await request(`/api/checkpoints?cycleId=${encodeURIComponent(cycleId)}`);
+  if (!Array.isArray(value) || !value.every((item) => isObject(item) && isString(item.id) && isString(item.reason) && isString(item.createdAt))) {
+    throw new Error('Server returned invalid checkpoints.');
+  }
+  return value as CheckpointSummary[];
+}
+
+export type RestoreDropped = { kind: 'meeting' | 'assignment'; id: string; clubId: string; reason: 'clubMissing' | 'clubArchived' | 'outsideCycle' | 'idInUse' | 'meetingNotRestored' | 'kitMissing' };
+export type RestorePreview = {
+  checkpointId: string; clubId: string | null; cycleId: string; cycleRevision: number;
+  restored: { slots: number; assignments: number }; replacesDraft: boolean; draftUpdatedAt: string | null;
+  dropped: RestoreDropped[]; warnings: ScheduleValidation['warnings']; changes: { slotId: string; clubId: string; change: string }[]; token: string;
+};
+
+// Previews loading a checkpoint (or, with clubId, one club's part of it) into the cycle's draft.
+export async function previewRestore(checkpointId: string, clubId?: string): Promise<RestorePreview> {
+  const value = await request(`/api/checkpoints/${encodeURIComponent(checkpointId)}/restore/preview`, 'POST', clubId ? { clubId } : {});
+  if (!isObject(value) || !isString(value.token) || !isString(value.cycleId) || !Array.isArray(value.dropped) || !Array.isArray(value.warnings) || !Array.isArray(value.changes)) {
+    throw new Error('Server returned an invalid restore preview. Refresh before retrying.');
+  }
+  return value as RestorePreview;
+}
+
+export async function restoreCheckpoint(checkpointId: string, token: string, clubId?: string): Promise<{ cycleId: string; draftRevision: number }> {
+  const value = await request(`/api/checkpoints/${encodeURIComponent(checkpointId)}/restore`, 'POST', { token, acknowledge: true, ...(clubId ? { clubId } : {}) });
+  if (!isObject(value) || !isString(value.cycleId) || !isNumber(value.draftRevision)) throw new Error('Server returned an invalid response; refresh before retrying.');
+  return { cycleId: value.cycleId, draftRevision: value.draftRevision };
 }
 
 export async function saveSettings(library: Library): Promise<number> {

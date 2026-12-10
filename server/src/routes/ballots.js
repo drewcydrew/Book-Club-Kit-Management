@@ -28,7 +28,7 @@ router.put('/cycles/:cycleId/clubs/:clubId/ballots/:personId', async (req, res) 
   if (ranking.length !== entries.filter(([,m]) => m === 'selected').length || ranking.some((titleId) => marks[titleId] !== 'selected')) throw new HttpError(400, 'Ranking must contain exactly the selected titles.');
   const rev = expected(b.revision,true); const cycleId = id(req.params.cycleId); const clubId = id(req.params.clubId); const personId = id(req.params.personId);
   const result = await transaction(async (c) => {
-    const cycle = await one(c,"SELECT status, deadline >= CURRENT_DATE AS voting FROM cycles WHERE id=$1 FOR UPDATE",[cycleId],'Cycle');
+    const cycle = await one(c,"SELECT status, deadline >= CURRENT_DATE AS voting FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE",[cycleId],'Cycle');
     assertPreferencesOpen(cycle);
     if (!req.auth) await require('../auth').requireDemoMember(personId, c);
     await one(c,'SELECT 1 FROM memberships WHERE club_id=$1 AND person_id=$2',[clubId,personId],'Membership');
@@ -51,14 +51,14 @@ router.put('/cycles/:cycleId/clubs/:clubId/ranking', async (req, res) => {
   const b = object(req.body); const ranking = unique(list(b.ranking,'ranking').map((x) => id(x,'titleId')),'ranking');
   const cycleId = id(req.params.cycleId); const clubId = id(req.params.clubId); const rev = expected(b.revision);
   const next = await transaction(async (c) => {
-    const cycle = await one(c,'SELECT revision,status,deadline >= CURRENT_DATE AS voting FROM cycles WHERE id=$1 FOR UPDATE',[cycleId],'Cycle'); stale(cycle.revision,rev);
+    const cycle = await one(c,'SELECT revision,status,deadline >= CURRENT_DATE AS voting FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE',[cycleId],'Cycle'); stale(cycle.revision,rev);
     assertPreferencesOpen(cycle);
     if (!req.auth) {
       const personId = id(b.personId, 'personId');
       await require('../auth').requireDemoMember(personId, c);
       await one(c, 'SELECT 1 FROM memberships WHERE club_id=$1 AND person_id=$2 AND leader=true', [clubId, personId], 'Club leader');
     }
-    await one(c,'SELECT id FROM clubs WHERE id=$1',[clubId],'Club');
+    await one(c,'SELECT id FROM clubs WHERE id=$1 AND archived_at IS NULL',[clubId],'Club');
     for (const titleId of ranking) await one(c,'SELECT id FROM titles WHERE id=$1',[titleId],'Title');
     await c.query('DELETE FROM finalized_rankings WHERE cycle_id=$1 AND club_id=$2',[cycleId,clubId]);
     await c.query('INSERT INTO finalized_groups(cycle_id,club_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[cycleId,clubId]);

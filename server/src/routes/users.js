@@ -65,7 +65,7 @@ router.put('/clubs/:clubId/memberships', async (req, res) => {
   unique(members.map((m) => m.personId), 'members');
   if (members.filter((m) => m.leader).length > 1) throw new HttpError(400, 'A club may have at most one leader.');
   const newRev = await transaction(async (c) => {
-    await one(c, 'SELECT id FROM clubs WHERE id=$1', [id(req.params.clubId)], 'Club');
+    await one(c, 'SELECT id FROM clubs WHERE id=$1 AND archived_at IS NULL', [id(req.params.clubId)], 'Club');
     const version = await c.query('SELECT revision FROM membership_versions WHERE club_id=$1', [req.params.clubId]);
     stale(version.rowCount ? version.rows[0].revision : 0, rev);
     for (const m of members) await one(c, 'SELECT id FROM people WHERE id=$1', [m.personId], 'User');
@@ -79,7 +79,7 @@ router.put('/clubs/:clubId/memberships', async (req, res) => {
   res.json({ revision: newRev });
 });
 async function clubVersion(c, clubId, rev) {
-  await one(c,'SELECT id FROM clubs WHERE id=$1',[clubId],'Club');
+  await one(c,'SELECT id FROM clubs WHERE id=$1 AND archived_at IS NULL',[clubId],'Club');
   const version = await c.query('SELECT revision FROM membership_versions WHERE club_id=$1',[clubId]);
   stale(version.rowCount ? version.rows[0].revision : 0,rev);
 }

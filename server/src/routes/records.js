@@ -3,10 +3,10 @@ const { randomUUID } = require('node:crypto');
 const { getPool } = require('../db');
 const { HttpError, revision, checkUpdated } = require('../http');
 
-function records({ table, columns, select, validate, remove }) {
+function records({ table, columns, select, validate, remove, listWhere = '' }) {
   const router = express.Router();
   router.get('/', async (_req, res) => {
-    const result = await getPool().query(`SELECT ${select} FROM ${table} ORDER BY id`);
+    const result = await getPool().query(`SELECT ${select} FROM ${table}${listWhere ? ` WHERE ${listWhere}` : ''} ORDER BY id`);
     res.json(result.rows);
   });
   router.get('/:id', async (req, res) => {

@@ -18,6 +18,7 @@ const router = records({
   columns: ['name', 'branch', 'size', 'cadence', 'meeting_weekday', 'meeting_occurrence', 'pickup_offset_days', 'skip_months', 'pickup', 'address'],
   select: clubColumns,
   remove: deleteClub,
+  listWhere: 'archived_at IS NULL',
   validate(value) {
     const b = object(value);
     const pickup = text(b.pickup, 'pickup', true, 20);

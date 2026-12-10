@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assignmentProblem, draft, draftAsync, exclusionUnlockIds, fairness, generationClubScope, prepareDraftExclusions } from '../src/domain/logic';
+import { assignmentProblem, draft, draftAsync, exclusionUnlockIds, fairness, generationClubScope, prepareDraftExclusions, restoreExclusions } from '../src/domain/logic';
 import { seed } from '../src/domain/seed';
 import type { Data } from '../src/domain/model';
 
@@ -38,7 +38,7 @@ test('full generation scope follows the shown clubs and detects unavailable refe
   assert.deepEqual(scope(['c1']).missingClubIds, ['missing-club']);
 });
 
-test('exclusion removes only current-cycle assignments, retains other-cycle conflicts and records shared unlocks', () => {
+test('exclusion leaves hidden clubs untouched and keeps their bookings as kit constraints', () => {
   const data = scenario([['t1'], ['t1', 't2']]);
   const cycle = data.cycles[0];
   const sharedLock = { id: 'shared-lock', cycleId: cycle.id, slotId: 's1', clubId: 'c1', kitId: 'k1',
@@ -49,18 +49,21 @@ test('exclusion removes only current-cycle assignments, retains other-cycle conf
   const before = structuredClone(data);
   const input = prepareDraftExclusions(data, cycle, ['c1']);
   assert.deepEqual(data, before);
-  assert.deepEqual(input.removed, [sharedLock]);
+  assert.deepEqual(input.hidden, [sharedLock]);
   assert.deepEqual(input.cycle.slots.map((slot) => slot.id), ['s2']);
-  assert.deepEqual(exclusionUnlockIds([sharedLock], input.removed, ['previous', 'shared-lock']), ['previous', 'shared-lock']);
   assert.deepEqual(exclusionUnlockIds([sharedLock], [{ ...sharedLock, locked: false }], []), ['shared-lock']);
-  assert.deepEqual(exclusionUnlockIds([], input.removed, []), []);
   for (const mode of ['clubs', 'utilisation'] as const) {
     const result = draft(input.data, input.cycle, true, undefined, mode);
-    assert.deepEqual(assignedTitles(data, result.assignments), { s2: 't1' });
-    assert.deepEqual(result.assignments.find((assignment) => assignment.id === other.id), other);
+    const restored = restoreExclusions(result.assignments, input.hidden, cycle.id);
+    assert.deepEqual(restored.find((assignment) => assignment.id === sharedLock.id), sharedLock);
+    assert.ok(!restored.some((assignment) => assignment.cycleId.endsWith('::hidden')));
+    assert.deepEqual(restored.find((assignment) => assignment.id === other.id), other);
+    // c2 can't take kit k1 while the hidden club's booking holds it.
+    const s2 = restored.find((assignment) => assignment.slotId === 's2');
+    assert.ok(!s2 || s2.kitId !== 'k1' || s2.ready > sharedLock.due || s2.due < sharedLock.ready);
     assert.ok(!result.problems.some((problem) => problem.includes('Club 1')));
     const none = prepareDraftExclusions(data, cycle, ['c1', 'c2']);
-    assert.deepEqual(draft(none.data, none.cycle, true, undefined, mode).assignments, [other]);
+    assert.deepEqual(restoreExclusions(draft(none.data, none.cycle, true, undefined, mode).assignments, none.hidden, cycle.id), [other, sharedLock]);
   }
 });
 

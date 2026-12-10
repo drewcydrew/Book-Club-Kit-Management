@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { Link } from 'expo-router';
 import { Action, Actions, Card, Field, Label, Note, Page } from '../components/ui';
 import { today, validDate } from '../domain/dates';
 import { clubPriorities, clubStatuses, groupSlotsByMonth, lastDayOfMonth, memberVotes, monthsInRange, shiftMonth, type ClubStatus } from '../domain/cycle-overview';
 import { cadenceMonths } from '../domain/cadence';
 import { id } from '../domain/logic';
-import type { Club, Cycle, Data, Slot } from '../domain/model';
-import { deleteCycle, discardCycleSchedule, reopenCycle, saveCycle } from '../state/api';
+import type { ArchivedCycle, Club, Cycle, Data, Slot } from '../domain/model';
+import { archiveCycle, deleteCycle, discardCycleSchedule, listCheckpoints, previewRestore, restoreCheckpoint, restoreCycle, saveCycle } from '../state/api';
 import { useShared } from '../state/shared';
 import { useStore } from '../state/store';
 import { ScreenGate } from '../components/screen-gate';
@@ -32,9 +33,11 @@ function CyclesContent() {
   const [slotMonth, setSlotMonth] = useState(today().slice(0, 7));
   const [clubId, setClubId] = useState(data.clubs[0]?.id ?? '');
   const [message, setMessage] = useState('');
-  const [deleteId, setDeleteId] = useState('');
-  const [reopenId, setReopenId] = useState('');
+  const [archiveId, setArchiveId] = useState('');
   const [discardId, setDiscardId] = useState('');
+  const [removeSlotId, setRemoveSlotId] = useState('');
+  // The checkpoint taken when a schedule was cleared, so the clear can be undone.
+  const [undo, setUndo] = useState<{ cycleId: string; checkpointId: string } | null>(null);
   const [editingSlotId, setEditingSlotId] = useState('');
   const [editCycleDirty, setEditCycleDirty] = useState(false);
   const [editSlotDirty, setEditSlotDirty] = useState(false);
@@ -108,38 +111,43 @@ function CyclesContent() {
     </Card>
     <Card><Label>Select a cycle</Label>
       {data.cycles.length === 0 && <Note>No shared cycles yet. Create one here or run the explicit server demo seed.</Note>}
-      <Actions>{data.cycles.map((c) => <Action key={c.id} selected={c.id === cycle?.id} disabled={shared.saving} title={`${c.name}${c.id === cycle?.id ? ' ✓' : ''}`} onPress={() => { setSelectedId(c.id); setMessage(''); setClubFilter(''); setReopenId(''); setDiscardId(''); setDeleteId(''); setEditingSlotId(''); }} />)}</Actions>
+      <Actions>{data.cycles.map((c) => <Action key={c.id} selected={c.id === cycle?.id} disabled={shared.saving} title={`${c.name}${c.id === cycle?.id ? ' ✓' : ''}`} onPress={() => { setSelectedId(c.id); setMessage(''); setClubFilter(''); setDiscardId(''); setArchiveId(''); setRemoveSlotId(''); setEditingSlotId(''); }} />)}</Actions>
     </Card>
     {cycle && <>
       <Card><Label>{cycle.name} · {cycle.status}</Label><Text>Preference deadline: {cycle.deadline}</Text>
-        {cycle.status === 'published' && cycle.slots.length === 0 && <Note>This cycle is published but has no meetings. Reopen it to add meetings before publishing again.</Note>}
+        {cycle.status === 'published' && cycle.slots.length === 0 && <Note>This cycle is published but has no meetings. Add them in the schedule editor.</Note>}
         {cycle.status === 'collecting' && <Note>{today() <= cycle.deadline
           ? 'Voting is open through the deadline.'
           : 'Voting is closed because the deadline has passed. Edit the deadline and any incompatible meeting dates to reopen voting.'}</Note>}
-        {(cycle.status === 'drafted' || cycle.status === 'published') && (reopenId === cycle.id ? <>
-          <Note>Reopen {cycle.name} from {cycle.status} to collecting? Published schedules disappear from member views. Active-loan due dates and associations can disappear, affecting overdue, history and availability checks. This is a development measure, not a production-safe loan workflow.</Note>
-          <Note>Slots, assignments, locks, ballots and finalized rankings are retained. Later changing or removing a slot deletes its assignment, even if locked or in use, without another confirmation. Full schedule regeneration replaces dates and assignments, including locks, after confirmation.</Note>
-          <Actions>
-            <Action tone="danger" title="Confirm reopen for editing" disabled={shared.saving} onPress={() => {
-              void shared.mutate(() => reopenCycle(cycle.id, cycle.revision)).then(() => {
-                setReopenId(''); setEditingSlotId(''); setMessage('Cycle reopened for editing.');
-              }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to reopen cycle.'));
-            }} />
-            <Action title="Cancel reopening" disabled={shared.saving} onPress={() => setReopenId('')} />
-          </Actions>
-        </> : <Action title="Reopen for editing" disabled={shared.saving} onPress={() => { setMessage(''); setReopenId(cycle.id); }} />)}
+        {cycle.status !== 'open' && <>
+          <Link href={{ pathname: '/schedule', params: { cycle: cycle.id } }} style={{ color: '#245e51', textDecorationLine: 'underline', paddingVertical: 8 }}>Edit schedule →</Link>
+          {cycle.status === 'published' && <Note>Schedule changes are made in a draft. Members keep seeing the published schedule until you publish the draft.</Note>}
+        </>}
         {cycleAssignments.length > 0 && (discardId === cycle.id ? <>
-          <Note>Discard the schedule for {cycle.name}? This deletes {cycleAssignments.length} assignments ({lockedCount} locked) and returns the cycle to collecting. Slots, ballots and finalized rankings are kept.</Note>
+          <Note>{`Clear the live schedule for ${cycle.name}? This removes ${cycleAssignments.length} assignments (${lockedCount} locked)` +
+            `${cycle.status === 'published' ? ', members stop seeing the schedule,' : ''} and the cycle returns to collecting. Meetings, ballots and finalized rankings are kept.`}</Note>
+          <Note>A checkpoint is saved first, so you can undo this straight afterwards. To change only some assignments, use Edit schedule instead.</Note>
           {heldKits.length > 0 && <Note>Warning: {heldKits.length} kit{heldKits.length === 1 ? ' is' : 's are'} picked up or reserved under these assignments ({heldKits.map((kit) => kit?.barcode).join(', ')}). {heldKits.length === 1 ? 'It' : 'They'} will have no published assignment until rescheduled.</Note>}
           <Actions>
-            <Action tone="danger" title="Confirm discard schedule" disabled={shared.saving} onPress={() => {
-              void shared.mutate(() => discardCycleSchedule(cycle.id, cycle.revision)).then(() => {
-                setDiscardId(''); setEditingSlotId(''); setMessage('Schedule discarded. Redraft and publish when ready.');
-              }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to discard schedule.'));
+            <Action tone="danger" title="Confirm clear schedule" disabled={shared.saving} onPress={() => {
+              void shared.mutate(() => discardCycleSchedule(cycle.id, cycle.revision)).then(async () => {
+                setDiscardId(''); setEditingSlotId('');
+                const point = (await listCheckpoints(cycle.id).catch(() => [])).find((item) => item.reason === 'before_discard');
+                setUndo(point ? { cycleId: cycle.id, checkpointId: point.id } : null);
+                setMessage(point ? 'Schedule cleared. Use Undo to bring it back into a draft.' : 'Schedule cleared.');
+              }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to clear the schedule.'));
             }} />
-            <Action title="Cancel discard" disabled={shared.saving} onPress={() => setDiscardId('')} />
+            <Action title="Cancel" disabled={shared.saving} onPress={() => setDiscardId('')} />
           </Actions>
-        </> : <Action title="Discard schedule" disabled={shared.saving} onPress={() => { setMessage(''); setDiscardId(cycle.id); }} />)}
+        </> : <Action title="Clear schedule" disabled={shared.saving} onPress={() => { setMessage(''); setDiscardId(cycle.id); }} />)}
+        {undo?.cycleId === cycle.id && <Action tone="primary" title="Undo: load the cleared schedule into a draft" disabled={shared.saving} onPress={() => {
+          void (async () => {
+            const preview = await previewRestore(undo.checkpointId);
+            await shared.mutate(() => restoreCheckpoint(undo.checkpointId, preview.token));
+            setUndo(null);
+            setMessage(`The cleared schedule is in the draft${preview.dropped.length ? `, except ${preview.dropped.length} item${preview.dropped.length === 1 ? '' : 's'} that no longer fit` : ''}. Review and publish it from Edit schedule.`);
+          })().catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to restore the schedule.'));
+        }} />}
         {message ? <Text>{message}</Text> : null}
       </Card>
       {editable
@@ -150,7 +158,7 @@ function CyclesContent() {
       {cycle.status === 'open' && <Action title="Open member voting" disabled={shared.saving} onPress={() => { void persist({ ...cycle, status: 'collecting' }, 'Voting opened.'); }} />}
       {editable && <Label>Kit slots by month</Label>}
       {editable && data.assignments.some((assignment) => assignment.cycleId === cycle.id) && <Note>
-        Assignments may be provisional. Changing or removing a slot deletes its assignment, including locked or in-use assignments, without another confirmation. Full schedule regeneration replaces dates and assignments, including locks, after confirmation.
+        Meetings with an assignment are changed in the schedule editor, so the assignment moves with the meeting or is removed deliberately.
       </Note>}
       {editable && cycle.slots.length === 0 && <Note>No kit slots yet. Add slots below, or fill each club&apos;s cadence months in the range.</Note>}
       {editable && monthsInRange(cycle.startsOn, cycle.endsOn).map((month) => {
@@ -161,13 +169,19 @@ function CyclesContent() {
             const kit = data.kits.find((item) => item.id === assignment?.kitId);
             return <View key={slot.id} style={{ gap: 6 }}>
               <Text>{slotText(data, cycle, slot)}{assignment?.locked ? ' · Locked' : ''}{kit?.status === 'out' ? ' · Kit picked up (may be in use)' : ''}</Text>
-              <Actions>
-                <Action title="Edit slot" accessibilityLabel={`Edit slot for ${clubName(data, slot.clubId)} in ${monthLabel(month)}`} disabled={shared.saving} onPress={() => setEditingSlotId(slot.id)} />
-                <Action title="Remove slot" accessibilityLabel={`Remove slot for ${clubName(data, slot.clubId)} in ${monthLabel(month)}`} disabled={shared.saving} onPress={() => {
-                  void persist({ ...cycle, slots: cycle.slots.filter((item) => item.id !== slot.id) }, 'Kit slot removed.').then((saved) => { if (saved && editingSlotId === slot.id) setEditingSlotId(''); });
-                }} />
-              </Actions>
-              {editingSlotId === slot.id && <EditSlot key={`${cycle.id}:${slot.id}`} data={data} cycle={cycle} slot={slot} saving={shared.saving}
+              {assignment ? <Link href={{ pathname: '/schedule', params: { cycle: cycle.id } }} style={{ color: '#245e51', textDecorationLine: 'underline' }}>Assigned · change in the schedule editor →</Link>
+                : removeSlotId === slot.id ? <Actions>
+                  <Action tone="danger" title="Confirm remove slot" accessibilityLabel={`Confirm removing the slot for ${clubName(data, slot.clubId)} in ${monthLabel(month)}`} disabled={shared.saving} onPress={() => {
+                    void persist({ ...cycle, slots: cycle.slots.filter((item) => item.id !== slot.id) }, 'Kit slot removed.').then((saved) => {
+                      setRemoveSlotId(''); if (saved && editingSlotId === slot.id) setEditingSlotId('');
+                    });
+                  }} />
+                  <Action title="Keep slot" disabled={shared.saving} onPress={() => setRemoveSlotId('')} />
+                </Actions> : <Actions>
+                  <Action title="Edit slot" accessibilityLabel={`Edit slot for ${clubName(data, slot.clubId)} in ${monthLabel(month)}`} disabled={shared.saving} onPress={() => setEditingSlotId(slot.id)} />
+                  <Action title="Remove slot" accessibilityLabel={`Remove slot for ${clubName(data, slot.clubId)} in ${monthLabel(month)}`} disabled={shared.saving} onPress={() => setRemoveSlotId(slot.id)} />
+                </Actions>}
+              {editingSlotId === slot.id && !assignment && <EditSlot key={`${cycle.id}:${slot.id}`} data={data} cycle={cycle} slot={slot} saving={shared.saving}
                 onDirtyChange={setEditSlotDirty}
                 onCancel={() => setEditingSlotId('')} onSave={(value) => persist(value, 'Kit slot updated.').then((saved) => { if (saved) setEditingSlotId(''); })} />}
             </View>;
@@ -181,16 +195,57 @@ function CyclesContent() {
         <DateField label="Meeting date, optional" value={meeting} onChange={setMeeting} editable={!shared.saving} optional initialDate={`${slotMonth}-01`} />
         <Actions><Action title="Add kit slot" disabled={shared.saving} onPress={addSlot} /><Action title="Fill club cadence months" disabled={shared.saving} onPress={fillMonths} /></Actions>
       </>}
-      {deleteId === cycle.id ? <Actions><Note>Delete this cycle? This removes its meetings, member preferences, finalized rankings and schedule. In-use cycles can be deleted; this cannot be undone.</Note>
-        <Action tone="danger" title="Confirm delete cycle" disabled={shared.saving} onPress={() => {
-          void shared.mutate(() => deleteCycle(cycle.id, cycle.revision)).then(() => {
-            setDeleteId(''); setSelectedId(''); setMessage('Cycle deleted.');
-          }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to delete cycle.'));
-        }} /><Action title="Cancel" disabled={shared.saving} onPress={() => setDeleteId('')} /></Actions>
-        : <Action tone="danger" title="Delete cycle" disabled={shared.saving} onPress={() => setDeleteId(cycle.id)} />}
+      {archiveId === cycle.id ? <View style={{ gap: 8 }}>
+        <Note>{`Archive ${cycle.name}? It disappears from cycle lists, member schedules and kit-availability checks, so other cycles can book its kits. ` +
+          'Its meetings, assignments, ballots and rankings are kept, and a checkpoint is saved. Restore it at any time from Archived cycles.'}</Note>
+        {heldKits.some((kit) => kit?.status === 'out') && <Note>A kit is picked up under this cycle. Record its return first; archiving is refused while a loan is out.</Note>}
+        <Actions>
+          <Action tone="danger" title="Confirm archive cycle" disabled={shared.saving} onPress={() => {
+            void shared.mutate(() => archiveCycle(cycle.id, cycle.revision)).then(() => {
+              setArchiveId(''); setSelectedId(''); setMessage(`${cycle.name} archived. Restore it from Archived cycles at any time.`);
+            }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to archive the cycle.'));
+          }} />
+          <Action title="Cancel" disabled={shared.saving} onPress={() => setArchiveId('')} />
+        </Actions>
+      </View> : <Action tone="danger" title="Archive cycle" disabled={shared.saving} onPress={() => setArchiveId(cycle.id)} />}
     </Card></>}
     {!cycle && message ? <Text>{message}</Text> : null}
+    <ArchivedCycles cycles={data.archivedCycles ?? []} admin={person?.role === 'admin'} saving={shared.saving} onMessage={setMessage}
+      onRestored={(cycleId) => setSelectedId(cycleId)} />
   </Page>;
+}
+
+function ArchivedCycles({ cycles, admin, saving, onMessage, onRestored }: {
+  cycles: ArchivedCycle[]; admin: boolean; saving: boolean; onMessage: (message: string) => void; onRestored: (cycleId: string) => void;
+}) {
+  const shared = useShared();
+  const [purgeId, setPurgeId] = useState('');
+  if (!cycles.length) return null;
+  return <Card><Label>Archived cycles</Label>
+    {cycles.map((item) => <View key={item.id} style={{ gap: 6 }}>
+      <Text>{`${item.name} · ${item.status} · archived ${item.archivedAt.slice(0, 10)}`}</Text>
+      {purgeId === item.id ? <>
+        <Note>{`Delete ${item.name} permanently? Its meetings, member preferences, finalized rankings and schedule are removed for everyone. This cannot be undone; its checkpoints are kept for reference.`}</Note>
+        <Actions>
+          <Action tone="danger" title="Confirm permanent deletion" disabled={saving} onPress={() => {
+            void shared.mutate(() => deleteCycle(item.id, item.revision)).then(() => {
+              setPurgeId(''); onMessage(`${item.name} deleted permanently.`);
+            }).catch((error: unknown) => onMessage(error instanceof Error ? error.message : 'Unable to delete the cycle.'));
+          }} />
+          <Action title="Cancel" disabled={saving} onPress={() => setPurgeId('')} />
+        </Actions>
+      </> : <Actions>
+        <Action title="Restore cycle" accessibilityLabel={`Restore ${item.name}`} disabled={saving} onPress={() => {
+          void shared.mutate(() => restoreCycle(item.id, item.revision)).then((removedClubs) => {
+            onRestored(item.id);
+            onMessage(`${item.name} restored.${removedClubs.length ? ` Meetings of archived clubs (${removedClubs.join(', ')}) were taken out; restoring those clubs brings them back.` : ''}` +
+              ' Other cycles may have booked its kits meanwhile, so check its schedule for conflicts.');
+          }).catch((error: unknown) => onMessage(error instanceof Error ? error.message : 'Unable to restore the cycle.'));
+        }} />
+        {admin && <Action tone="danger" title="Delete permanently" accessibilityLabel={`Delete ${item.name} permanently`} disabled={saving} onPress={() => setPurgeId(item.id)} />}
+      </Actions>}
+    </View>)}
+  </Card>;
 }
 
 interface OverviewProps {
@@ -320,7 +375,6 @@ function EditSlot({ data, cycle, slot, saving, onSave, onCancel, onDirtyChange }
   }
 
   return <View style={{ gap: 8 }}>
-    <Note>Changing this slot removes its existing assignment, even if locked or in use.</Note>
     <Label>Club for this slot</Label>
     <Actions>{data.clubs.map((club) => <Action key={club.id} selected={club.id === clubId} title={club.name} disabled={saving} onPress={() => setClubId(club.id)} />)}</Actions>
     <MonthField label="Edit slot month" value={month} onChange={setMonth} editable={!saving} />

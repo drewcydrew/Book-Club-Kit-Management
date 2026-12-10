@@ -33,5 +33,7 @@ export function combineData(local: LocalData, shared: SharedData): Data {
     assignments: shared.assignments,
     events: shared.events,
     selectedPersonId: local.selectedPersonId,
+    ...(shared.archivedClubs ? { archivedClubs: shared.archivedClubs } : {}),
+    ...(shared.archivedCycles ? { archivedCycles: shared.archivedCycles } : {}),
   };
 }

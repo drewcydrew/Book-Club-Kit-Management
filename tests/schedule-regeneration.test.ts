@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { draft, prepareDraftExclusions } from '../src/domain/logic';
+import { draft, prepareDraftExclusions, restoreExclusions } from '../src/domain/logic';
 import { dateRegeneratedSlots, prepareFullRegeneration, regenerationUnlockIds } from '../src/domain/schedule-regeneration';
 import { slotChanges } from '../src/domain/cycle-overview';
 import { seed } from '../src/domain/seed';
 
-test('full regeneration replaces participating slots and dates in both modes while preserving hidden slots', () => {
+test('starting over regenerates shown clubs, reuses slot ids and leaves hidden clubs untouched', () => {
   const data = seed();
   data.clubs = [
     { ...data.clubs[0], cadence: 1, meetingWeekday: 4, meetingOccurrence: 3, skipMonths: 4, history: [] },
@@ -26,15 +26,18 @@ test('full regeneration replaces participating slots and dates in both modes whi
   data.cycles = [cycle];
   for (const mode of ['clubs', 'utilisation'] as const) {
     let counter = 0;
-    const prepared = prepareFullRegeneration(data, cycle, ['c2', 'c3'], () => `${mode}-${++counter}`);
+    const prepared = prepareFullRegeneration(data, cycle, ['c2', 'c3'], () => `${mode}-${++counter}`, { keepLocked: false });
     const reset = prepared.cycle;
-    assert.deepEqual(prepared.data.assignments, []);
-    assert.deepEqual(regenerationUnlockIds(data.assignments, cycle.id, ['earlier-unlock', 'old-a']), ['earlier-unlock', 'old-a', 'hidden-a']);
+    assert.deepEqual(prepared.data.assignments, [hiddenAssignment]);
+    assert.deepEqual(prepared.keptSlotIds, []);
+    assert.deepEqual(regenerationUnlockIds(data.assignments.filter((a) => a.clubId !== 'c2'), cycle.id, ['earlier-unlock', 'old-a']), ['earlier-unlock', 'old-a']);
     assert.equal(reset.slots.find((slot) => slot.id === hidden.id), hidden);
-    assert.deepEqual(reset.slots.filter((slot) => slot.clubId === 'c1').map((slot) => slot.month), ['2027-01', '2027-02', '2027-04']);
-    assert.ok(!reset.slots.some((slot) => slot.clubId === 'c3' || slot.id.startsWith('old-')));
+    assert.deepEqual(reset.slots.filter((slot) => slot.clubId === 'c1').map((slot) => [slot.id, slot.month]),
+      [['old-jan', '2027-01'], ['old-feb', '2027-02'], [`${mode}-1`, '2027-04']]);
+    assert.ok(!reset.slots.some((slot) => slot.clubId === 'c3'));
     const input = prepareDraftExclusions(prepared.data, reset, ['c2', 'c3']);
     const result = draft(input.data, input.cycle, false, undefined, mode);
+    assert.deepEqual(restoreExclusions(result.assignments, input.hidden, cycle.id).find((a) => a.id === hiddenAssignment.id), hiddenAssignment);
     const dated = dateRegeneratedSlots(data, reset, ['c2', 'c3']);
     const byMonth = new Map(dated.cycle.slots.filter((slot) => slot.clubId === 'c1').map((slot) => [slot.month, slot]));
     assert.equal(byMonth.get('2027-01')?.meeting, null);
@@ -42,18 +45,45 @@ test('full regeneration replaces participating slots and dates in both modes whi
     assert.equal(byMonth.get('2027-04')?.meeting, '2027-04-15');
     assert.ok(result.problems.some((problem) => problem.includes('2027-01-21') && problem.includes('deadline')));
     assert.ok(!result.assignments.some((item) => item.slotId === byMonth.get('2027-01')?.id));
-    assert.ok(!result.assignments.some((item) => item.meeting === '2027-02-18'));
-    assert.ok(result.assignments.some((item) => item.meeting === '2027-04-15'));
     assert.equal(dated.cycle.slots.find((slot) => slot.id === hidden.id), hidden);
     const changes = slotChanges(cycle.slots, dated.cycle.slots);
-    assert.deepEqual(changes.removedSlotIds.sort(), ['old-feb', 'old-jan']);
-    assert.equal(changes.newSlots.length, 3);
-    assert.deepEqual(changes.datedSlots.map((item) => item.meeting).sort(), ['2027-02-18', '2027-04-15']);
-    const again = prepareFullRegeneration(data, dated.cycle, ['c2', 'c3'], () => `again-${++counter}`).cycle;
-    const repeated = slotChanges(cycle.slots, dateRegeneratedSlots(data, again, ['c2', 'c3']).cycle.slots);
-    assert.deepEqual(repeated.removedSlotIds.sort(), ['old-feb', 'old-jan']);
-    assert.ok(repeated.newSlots.every((slot) => slot.id.startsWith('again-')));
+    assert.deepEqual(changes.removedSlotIds, []);
+    assert.deepEqual(changes.newSlots.map((slot) => slot.month), ['2027-04']);
+    // The January date can no longer be used, so it is cleared on the server rather than kept.
+    assert.deepEqual(changes.datedSlots, [{ id: 'old-jan', meeting: null }, { id: 'old-feb', meeting: '2027-02-18' },
+      { id: `${mode}-1`, meeting: '2027-04-15' }]);
+    const again = prepareFullRegeneration(data, dated.cycle, ['c2', 'c3'], () => `again-${++counter}`, { keepLocked: false }).cycle;
+    assert.deepEqual(again.slots.map((slot) => slot.id), dated.cycle.slots.map((slot) => slot.id));
   }
+});
+
+test('regeneration keeps locked assignments with their meetings and dates by default', () => {
+  const data = seed();
+  data.clubs = [{ ...data.clubs[0], cadence: 1, meetingWeekday: 4, meetingOccurrence: 3, skipMonths: 4, history: [] }];
+  data.ballots = [];
+  const cycle = { ...data.cycles[0], startsOn: '2027-01-01', endsOn: '2027-04-30', deadline: '2026-12-01',
+    finalized: { c1: ['t1'] }, slots: [
+      { id: 'jan', clubId: 'c1', month: '2027-01', meeting: '2027-01-25' },
+      { id: 'feb', clubId: 'c1', month: '2027-02', meeting: '2027-02-01' },
+    ] };
+  const locked = { id: 'locked-a', cycleId: cycle.id, slotId: 'feb', clubId: 'c1', kitId: 'k1',
+    ready: '2027-01-11', meeting: '2027-02-01', due: '2027-02-08', locked: true };
+  const unlocked = { ...locked, id: 'free-a', slotId: 'jan', kitId: 'k2', ready: '2027-01-04', meeting: '2027-01-25', due: '2027-02-01', locked: false };
+  data.assignments = [locked, unlocked];
+  data.cycles = [cycle];
+  let counter = 0;
+  const prepared = prepareFullRegeneration(data, cycle, [], () => `new-${++counter}`);
+  assert.deepEqual(prepared.keptSlotIds, ['feb']);
+  assert.deepEqual(prepared.data.assignments, [locked]);
+  const dated = dateRegeneratedSlots(data, prepared.cycle, [], prepared.keptSlotIds);
+  const feb = dated.cycle.slots.find((slot) => slot.id === 'feb');
+  assert.equal(feb?.meeting, '2027-02-01');
+  assert.equal(dated.cycle.slots.find((slot) => slot.id === 'jan')?.meeting, '2027-01-21');
+  assert.equal(dated.cycle.slots.filter((slot) => slot.month === '2027-02').length, 1);
+  const result = draft(prepared.data, dated.cycle, true);
+  assert.deepEqual(result.assignments.find((a) => a.id === locked.id), locked);
+  assert.deepEqual(regenerationUnlockIds(data.assignments, cycle.id, [], [locked]), []);
+  assert.deepEqual(regenerationUnlockIds(data.assignments, cycle.id, []), ['locked-a']);
 });
 
 test('full generation creates and dates slots for shown clubs even when none existed', () => {
@@ -96,7 +126,7 @@ test('full generation includes a slotless shown club alongside existing clubs', 
   let counter = 0;
   const result = prepareFullRegeneration(data, cycle, [], () => `new-${++counter}`).cycle;
   assert.deepEqual(result.slots.filter((slot) => slot.clubId === 'c2').map((slot) => slot.month), ['2027-01', '2027-02']);
-  assert.ok(!result.slots.some((slot) => slot.id === 'old'));
+  assert.ok(result.slots.some((slot) => slot.id === 'old' && slot.month === '2027-01'));
   assert.throws(() => prepareFullRegeneration(data, { ...cycle, slots: [{ ...cycle.slots[0], clubId: 'missing' }] }, [], () => 'new'),
     /unavailable clubs/);
 });

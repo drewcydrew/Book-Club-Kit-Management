@@ -9,9 +9,9 @@ async function getCycle(c, cycleId) {
   const cycle = await one(c, `SELECT id,name,to_char(deadline,'YYYY-MM-DD') AS deadline,to_char(starts_on,'YYYY-MM-DD') AS "startsOn",to_char(ends_on,'YYYY-MM-DD') AS "endsOn",status,revision FROM cycles WHERE id=$1`, [cycleId], 'Cycle');
   cycle.slots = (await c.query(`SELECT id,club_id AS "clubId",month,to_char(meeting,'YYYY-MM-DD') AS meeting FROM meeting_slots WHERE cycle_id=$1 ORDER BY month,club_id,id`, [cycleId])).rows;
   cycle.finalized = Object.create(null);
-  const groups = await c.query('SELECT club_id FROM finalized_groups WHERE cycle_id=$1', [cycleId]);
+  const groups = await c.query('SELECT club_id FROM finalized_groups WHERE cycle_id=$1 AND club_id IN (SELECT id FROM clubs WHERE archived_at IS NULL)', [cycleId]);
   for (const row of groups.rows) cycle.finalized[row.club_id] = [];
-  const rankings = await c.query('SELECT club_id,title_id FROM finalized_rankings WHERE cycle_id=$1 ORDER BY club_id,rank', [cycleId]);
+  const rankings = await c.query('SELECT club_id,title_id FROM finalized_rankings WHERE cycle_id=$1 AND club_id IN (SELECT id FROM clubs WHERE archived_at IS NULL) ORDER BY club_id,rank', [cycleId]);
   for (const row of rankings.rows) (cycle.finalized[row.club_id] ||= []).push(row.title_id);
   return cycle;
 }
@@ -42,7 +42,7 @@ function validate(b) {
 }
 router.get('/cycles', async (_req, res) => {
   const cycles = await withTransaction(async (c) => {
-    const ids = await c.query('SELECT id FROM cycles ORDER BY id');
+    const ids = await c.query('SELECT id FROM cycles WHERE archived_at IS NULL ORDER BY id');
     return Promise.all(ids.rows.map((r) => getCycle(c, r.id)));
   }, { readOnly: true });
   res.json(cycles);
@@ -65,7 +65,7 @@ router.post('/cycles/:cycleId/reopen', async (req, res) => {
   const b = object(req.body); const rev = expected(b.revision); const cycleId = id(req.params.cycleId);
   if (b.acknowledge !== true) throw new HttpError(400, 'Confirm the effects of reopening this cycle.');
   const result = await transaction(async (c) => {
-    const old = await one(c, 'SELECT status,revision FROM cycles WHERE id=$1 FOR UPDATE', [cycleId], 'Cycle');
+    const old = await one(c, 'SELECT status,revision FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE', [cycleId], 'Cycle');
     stale(old.revision, rev);
     if (!['drafted','published'].includes(old.status)) throw new HttpError(409, 'Only a drafted or published cycle can be reopened.');
     await takeCheckpoint(c, cycleId, { reason: 'before_reopen', createdBy: req.auth?.uid });
@@ -78,7 +78,7 @@ router.post('/cycles/:cycleId/discard-schedule', async (req, res) => {
   const b = object(req.body); const rev = expected(b.revision); const cycleId = id(req.params.cycleId);
   if (b.acknowledge !== true) throw new HttpError(400, 'Confirm discarding this schedule.');
   const result = await transaction(async (c) => {
-    const old = await one(c, 'SELECT status,revision FROM cycles WHERE id=$1 FOR UPDATE', [cycleId], 'Cycle');
+    const old = await one(c, 'SELECT status,revision FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE', [cycleId], 'Cycle');
     stale(old.revision, rev);
     await takeCheckpoint(c, cycleId, { reason: 'before_discard', createdBy: req.auth?.uid });
     const removed = await c.query('DELETE FROM schedule_assignments WHERE cycle_id=$1', [cycleId]);
@@ -92,7 +92,7 @@ router.post('/cycles/:cycleId/slots', async (req, res) => {
   const b = object(req.body); const rev = expected(b.revision); const cycleId = id(req.params.cycleId);
   const clubId = id(b.clubId, 'clubId'); const month = yearMonth(b.month, 'month');
   const result = await transaction(async (c) => {
-    const old = await one(c, `SELECT status,revision,to_char(starts_on,'YYYY-MM') AS "startMonth",to_char(ends_on,'YYYY-MM') AS "endMonth" FROM cycles WHERE id=$1 FOR UPDATE`, [cycleId], 'Cycle');
+    const old = await one(c, `SELECT status,revision,to_char(starts_on,'YYYY-MM') AS "startMonth",to_char(ends_on,'YYYY-MM') AS "endMonth" FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE`, [cycleId], 'Cycle');
     stale(old.revision, rev);
     if (!['collecting','drafted'].includes(old.status)) throw new HttpError(409, 'Meetings can only be added to a collecting or drafted cycle.');
     if (month < old.startMonth || month > old.endMonth) throw new HttpError(400, 'The month must fall within the cycle range.');
@@ -107,7 +107,7 @@ router.post('/cycles/:cycleId/slots', async (req, res) => {
 router.put('/cycles/:cycleId', async (req, res) => {
   const b = validate(req.body); const rev = expected(req.body.revision); const cycleId = id(req.params.cycleId);
   const result = await transaction(async (c) => {
-    const old = await one(c, 'SELECT status,revision FROM cycles WHERE id=$1 FOR UPDATE', [cycleId], 'Cycle'); stale(old.revision,rev);
+    const old = await one(c, 'SELECT status,revision FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE', [cycleId], 'Cycle'); stale(old.revision,rev);
     if (['drafted','published'].includes(old.status) || ['drafted','published'].includes(b.status)) throw new HttpError(409, 'Use the schedule endpoint for draft or publication changes.');
     if (old.status === 'collecting' && b.status === 'open') throw new HttpError(409, 'An active voting cycle cannot be reopened as a new cycle.');
     const existing = (await c.query(`SELECT id,cycle_id AS "cycleId",club_id AS "clubId",month,to_char(meeting,'YYYY-MM-DD') AS meeting
@@ -117,6 +117,10 @@ router.put('/cycles/:cycleId', async (req, res) => {
     const submitted = new Map(b.slots.map((s) => [s.id,s]));
     const changed = (a,b) => a.clubId !== b.clubId || a.month !== b.month || a.meeting !== b.meeting;
     const removedIds = existing.filter((s) => !submitted.has(s.id) || changed(s,submitted.get(s.id))).map((s) => s.id);
+    // Changing a meeting here replaces it, which would drop its assignment. Assigned meetings
+    // are changed in the schedule editor instead, where the assignment moves with them.
+    const assigned = await c.query('SELECT 1 FROM schedule_assignments WHERE cycle_id=$1 AND slot_id=ANY($2::text[]) LIMIT 1', [cycleId,removedIds]);
+    if (assigned.rowCount) throw new HttpError(409, 'This meeting has an assignment. Change or remove it in the schedule editor, so the assignment is kept or removed deliberately.');
     if (removedIds.length) await takeCheckpoint(c, cycleId, { reason: 'before_slot_edit', createdBy: req.auth?.uid });
     await c.query('DELETE FROM schedule_assignments WHERE cycle_id=$1 AND slot_id=ANY($2::text[])', [cycleId,removedIds]);
     await c.query('DELETE FROM meeting_slots WHERE cycle_id=$1 AND id=ANY($2::text[])', [cycleId,removedIds]);
@@ -132,7 +136,8 @@ router.put('/cycles/:cycleId', async (req, res) => {
 });
 router.delete('/cycles/:cycleId', async (req, res) => {
   await transaction(async (c) => {
-    const cycleId = id(req.params.cycleId); const row = await one(c,'SELECT revision FROM cycles WHERE id=$1 FOR UPDATE',[cycleId],'Cycle'); stale(row.revision,expected(Number(req.get('If-Match'))));
+    const cycleId = id(req.params.cycleId); const row = await one(c,'SELECT revision,archived_at IS NOT NULL AS archived FROM cycles WHERE id=$1 FOR UPDATE',[cycleId],'Cycle'); stale(row.revision,expected(Number(req.get('If-Match'))));
+    if (!row.archived) throw new HttpError(409, 'Archive the cycle before deleting it permanently.');
     await takeCheckpoint(c, cycleId, { reason: 'before_cycle_delete', createdBy: req.auth?.uid });
     // Child rows first, in foreign-key order, since cycle references are ON DELETE RESTRICT.
     for (const table of ['schedule_assignments','finalized_rankings','finalized_groups','ballot_marks','ballots','meeting_slots']) {

@@ -31,21 +31,22 @@ function summarize(slots, assignments) {
 // transaction. Automatic checkpoints are skipped when there is nothing to lose, or when the
 // most recent checkpoint has the same content for the same reason, so repeated saves don't
 // pile up duplicates while each kind of destructive action still shows in the history.
-async function takeCheckpoint(c, cycleId, { kind = 'auto', reason, label = null, createdBy = null }) {
+async function takeCheckpoint(c, cycleId, { kind = 'auto', reason, label = null, createdBy = null, clubId = null }) {
   const current = await readSchedule(c, cycleId);
   if (!current) return null;
   const { cycle, slots, assignments } = current;
   const contentHash = hash({ slots, assignments });
   if (kind === 'auto') {
     if (!slots.length && !assignments.length) return null;
-    const latest = await c.query('SELECT id,content_hash,reason FROM schedule_checkpoints WHERE cycle_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1', [cycleId]);
-    if (latest.rowCount && latest.rows[0].content_hash === contentHash && latest.rows[0].reason === reason) return latest.rows[0].id;
+    const latest = await c.query('SELECT id,content_hash,reason,club_id FROM schedule_checkpoints WHERE cycle_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1', [cycleId]);
+    const last = latest.rows[0];
+    if (last && last.content_hash === contentHash && last.reason === reason && last.club_id === clubId) return last.id;
   }
   const checkpointId = randomUUID();
-  await c.query(`INSERT INTO schedule_checkpoints(id,cycle_id,cycle_name,kind,reason,label,created_by,cycle_status,cycle_revision,content_hash,payload,summary)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+  await c.query(`INSERT INTO schedule_checkpoints(id,cycle_id,cycle_name,kind,reason,label,created_by,cycle_status,cycle_revision,content_hash,payload,summary,club_id)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
     [checkpointId, cycleId, cycle.name, kind, reason, label, createdBy, cycle.status, cycle.revision, contentHash,
-      JSON.stringify({ slots, assignments }), JSON.stringify(summarize(slots, assignments))]);
+      JSON.stringify({ slots, assignments }), JSON.stringify(summarize(slots, assignments)), clubId]);
   return checkpointId;
 }
 
@@ -82,23 +83,31 @@ function scheduleChanges(before, after) {
 
 // Works out what restoring a checkpoint would do to the live schedule: which rows can come
 // back, which can't (and why), the resulting warnings and changes, and a token that
-// confirms the preview is still accurate when the restore is applied.
-async function restorePlan(c, checkpointId) {
+// confirms the preview is still accurate when the restore is applied. With clubId, only that
+// club's meetings and assignments come back from the checkpoint; every other club keeps its
+// live schedule. That is how a restored club gets its archived meetings back.
+async function restorePlan(c, checkpointId, { clubId = null } = {}) {
   const checkpoint = (await c.query('SELECT id,cycle_id AS "cycleId",payload FROM schedule_checkpoints WHERE id=$1', [checkpointId])).rows[0];
   if (!checkpoint) throw new HttpError(404, 'Checkpoint not found.');
   const cycle = (await c.query(`SELECT id,name,status,revision,to_char(deadline,'YYYY-MM-DD') AS deadline,
-    to_char(starts_on,'YYYY-MM') AS "startMonth",to_char(ends_on,'YYYY-MM') AS "endMonth" FROM cycles WHERE id=$1 FOR UPDATE`, [checkpoint.cycleId])).rows[0];
+    to_char(starts_on,'YYYY-MM') AS "startMonth",to_char(ends_on,'YYYY-MM') AS "endMonth",archived_at IS NOT NULL AS archived FROM cycles WHERE id=$1 FOR UPDATE`, [checkpoint.cycleId])).rows[0];
   if (!cycle) throw new HttpError(409, 'The cycle this checkpoint belongs to has been deleted, so it cannot be restored here.');
+  if (cycle.archived) throw new HttpError(409, 'This cycle is archived. Restore the cycle before restoring its schedule.');
+  delete cycle.archived;
   const current = await readSchedule(c, cycle.id);
-  const { slots, assignments } = checkpoint.payload;
-  const clubIds = new Set((await c.query('SELECT id FROM clubs WHERE id=ANY($1::text[])', [[...new Set(slots.map((s) => s.clubId))]])).rows.map((r) => r.id));
+  const ofClub = (row) => clubId === null || row.clubId === clubId;
+  const slots = checkpoint.payload.slots.filter(ofClub);
+  const assignments = checkpoint.payload.assignments.filter(ofClub);
+  const clubRows = (await c.query('SELECT id,archived_at IS NOT NULL AS archived FROM clubs WHERE id=ANY($1::text[])', [[...new Set(slots.map((s) => s.clubId))]])).rows;
+  const clubIds = new Set(clubRows.filter((r) => !r.archived).map((r) => r.id));
+  const archivedClubIds = new Set(clubRows.filter((r) => r.archived).map((r) => r.id));
   const kitIds = new Set((await c.query('SELECT id FROM kits WHERE id=ANY($1::text[])', [[...new Set(assignments.map((a) => a.kitId))]])).rows.map((r) => r.id));
   const takenSlotIds = new Set((await c.query('SELECT id FROM meeting_slots WHERE cycle_id<>$1 AND id=ANY($2::text[])', [cycle.id, slots.map((s) => s.id)])).rows.map((r) => r.id));
   const takenAssignmentIds = new Set((await c.query('SELECT id FROM schedule_assignments WHERE cycle_id<>$1 AND (id=ANY($2::text[]) OR slot_id=ANY($3::text[]))',
     [cycle.id, assignments.map((a) => a.id), assignments.map((a) => a.slotId)])).rows.map((r) => r.id));
   const dropped = [];
   const restoredSlots = slots.filter((slot) => {
-    const reason = !clubIds.has(slot.clubId) ? 'clubMissing'
+    const reason = archivedClubIds.has(slot.clubId) ? 'clubArchived' : !clubIds.has(slot.clubId) ? 'clubMissing'
       : slot.month < cycle.startMonth || slot.month > cycle.endMonth ? 'outsideCycle'
       : takenSlotIds.has(slot.id) ? 'idInUse' : null;
     if (reason) dropped.push({ kind: 'meeting', id: slot.id, clubId: slot.clubId, month: slot.month, reason });
@@ -114,13 +123,16 @@ async function restorePlan(c, checkpointId) {
   if (!['collecting', 'drafted', 'published'].includes(cycle.status)) {
     throw new HttpError(409, 'Start collecting preferences on this cycle before restoring a schedule into it.');
   }
-  const proposal = draftProposal(current, restoredSlots, `${checkpointId}:${cycle.revision}`, restoredAssignments.map((a) => ({ ...a, cycleId: cycle.id })));
+  // For a single club, the other clubs' live meetings and assignments are part of the target.
+  const others = { slots: current.slots.filter((s) => !ofClub(s)), assignments: current.assignments.filter((a) => !ofClub(a)) };
+  const proposal = draftProposal(current, [...others.slots, ...restoredSlots], `${checkpointId}:${clubId ?? ''}:${cycle.revision}`,
+    [...others.assignments, ...restoredAssignments].map((a) => ({ ...a, cycleId: cycle.id })));
   const draft = (await c.query('SELECT revision,updated_at AS "updatedAt" FROM cycle_working_drafts WHERE cycle_id=$1 FOR UPDATE', [cycle.id])).rows[0] ?? null;
   const settings = (await c.query('SELECT loan_days,buffer_days FROM lending_settings WHERE singleton=true')).rows[0];
   const { warnings, inputs } = await scheduleWarnings(c, { cycleId: cycle.id, cycleStatus: cycle.status, assignments: proposal.assignments, settings });
   const changes = scheduleChanges(current, proposal.after);
-  const token = hash({ checkpointId, cycle, current, proposal, dropped, draft, settings, warnings, inputs });
-  return { checkpointId, cycle, proposal, draft, dropped, warnings, changes, token };
+  const token = hash({ checkpointId, clubId, cycle, current, proposal, dropped, draft, settings, warnings, inputs });
+  return { checkpointId, clubId, cycle, proposal, draft, dropped, warnings, changes, token };
 }
 
 // Expresses restored meetings and assignments as a working-draft proposal relative to the

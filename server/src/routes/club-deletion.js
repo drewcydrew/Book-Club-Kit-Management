@@ -4,8 +4,10 @@ const { transaction, one, stale } = require('./workflow-util');
 const { checkpointCycles } = require('./checkpoint-util');
 
 async function deletionSnapshot(c, clubId, expectedRevision) {
-  const club = await one(c, 'SELECT id,name,revision FROM clubs WHERE id=$1 FOR UPDATE', [clubId], 'Club');
+  const club = await one(c, 'SELECT id,name,revision,archived_at IS NOT NULL AS archived FROM clubs WHERE id=$1 FOR UPDATE', [clubId], 'Club');
   stale(club.revision, expectedRevision);
+  if (!club.archived) throw new HttpError(409, 'Archive the club before deleting it permanently.');
+  delete club.archived;
   const rows = async (sql) => (await c.query(sql, [clubId])).rows;
   const memberships = await rows('SELECT club_id,person_id,leader FROM memberships WHERE club_id=$1 ORDER BY person_id');
   const membershipVersions = await rows('SELECT club_id,revision FROM membership_versions WHERE club_id=$1');

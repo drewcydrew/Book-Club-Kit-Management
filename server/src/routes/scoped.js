@@ -7,6 +7,9 @@ const { titleColumns, clubColumns, kitSelect, linksSelect } = require('./shared-
 const router = express.Router();
 const views = new Set(['home', 'preferences', 'schedule', 'catalog', 'clubs', 'cycles', 'circulation', 'admin']);
 const memberViews = new Set(['home', 'preferences', 'schedule']);
+// Archived clubs and cycles are left out of every view; staff see them listed separately.
+const ACTIVE_CLUBS = '(SELECT id FROM clubs WHERE archived_at IS NULL)';
+const ACTIVE_CYCLES = '(SELECT id FROM cycles WHERE archived_at IS NULL)';
 
 async function loadBallots(c, condition, params) {
   const ballots = (await c.query(`SELECT b.cycle_id AS "cycleId",b.club_id AS "clubId",b.person_id AS "personId",b.revision
@@ -32,10 +35,10 @@ async function loadView(c, personId, view) {
     throw new HttpError(409, 'View is unavailable for this user. Refresh the user list.');
   }
   const memberClubs = member
-    ? (await c.query('SELECT club_id FROM memberships WHERE person_id=$1 ORDER BY club_id', [personId])).rows.map((row) => row.club_id)
+    ? (await c.query(`SELECT club_id FROM memberships WHERE person_id=$1 AND club_id IN ${ACTIVE_CLUBS} ORDER BY club_id`, [personId])).rows.map((row) => row.club_id)
     : [];
   const scopeClubs = member;
-  const clubsWhere = scopeClubs ? ' WHERE id=ANY($1::text[])' : '';
+  const clubsWhere = scopeClubs ? ' WHERE id=ANY($1::text[]) AND archived_at IS NULL' : ' WHERE archived_at IS NULL';
   const clubParams = scopeClubs ? [memberClubs] : [];
   const needsClubs = member || ['clubs', 'cycles', 'preferences', 'schedule'].includes(view);
   const needsMemberships = member || ['clubs', 'cycles', 'preferences', 'schedule'].includes(view);
@@ -52,15 +55,15 @@ async function loadView(c, personId, view) {
   if (needsClubs) {
     data.clubs = (await c.query(`SELECT ${clubColumns} FROM clubs${clubsWhere} ORDER BY id`, clubParams)).rows;
     data.membershipRevisions = (await c.query(
-      `SELECT club_id AS "clubId",revision FROM membership_versions${scopeClubs ? ' WHERE club_id=ANY($1::text[])' : ''} ORDER BY club_id`, clubParams)).rows;
+      `SELECT club_id AS "clubId",revision FROM membership_versions WHERE club_id IN ${ACTIVE_CLUBS}${scopeClubs ? ' AND club_id=ANY($1::text[])' : ''} ORDER BY club_id`, clubParams)).rows;
   }
   if (needsMemberships) {
     data.memberships = (await c.query(
-      `SELECT person_id AS "personId",club_id AS "clubId",leader FROM memberships${member ? ' WHERE person_id=$1' : ''} ORDER BY club_id,person_id`,
+      `SELECT person_id AS "personId",club_id AS "clubId",leader FROM memberships WHERE club_id IN ${ACTIVE_CLUBS}${member ? ' AND person_id=$1' : ''} ORDER BY club_id,person_id`,
       member ? [personId] : [])).rows;
   }
   if (needsCycles) {
-    const cycleFilter = member && view === 'schedule' ? " WHERE status='published'" : '';
+    const cycleFilter = member && view === 'schedule' ? " WHERE archived_at IS NULL AND status='published'" : ' WHERE archived_at IS NULL';
     data.cycles = (await c.query(`SELECT id,name,to_char(deadline,'YYYY-MM-DD') AS deadline,
       to_char(starts_on,'YYYY-MM-DD') AS "startsOn",to_char(ends_on,'YYYY-MM-DD') AS "endsOn",status,revision
       FROM cycles${cycleFilter} ORDER BY id`)).rows.map((cycle) => ({ ...cycle, slots: [], finalized: {} }));
@@ -80,12 +83,14 @@ async function loadView(c, personId, view) {
     }
   }
   if (needsBallots) {
-    const condition = member ? ' WHERE b.club_id=ANY($1::text[]) AND b.person_id=$2' : '';
+    const active = ` b.cycle_id IN ${ACTIVE_CYCLES} AND b.club_id IN ${ACTIVE_CLUBS}`;
+    const condition = member ? ` WHERE${active} AND b.club_id=ANY($1::text[]) AND b.person_id=$2` : ` WHERE${active}`;
     const params = member ? [memberClubs, personId] : [];
     data.ballots = await loadBallots(c, condition, params);
   }
   if (needsAssignments) {
-    const where = member ? " WHERE club_id=ANY($1::text[]) AND cycle_id IN (SELECT id FROM cycles WHERE status='published')" : '';
+    const where = member ? " WHERE club_id=ANY($1::text[]) AND cycle_id IN (SELECT id FROM cycles WHERE status='published' AND archived_at IS NULL)"
+      : ` WHERE cycle_id IN ${ACTIVE_CYCLES}`;
     data.assignments = (await c.query(`SELECT id,cycle_id AS "cycleId",slot_id AS "slotId",club_id AS "clubId",kit_id AS "kitId",
       to_char(ready,'YYYY-MM-DD') AS ready,to_char(meeting,'YYYY-MM-DD') AS meeting,to_char(due,'YYYY-MM-DD') AS due,locked
       FROM schedule_assignments${where} ORDER BY cycle_id,slot_id`, member ? [memberClubs] : [])).rows;
@@ -114,6 +119,14 @@ async function loadView(c, personId, view) {
     data.history = [...history].map(([clubId, titles]) => ({ clubId, titles }));
   }
   if (view === 'clubs') data.links = (await c.query(linksSelect)).rows;
+  if (!member && view === 'clubs') {
+    data.archivedClubs = (await c.query(`SELECT id,name,branch,archived_at AS "archivedAt",archived_by AS "archivedBy",revision
+      FROM clubs WHERE archived_at IS NOT NULL ORDER BY archived_at DESC,id`)).rows;
+  }
+  if (!member && view === 'cycles') {
+    data.archivedCycles = (await c.query(`SELECT id,name,status,archived_at AS "archivedAt",archived_by AS "archivedBy",revision
+      FROM cycles WHERE archived_at IS NOT NULL ORDER BY archived_at DESC,id`)).rows;
+  }
   if (view === 'circulation') {
     data.events = (await c.query(`SELECT id,kit_id AS "kitId",action,at,notes,returned_copies AS "returnedCopies",
       missing_components AS "missingComponents" FROM circulation_events ORDER BY at,id`)).rows.map((event) => {
@@ -141,7 +154,7 @@ router.get('/users/:personId/enrolment', async (req, res) => {
     if (person.role !== 'member') throw new HttpError(409, 'Enrolment is unavailable for this user. Refresh the user list.');
     return (await c.query(`SELECT c.id,c.name,COALESCE(v.revision,0) AS revision,
       EXISTS (SELECT 1 FROM memberships m WHERE m.club_id=c.id AND m.person_id=$1) AS enrolled
-      FROM clubs c LEFT JOIN membership_versions v ON v.club_id=c.id ORDER BY c.id`, [personId])).rows;
+      FROM clubs c LEFT JOIN membership_versions v ON v.club_id=c.id WHERE c.archived_at IS NULL ORDER BY c.id`, [personId])).rows;
   }, { readOnly: true });
   res.json(clubs);
 });
@@ -153,7 +166,7 @@ router.get('/users/:personId/clubs/:clubId/cycles/:cycleId/review', async (req, 
   const ballots = await withTransaction(async (c) => {
     if (!req.auth) await require('../auth').requireDemoMember(personId, c);
     await one(c, 'SELECT 1 FROM memberships WHERE person_id=$1 AND club_id=$2 AND leader=true', [personId, clubId], 'Club leader');
-    await one(c, 'SELECT id FROM cycles WHERE id=$1', [cycleId], 'Cycle');
+    await one(c, 'SELECT id FROM cycles WHERE id=$1 AND archived_at IS NULL', [cycleId], 'Cycle');
     return loadBallots(c, ' WHERE b.club_id=$1 AND b.cycle_id=$2', [clubId, cycleId]);
   }, { readOnly: true });
   res.json(ballots);
@@ -161,7 +174,7 @@ router.get('/users/:personId/clubs/:clubId/cycles/:cycleId/review', async (req, 
 
 router.get('/club-schedules', async (_req, res) => {
   const clubs = await withTransaction(async (c) =>
-    (await c.query('SELECT id,name,branch FROM clubs ORDER BY name,id')).rows, { readOnly: true });
+    (await c.query('SELECT id,name,branch FROM clubs WHERE archived_at IS NULL ORDER BY name,id')).rows, { readOnly: true });
   res.json(clubs);
 });
 
@@ -183,10 +196,10 @@ function rankTitles(ballots, cycleId) {
 router.get('/club-schedules/:clubId', async (req, res) => {
   const clubId = id(req.params.clubId, 'clubId');
   const data = await withTransaction(async (c) => {
-    const club = await one(c, `SELECT ${clubColumns} FROM clubs WHERE id=$1`, [clubId], 'Club');
+    const club = await one(c, `SELECT ${clubColumns} FROM clubs WHERE id=$1 AND archived_at IS NULL`, [clubId], 'Club');
     const allCycles = (await c.query(`SELECT id,name,to_char(deadline,'YYYY-MM-DD') AS deadline,
       to_char(starts_on,'YYYY-MM-DD') AS "startsOn",to_char(ends_on,'YYYY-MM-DD') AS "endsOn",status,revision
-      FROM cycles WHERE status='published' ORDER BY id`)).rows.map((cycle) => ({ ...cycle, slots: [], finalized: {} }));
+      FROM cycles WHERE status='published' AND archived_at IS NULL ORDER BY id`)).rows.map((cycle) => ({ ...cycle, slots: [], finalized: {} }));
     const cycleById = new Map(allCycles.map((cycle) => [cycle.id, cycle]));
     const slots = (await c.query(`SELECT cycle_id,id,club_id AS "clubId",month,to_char(meeting,'YYYY-MM-DD') AS meeting
       FROM meeting_slots WHERE club_id=$1 AND cycle_id=ANY($2::text[]) ORDER BY month,id`, [clubId, [...cycleById.keys()]])).rows;

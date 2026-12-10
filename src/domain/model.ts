@@ -134,6 +134,11 @@ export interface Library {
   revision: number;
 }
 
+// Archived clubs and cycles are hidden everywhere else; staff can restore them or, once
+// archived, delete them permanently.
+export type ArchivedClub = { id: string; name: string; branch: string; archivedAt: string; archivedBy: string | null; revision: number };
+export type ArchivedCycle = { id: string; name: string; status: Cycle['status']; archivedAt: string; archivedBy: string | null; revision: number };
+
 export interface Data {
   version: 1;
   library: Library;
@@ -148,4 +153,6 @@ export interface Data {
   assignments: Assignment[];
   events: Event[];
   selectedPersonId: string;
+  archivedClubs?: ArchivedClub[];
+  archivedCycles?: ArchivedCycle[];
 }
