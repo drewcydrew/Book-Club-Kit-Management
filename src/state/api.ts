@@ -1,5 +1,6 @@
 import type { Assignment, Ballot, Club, Cycle, Event, Kit, KitLabel, Library, Mark, Membership, Person, Title } from '../domain/model';
 import type { AssignmentIssue } from '../domain/assignment-issue';
+import type { DraftPayload } from '../domain/schedule-draft';
 
 export type SharedTitle = Title & { revision: number };
 export type SharedKit = Kit & { revision: number };
@@ -578,6 +579,54 @@ export async function validateSchedule(cycleId: string, assignments: Assignment[
 export async function saveValidatedSchedule(cycleId: string, assignments: Assignment[], revision: number, publish: boolean, unlockIds: string[], token: string, basis?: ScheduleBasis, slotChanges: SlotChanges = noSlotChanges): Promise<number> {
   return requireRevision(await request(`/api/cycles/${encodeURIComponent(cycleId)}/schedule`, 'PUT',
     { assignments, revision, publish, unlockIds, ...slotChanges, validationToken: token, acknowledge: true, ...(basis ? { basis } : {}) }));
+}
+
+export type WorkingDraft = { cycleId: string; baseRevision: number; revision: number; payload: DraftPayload; updatedBy: string | null; updatedAt: string };
+
+function isSlotChange(value: unknown): boolean {
+  return isObject(value) && isString(value.id);
+}
+function isWorkingDraft(value: unknown): value is WorkingDraft {
+  if (!isObject(value) || !isString(value.cycleId) || !isNumber(value.baseRevision) || !isNumber(value.revision) || !isString(value.updatedAt)) return false;
+  const payload = value.payload;
+  return isObject(payload) && Array.isArray(payload.assignments) && payload.assignments.every(isAssignment) &&
+    Array.isArray(payload.newSlots) && payload.newSlots.every(isSlotChange) && isStringArray(payload.removedSlotIds) &&
+    Array.isArray(payload.datedSlots) && payload.datedSlots.every(isSlotChange) && isStringArray(payload.unlockIds);
+}
+function requireDraft(value: unknown): WorkingDraft {
+  if (!isWorkingDraft(value)) throw new Error('Server returned an invalid schedule draft; refresh before retrying.');
+  return value;
+}
+const draftPath = (cycleId: string) => `/api/cycles/${encodeURIComponent(cycleId)}/draft`;
+
+// The cycle's working draft, or null when there is none.
+export async function loadDraft(cycleId: string, signal?: AbortSignal): Promise<WorkingDraft | null> {
+  const value = await request(draftPath(cycleId), 'GET', undefined, undefined, signal);
+  return value === null ? null : requireDraft(value);
+}
+
+// Creates the draft (revision 0) or replaces it. The live schedule is not changed.
+export async function saveDraft(cycleId: string, revision: number, baseRevision: number, payload: DraftPayload): Promise<WorkingDraft> {
+  return requireDraft(await request(draftPath(cycleId), 'PUT', { revision, baseRevision, ...payload }));
+}
+
+export async function discardDraft(cycleId: string, revision: number): Promise<void> {
+  await request(draftPath(cycleId), 'DELETE', undefined, revision);
+}
+
+// Checks the draft exactly as publishing would, against the live schedule.
+export async function validateDraft(cycleId: string, revision: number): Promise<ScheduleValidation> {
+  const value = await request(`${draftPath(cycleId)}/validate`, 'POST', { revision });
+  if (!isObject(value) || !isString(value.token) || !Array.isArray(value.warnings) ||
+      !value.warnings.every((warning: unknown) => isObject(warning) && isString(warning.slotId) && isObject(warning.issue) && isString(warning.issue.kind))) {
+    throw new Error('Server returned invalid schedule validation; refresh before retrying.');
+  }
+  return { token: value.token, warnings: value.warnings };
+}
+
+// Replaces the live schedule with the draft (after a server-side checkpoint) and removes the draft.
+export async function publishDraft(cycleId: string, revision: number, token: string): Promise<number> {
+  return requireRevision(await request(`${draftPath(cycleId)}/publish`, 'POST', { revision, validationToken: token, acknowledge: true }));
 }
 
 export async function saveSettings(library: Library): Promise<number> {

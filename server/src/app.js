@@ -22,6 +22,7 @@ app.use((request, response, next) => {
 });
 app.put('/api/cycles/:cycleId/schedule', express.json({ limit: '2mb' }));
 app.post('/api/cycles/:cycleId/schedule/validate', express.json({ limit: '2mb' }));
+app.put('/api/cycles/:cycleId/draft', express.json({ limit: '2mb' }));
 app.use(express.json({ limit: '64kb' }));
 
 app.get('/health', (_request, response) => {
@@ -81,8 +82,9 @@ app.use('/api', require('./routes/users'));
 app.use('/api', require('./routes/scoped'));
 app.use('/api', require('./routes/cycles').router);
 app.use('/api', require('./routes/ballots').router);
-app.use('/api', require('./routes/schedules'));
+app.use('/api', require('./routes/schedules').router);
 app.use('/api', require('./routes/checkpoints'));
+app.use('/api', require('./routes/drafts'));
 app.use('/api', require('./routes/settings-history'));
 app.use('/api', require('./routes/circulation'));
 app.use('/api', require('./routes/shared'));

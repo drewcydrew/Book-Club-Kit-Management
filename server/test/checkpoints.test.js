@@ -100,21 +100,35 @@ test('checkpoints are taken before destructive schedule changes and can be resto
   const full = await req(`/api/checkpoints/${discardPoint.id}`);
   assert.equal(full.json.payload.assignments.length, 4);
 
-  // Restore: preview first, then apply with the preview's token.
+  // Restore: preview first, then apply with the preview's token. A restore loads the
+  // checkpoint into the working draft; the live schedule changes only when it is published.
   const preview = await req(`/api/checkpoints/${discardPoint.id}/restore/preview`, 'POST', {});
   assert.equal(preview.status, 200, JSON.stringify(preview.json));
   assert.deepEqual(preview.json.restored, { slots: 4, assignments: 4 });
   assert.deepEqual(preview.json.dropped, []);
-  assert.equal(preview.json.status, 'drafted');
+  assert.equal(preview.json.replacesDraft, false);
   assert.equal(preview.json.changes.filter((item) => item.change === 'assignmentAdded').length, 4);
   const restoreUrl = `/api/checkpoints/${discardPoint.id}/restore`;
   assert.equal((await req(restoreUrl, 'POST', { token: preview.json.token })).status, 400, 'acknowledgement is required');
   assert.equal((await req(restoreUrl, 'POST', { token: 'a'.repeat(64), acknowledge: true })).status, 409, 'a stale preview is rejected');
+  const again = await req(`/api/checkpoints/${discardPoint.id}/restore/preview`, 'POST', {});
+  assert.equal(again.json.token, preview.json.token, 'the same preview gives the same token');
   const restored = await req(restoreUrl, 'POST', { token: preview.json.token, acknowledge: true });
   assert.equal(restored.status, 200, JSON.stringify(restored.json));
+  assert.equal(restored.json.draftRevision, 1);
+  assert.deepEqual((await snapshot()).assignments, [], 'the live schedule is unchanged by a restore');
+  const draft = (await req(`${cycleUrl}/draft`)).json;
+  assert.equal(draft.payload.assignments.length, 4);
+  const replacing = await req(`/api/checkpoints/${discardPoint.id}/restore/preview`, 'POST', {});
+  assert.equal(replacing.json.replacesDraft, true, 'the preview warns that the draft will be replaced');
+  const validation = await req(`${cycleUrl}/draft/validate`, 'POST', { revision: draft.revision });
+  assert.equal(validation.status, 200, JSON.stringify(validation.json));
+  const published = await req(`${cycleUrl}/draft/publish`, 'POST', { revision: draft.revision, validationToken: validation.json.token, acknowledge: true });
+  assert.equal(published.status, 200, JSON.stringify(published.json));
   assert.deepEqual((await snapshot()).assignments, beforeDiscard);
-  assert.equal((await current()).status, 'drafted');
-  assert.equal((await checkpoints())[0].kind, 'pre_restore');
+  assert.equal((await current()).status, 'published');
+  assert.equal((await req(`${cycleUrl}/draft`)).json, null, 'publishing removes the draft');
+  assert.equal((await checkpoints())[0].reason, 'before_publish');
 
   // Manual checkpoints need a label.
   assert.equal((await req(`${cycleUrl}/checkpoints`, 'POST', {})).status, 400);

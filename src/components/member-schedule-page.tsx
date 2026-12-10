@@ -71,7 +71,7 @@ export function MemberSchedulePage({ editor, cycle }: { editor: ScheduleEditor; 
         meeting.assignment ? kitById.get(meeting.assignment.kitId)?.titleId : null,
         meeting.assignment ? titleById.has(kitById.get(meeting.assignment.kitId)?.titleId ?? '') : false])])}
       view={memberViewMode} onViewChange={setMemberViewMode} meetings={memberMeetings} today={today()}
-      emptyMessage={clubChoices.length === 0 ? 'You are not enrolled in any clubs. Enrol in a club on Home.' : !memberCycle ? 'No drafted or published schedules are available for your clubs.' : gridClubs.length === 0 ? 'Select clubs to see their schedule.' : 'No meetings are available for the selected clubs in this cycle.'}
+      emptyMessage={clubChoices.length === 0 ? 'You are not enrolled in any clubs. Enrol in a club on Home.' : !memberCycle ? 'No published schedules are available for your clubs yet.' : gridClubs.length === 0 ? 'Select clubs to see their schedule.' : 'No meetings are available for the selected clubs in this cycle.'}
       labels={data.kitLabels}
       titleFor={(assignment) => titleById.get(kitById.get(assignment.kitId)?.titleId ?? '')}
       titleIdFor={(assignment) => kitById.get(assignment.kitId)?.titleId}

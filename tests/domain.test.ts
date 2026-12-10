@@ -486,15 +486,16 @@ test('member meeting calendar groups visible enrolled assignments by month and d
   assert.deepEqual(calendar.map((m) => m.month), ['2026-01', '2026-02', '2026-03']);
   assert.deepEqual(calendar[1].days.map((d) => d.day), ['2026-02-01']);
   assert.deepEqual(calendar[1].days[0].assignments.map((a) => a.id), ['today', 'tie']);
-  assert.deepEqual(calendar[2].days[0].assignments.map((a) => a.id), ['drafted', 'future']);
-  assert.deepEqual(memberMeetingCalendar(data, ['c1']).flatMap((m) => m.days.map((d) => d.day)), ['2026-01-15', '2026-02-01', '2026-03-01']);
+  // Members see published cycles only; drafted and collecting cycles stay hidden.
+  assert.deepEqual(calendar[2].days[0].assignments.map((a) => a.id), ['future']);
+  assert.deepEqual(memberMeetingCalendar(data, ['c1']).flatMap((m) => m.days.map((d) => d.day)), ['2026-01-15', '2026-02-01']);
   assert.deepEqual(memberMeetingCalendar(data, []), []);
 });
 
 test('member schedule includes visible unassigned slots and orphan assignments without duplicating assigned slots', () => {
   const data = {
     cycles: [
-      { id: 'draft', status: 'drafted', slots: [
+      { id: 'draft', status: 'published', slots: [
         { id: 'assigned', clubId: 'c1', month: '2027-01', meeting: null },
         { id: 'open', clubId: 'c1', month: '2027-02', meeting: null },
         { id: 'other', clubId: 'c2', month: '2027-03', meeting: '2027-03-10' },

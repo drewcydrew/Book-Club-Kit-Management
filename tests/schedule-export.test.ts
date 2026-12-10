@@ -84,7 +84,7 @@ test('staff export uses selected clubs, local cycle slots and local assignments'
   const cycle = { ...data.cycles[0], slots: [...data.cycles[0].slots, { id: 'local', clubId: 'c1', month: '2027-03', meeting: null }] };
   data.assignments[0].meeting = '2027-01-20';
   const result = makeScheduleExport(data, ['c1'], cycle, true);
-  assert.match(result.label, /Unsaved local schedule/);
+  assert.match(result.label, /Unpublished draft/);
   assert.deepEqual(result.meetings.map((row) => row.slotId), ['s1', 's2', 'local']);
   assert.equal(result.meetings[0].meeting, '2027-01-20');
   assert.equal(result.meetings[0].barcode, 'KIT-101');
@@ -125,16 +125,21 @@ test('staff CSV and PDF contain only selected clubs, including their unassigned 
 
 test('member export includes selected clubs and visible cycles, including unassigned meetings', () => {
   const data = fixture();
+  // Members see published cycles only, so the drafted fixture cycle is left out until it is published.
+  assert.deepEqual(makeScheduleExport(data, ['c1']).meetings.map((row) => row.slotId), ['s4']);
+  data.cycles[0].status = 'published';
   const result = makeScheduleExport(data, ['c1']);
   assert.deepEqual(result.meetings.map((row) => row.slotId), ['s1', 's2', 's4']);
-  assert.deepEqual(result.meetings.map((row) => row.cycleStatus), ['drafted', 'drafted', 'published']);
+  assert.deepEqual(result.meetings.map((row) => row.cycleStatus), ['published', 'published', 'published']);
 });
 
 test('member exports include only the selected visible cycle and shown clubs', () => {
   const data = fixture();
+  assert.deepEqual(makeMemberScheduleExport(data, ['c1'], 'cycle1').meetings, [], 'a drafted cycle is not exported for members');
+  data.cycles[0].status = 'published';
   const selected = makeMemberScheduleExport(data, ['c1'], 'cycle1');
   assert.deepEqual(selected.meetings.map((row) => row.slotId), ['s1', 's2']);
-  assert.match(selected.label, /Draft cycle · drafted/);
+  assert.match(selected.label, /Draft cycle · published/);
   assert.ok(!scheduleCsv(selected).includes('Published cycle'));
   const published = makeMemberScheduleExport(data, ['c1'], 'published');
   assert.deepEqual(published.meetings.map((row) => row.slotId), ['s4']);
@@ -158,7 +163,7 @@ test('staff export modes match their views and preserve the selected club scope'
   assert.ok(gridCsv.includes('"\'=Formula"'));
   assert.ok(gridCsv.includes('"Unassigned"'));
   assert.ok(gridCsv.includes('"No meeting"'));
-  assert.ok(gridCsv.includes('Unsaved local schedule'));
+  assert.ok(gridCsv.includes('Unpublished draft'));
   assert.ok(!gridCsv.includes('Westside Stories'));
 
   const meetings = makeScheduleExport(data, ['c1'], cycle, false, 'meetings');
@@ -347,7 +352,7 @@ test('CSV quotes fields, protects spreadsheet formulas and identifies unsaved sc
   assert.ok(csv.startsWith('\uFEFF"Export scope"'));
   assert.match(csv, /"'\s\+Risk"/);
   assert.ok(csv.includes('"\'=SUM(1,2)\n""Book"""'));
-  assert.ok(csv.includes('Unsaved local schedule'));
+  assert.ok(csv.includes('Unpublished draft'));
   assert.ok(csv.includes('"Unassigned"'));
   assert.ok(csv.endsWith('\r\n'));
 });

@@ -42,7 +42,9 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
   const [highlightTitleId, setHighlightTitleId] = useState<string | null>(null);
   const [showAllMessages, setShowAllMessages] = useState(false);
   const [staffViewMode, setStaffViewMode] = useState<StaffScheduleView>('grid');
-  const [publication, setPublication] = useState<{ cycleId: string; revision: number; assignments: Assignment[]; validation: ScheduleValidation } | null>(null);
+  // A publication waiting for its warnings to be accepted: either the working draft, or the
+  // live schedule as it stands (a collecting or drafted cycle with no draft changes).
+  const [publication, setPublication] = useState<{ kind: 'draft' | 'live'; cycleId: string; revision: number; assignments: Assignment[]; validation: ScheduleValidation } | null>(null);
   const [validating, setValidating] = useState(false);
   const [staffClubIds, setStaffClubIds] = useState<string[] | null>(null);
   const [staffFiltersOpen, setStaffFiltersOpen] = useState(false);
@@ -85,7 +87,8 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
       };
     })
     : null;
-  const canEditMeetings = !!cycle && (cycle.status === 'collecting' || cycle.status === 'drafted') && !validating && !publication;
+  const editableStatus = !!cycle && ['collecting', 'drafted', 'published'].includes(cycle.status);
+  const canEditMeetings = editableStatus && !validating && !publication && !editor.stale;
   const modalSlot = editor.workspace?.cycle.slots.find((slot) => slot.id === editor.selectedSlotId);
   const modalClub = editor.workspace?.base.clubs.find((club) => club.id === modalSlot?.clubId);
   const modalAssignment = editor.workspace?.assignments.find((item) => item.slotId === editor.selectedSlotId);
@@ -104,9 +107,9 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
     rememberTrigger();
     editor.requestGenerate(gridClubs.map((club) => club.id));
   }
-  const discardUnavailableProposal = editor.dirty && <Card>
-    <Note>Unsaved staff schedule changes are held on this device.</Note>
-    <Action title="Discard unsaved staff changes" disabled={editor.busy} onPress={requestDiscard} />
+  const discardUnavailableProposal = editor.hasDraft && <Card>
+    <Note>A schedule draft is open. Its changes are saved for all staff.</Note>
+    <Action title="Discard draft" disabled={editor.busy} onPress={requestDiscard} />
   </Card>;
   if (!cycle) return <Page title="Schedule" wide={wide}>{pendingConfirmation}{dialogConfirmation}{discardUnavailableProposal}<Actions><ScheduleInstructions /></Actions><Note>No shared cycle is available. Staff can create one, or an administrator can run the explicit server demo seed.</Note></Page>;
   const cycleAssignments = viewData.assignments.filter((assignment) => assignment.cycleId === cycle.id);
@@ -143,26 +146,32 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
     </View>;
   }
 
-  async function publishValidated(candidate: { cycleId: string; revision: number; assignments: Assignment[]; validation: ScheduleValidation }) {
+  async function publishValidated(candidate: NonNullable<typeof publication>) {
     try {
-      await shared.mutate(() => saveValidatedSchedule(candidate.cycleId, candidate.assignments, candidate.revision, true, [], candidate.validation.token));
-      setPublication(null); setMessages([]); setMessage('Shared schedule published.');
+      if (candidate.kind === 'draft') await editor.publish(candidate.cycleId, candidate.revision, candidate.validation.token);
+      else await shared.mutate(() => saveValidatedSchedule(candidate.cycleId, candidate.assignments, candidate.revision, true, [], candidate.validation.token));
+      setPublication(null); setMessages([]);
+      setMessage(candidate.kind === 'draft' ? 'Changes published. Members now see the updated schedule. The previous version was saved as a checkpoint.' : 'Schedule published.');
     } catch (error: unknown) {
       setPublication(null); setMessage(error instanceof Error ? error.message : 'Unable to publish schedule.');
     }
   }
 
   async function publish() {
-    if (!cycle || editor.dirty || editor.busy) return;
+    if (!cycle || editor.busy) return;
     editor.closeSlot();
     setValidating(true); setMessage(''); setMessages([]);
     try {
-      const validation = await validateSchedule(cycle.id, cycleAssignments, cycle.revision, true, []);
-      const candidate = { cycleId: cycle.id, revision: cycle.revision, assignments: cycleAssignments, validation };
-      if (validation.warnings.length) setPublication(candidate);
+      const candidate = editor.hasDraft
+        ? { kind: 'draft' as const, assignments: [], ...(await editor.preparePublication()) }
+        : { kind: 'live' as const, cycleId: cycle.id, revision: cycle.revision, assignments: cycleAssignments,
+          validation: await validateSchedule(cycle.id, cycleAssignments, cycle.revision, true, []) };
+      if (candidate.validation.warnings.length) setPublication(candidate);
       else await publishValidated(candidate);
     } catch (error: unknown) {
       setMessage(error instanceof Error ? error.message : 'Unable to validate publication.');
+      // If the live schedule moved on, refreshing shows the choice to keep the draft.
+      void shared.refresh().catch(() => undefined);
     } finally { setValidating(false); }
   }
 
@@ -217,15 +226,16 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
           Existing assignments may be provisional. Full generation replaces shown clubs&apos; dates and assignments, including locked assignments after confirmation. Picked-up kits or reading history can prevent drafting or publication.
         </Note>}
         <Actions>
-          <Action tone="primary" title="Publish schedule" disabled={validating || editor.busy || editor.dirty || !!publication || cycle.status !== 'drafted'} onPress={() => { void publish(); }} />
+          <Action tone="primary" title={editor.hasDraft ? 'Publish changes' : 'Publish schedule'} disabled={validating || editor.busy || !!publication || editor.stale
+            || (!editor.hasDraft && !(['collecting', 'drafted'].includes(cycle.status) && cycleAssignments.length > 0))} onPress={() => { void publish(); }} />
           <Action title="Refresh shared schedule" disabled={editor.busy || validating} onPress={() => { void shared.refresh().catch((error: unknown) => setMessages([error instanceof Error ? error.message : 'Unable to refresh.'])); }} />
         </Actions>
-        {cycle.status === 'collecting' && <Note>Save the schedule as a draft before publishing.</Note>}
       </>}
       {publication && <>
-        <Note>Publishing these warnings can create impossible or unsafe schedules and affect other cycles. Review every issue before confirming.</Note>
-        {publication.validation.warnings.map((warning, index) => <Text key={`${warning.slotId}-${index}`} style={{ color: '#a22525' }}>{scheduleWarning(data, cycle, warning)}</Text>)}
-        <Actions><Action tone="danger" title="Publish despite warnings" disabled={editor.busy || editor.dirty || validating || publication.cycleId !== cycle.id || publication.revision !== cycle.revision}
+        <Note>Publishing these warnings can create impossible or unsafe schedules and affect other cycles. Review every issue before confirming. The current live schedule is saved as a checkpoint first, so it can be restored.</Note>
+        {publication.validation.warnings.map((warning, index) => <Text key={`${warning.slotId}-${index}`} style={{ color: '#a22525' }}>{scheduleWarning(viewData, cycle, warning)}</Text>)}
+        <Actions><Action tone="danger" title="Publish despite warnings" disabled={editor.busy || validating || publication.cycleId !== cycle.id
+          || (publication.kind === 'draft' ? editor.unsaved || editor.draft?.revision !== publication.revision : editor.hasDraft || publication.revision !== cycle.revision)}
           onPress={() => { void publishValidated(publication); }} /><Action title="Cancel publication" disabled={shared.saving} onPress={() => setPublication(null)} /></Actions>
       </>}
       {(showAllMessages ? messages : messages.slice(0, 5)).map((item, index) => <Text key={`${item}-${index}`} style={{ color: '#a22525' }}>{item}</Text>)}
@@ -255,19 +265,41 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
       </KeyboardAvoidingView>
     </Modal>}
     <Card>
-      <Label>{editor.dirty ? 'Unsaved local schedule' : 'Shared schedule'}</Label>
-      {editor.dirty
-        ? <Note>Changes are visible only on this device until saved. Saving creates a shared draft; publishing is separate.</Note>
-        : (cycle.status === 'collecting' || cycle.status === 'drafted') && <Note>Select a meeting in Grid, then Edit meeting, to change it locally. Nothing changes for other users until you save a draft.</Note>}
-      {cycle.status === 'published' && <Note>Published schedules are read-only here. Reopen or discard the schedule for this cycle on Cycles before editing; reopening affects member visibility and circulation.</Note>}
+      <Label>{editor.hasDraft ? 'Draft changes' : 'Live schedule'}</Label>
+      {editor.rebase && <View style={{ gap: 6 }}>
+        <Text style={{ color: '#a22525' }}>The live schedule changed after this draft was started: someone published changes, or a club or meeting changed. Keep your draft on top of the latest live schedule, or discard it and start again from live.</Text>
+        <Actions>
+          <Action tone="primary" title="Keep my draft" disabled={editor.busy} onPress={editor.keepDraft} />
+          <Action title="Discard draft" disabled={editor.busy} onPress={requestDiscard} />
+        </Actions>
+      </View>}
+      {editor.draftStatus === 'conflict' && <View style={{ gap: 6 }}>
+        <Text style={{ color: '#a22525' }}>{editor.draftNotice || 'Someone else saved this draft.'} Your version is still on screen.</Text>
+        <Actions>
+          <Action title="Load their draft" disabled={editor.busy} onPress={() => { void editor.loadLatestDraft(); }} />
+          <Action title="Keep my version" disabled={editor.busy} onPress={() => { void editor.keepMyDraft(); }} />
+        </Actions>
+      </View>}
+      {editor.draftStatus === 'error' && <View style={{ gap: 6 }}>
+        <Text style={{ color: '#a22525' }}>{editor.draftNotice || 'The draft could not be saved.'}</Text>
+        {editor.workspace && <Actions><Action title="Retry saving" disabled={editor.busy} onPress={editor.retrySave} /></Actions>}
+      </View>}
+      {editor.draftStatus !== 'conflict' && editor.draftStatus !== 'error' && editor.draftNotice ? <Text style={{ color: '#9a5b00' }}>{editor.draftNotice}</Text> : null}
+      {editor.draftStatus === 'loading' && <Note>Loading the saved draft…</Note>}
+      {editor.hasDraft && !editor.rebase && editor.draftStatus !== 'conflict' && editor.draftStatus !== 'error' && <Note>
+        {editor.draftStatus === 'saving' || editor.unsaved ? 'Saving draft…' : editor.draft ? `Draft saved ${new Date(editor.draft.updatedAt).toLocaleString()}.` : ''}
+      </Note>}
+      {editor.hasDraft
+        ? <Note>{cycle.status === 'published' ? 'Members still see the published schedule. ' : 'Members don\'t see this schedule until it is published. '}Your changes are saved as a draft that all staff can see and continue, and go live only when you publish them.</Note>
+        : editableStatus && <Note>Select a meeting in Grid, then Edit meeting, to change it. Changes start a draft that is saved automatically; members see them only after you publish.</Note>}
+      {!editor.hasDraft && cycle.status === 'published' && <Note>Members see this schedule.</Note>}
       {cycle.status === 'open' && <Note>Start collecting preferences on Cycles before editing this schedule.</Note>}
-      {!editor.dirty && cycle.status === 'collecting' && cycleAssignments.length > 0 && <Note>This schedule isn&apos;t a draft yet. Save as draft to review its warnings and make it ready to publish. Nothing is changed.</Note>}
+      {!editor.hasDraft && cycle.status !== 'published' && cycleAssignments.length > 0 && <Note>Members don&apos;t see this schedule until it is published.</Note>}
       {unassignedMeetings > 0 && <Note>{unassignedMeetings} {unassignedMeetings === 1 ? 'meeting is' : 'meetings are'} unassigned. Every meeting must be assigned before publication.</Note>}
-      {editor.stale && editor.dirty && <Text style={{ color: '#a22525' }}>Shared data has changed. Refresh if needed, then discard these changes and start again before saving.</Text>}
       <Note>Full-cycle generation includes {generationScope.shownCount} of {clubChoices.length} clubs selected in Clubs shown. Hiding a club does not change its assignments until you regenerate.</Note>
-      {generationScope.excludedClubIds.length > 0 && <Note>After confirmation, regeneration clears hidden clubs&apos; assignments locally, including locked assignments. Their meetings and ballots remain. Saving shares these removals; every meeting must be assigned before publication.</Note>}
+      {generationScope.excludedClubIds.length > 0 && <Note>After confirmation, regeneration clears hidden clubs&apos; assignments locally, including locked assignments. Their meetings and ballots remain. Publishing shares these removals; every meeting must be assigned before publication.</Note>}
       <Note>Full generation creates or rebuilds meetings for all shown clubs using their current cadence, skipped-month offset and meeting-day rule, replacing existing dates. Every 6 weeks spaces meetings 42 days apart from the first meeting of the cycle, treating skipped months as if they do not exist; a step that lands in a skipped month moves to the rule date in the next active month. Single-club generation creates missing meetings, moves existing meetings to the club&apos;s current rule, removes assignments for removed or moved meetings after confirmation, and redrafts this club&apos;s unlocked assignments. Locked assignments and other clubs&apos; assignments are retained.</Note>
-      <Note>Rule dates on or before the preference deadline remain undated and unassigned. Other rule dates are kept even when no kit is assigned. Review the local proposal before saving.</Note>
+      <Note>Rule dates on or before the preference deadline remain undated and unassigned. Other rule dates are kept even when no kit is assigned. Review the draft before publishing.</Note>
       <Note>To correct one fixed meeting, open it and use Move meeting. Its pickup and return dates are recalculated, other meetings are unchanged, and any conflicts are shown before you move it. You can also set a manual pickup date; leave it blank to return to the automatic pickup. Unlock the assignment first if it is locked. The Meetings view shows a calendar of pickup, meeting and return dates for the clubs shown; select a day there to edit its meeting in the same way.</Note>
       {generationScope.shownCount === 0 && <Note>Show at least one club before generating a schedule.</Note>}
       {generationScope.missingClubIds.length > 0 && <Text style={{ color: '#a22525' }}>Some meetings or assignments reference unavailable clubs. Refresh the schedule before generating.</Text>}
@@ -277,19 +309,18 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
       </Actions>
       <Note>{strategyDescriptions[editor.generationMode]} Choose a strategy before generating; changing it does not regenerate the schedule.</Note>
       <Actions>
-        <Action title={editor.dirty ? 'Regenerate locally' : 'Generate locally'} disabled={editor.busy || validating || !!publication || !generationScope.shownCount || !!generationScope.missingClubIds.length || (editor.stale && editor.dirty) || (cycle.status !== 'collecting' && cycle.status !== 'drafted')} onPress={requestGenerate} />
-        <Action tone="primary" title={editor.dirty ? 'Save draft' : 'Save as draft'} disabled={!(editor.dirty || editor.canSaveShared) || editor.busy || validating || (editor.dirty && editor.stale)} onPress={() => { void editor.validate(); }} />
-        <Action title="Discard changes" disabled={!editor.dirty || editor.busy || validating} onPress={requestDiscard} />
-        <Action title="Reconcile to rules" disabled={editor.busy || validating || !!publication || (editor.stale) || (cycle.status !== 'collecting' && cycle.status !== 'drafted')} onPress={editor.reconcile} />
+        <Action title={editor.hasDraft ? 'Regenerate in draft' : 'Generate'} disabled={editor.busy || validating || !!publication || !generationScope.shownCount || !!generationScope.missingClubIds.length || editor.stale || !editableStatus} onPress={requestGenerate} />
+        <Action tone="primary" title="Check for conflicts" disabled={!editor.hasDraft || editor.busy || validating || editor.stale} onPress={() => { void editor.validate(); }} />
+        <Action title="Discard draft" disabled={!editor.hasDraft || editor.busy || validating} onPress={requestDiscard} />
+        <Action title="Reconcile to rules" disabled={editor.busy || validating || !!publication || editor.stale || !editableStatus} onPress={editor.reconcile} />
       </Actions>
-      <Note>Reconcile to rules re-dates every fixed meeting to its club&apos;s current meeting rule and recalculates pickup and return dates. Kits and titles are never reassigned, and locked assignments are left unchanged. Meetings that would fall on or before the deadline stay as they are. Clashes are listed as warnings; Save draft still lets you save them.</Note>
+      <Note>Reconcile to rules re-dates every fixed meeting to its club&apos;s current meeting rule and recalculates pickup and return dates. Kits and titles are never reassigned, and locked assignments are left unchanged. Meetings that would fall on or before the deadline stay as they are. Clashes are listed as warnings; you can still publish over them after reviewing them.</Note>
       {(!editor.stale || editor.dirty) && editor.workspace?.generationProblems.map((problem, index) => <Text key={`${problem}-${index}`} style={{ color: '#a22525' }}>{problem}</Text>)}
-      {editor.validation && editor.workspace && <>
-        <Label>Review before saving</Label>
-        <Note>These overrides can create impossible or unsafe schedules and affect other cycles. Save only if you accept every warning.</Note>
+      {editor.validation && editor.workspace && editor.validation.warnings.length > 0 && <>
+        <Label>Conflicts to review</Label>
+        <Note>Publishing would show these warnings. Fix them in the draft, or publish and accept them.</Note>
         {editor.validation.warnings.map((warning, index) => <Text key={`${warning.slotId}-${index}`} style={{ color: '#a22525' }}>{scheduleWarning(editor.workspace!.base, editor.workspace!.cycle, warning)}</Text>)}
-        <Actions><Action tone="danger" title="Save draft despite warnings" disabled={editor.busy || editor.stale} onPress={() => { if (editor.validation) void editor.confirmSave(editor.validation.token); }} />
-          <Action title="Cancel save" disabled={editor.busy} onPress={editor.cancelValidation} /></Actions>
+        <Actions><Action title="Close" disabled={editor.busy} onPress={editor.cancelValidation} /></Actions>
       </>}
     </Card>
     <ClubFilterCard title="Clubs shown" clubs={clubChoices} selectedIds={gridClubs.map((club) => club.id)}

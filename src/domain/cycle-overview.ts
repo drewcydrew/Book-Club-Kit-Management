@@ -263,9 +263,9 @@ export function titleDemand(data: Data, cycleId: string, clubIds: string[]): Map
   return new Map([...clubsByTitle].map(([titleId, clubs]) => [titleId, clubs.size]));
 }
 
-// Temporary development rule: members can see drafted schedules as well as published ones.
+// Members see only published schedules. Staff edits live in a working draft until published.
 export function memberVisibleCycle(cycle: Pick<Cycle, 'status'>): boolean {
-  return cycle.status === 'drafted' || cycle.status === 'published';
+  return cycle.status === 'published';
 }
 
 export type MemberMeetingMonth = { month: string; days: { day: string; assignments: Assignment[] }[] };

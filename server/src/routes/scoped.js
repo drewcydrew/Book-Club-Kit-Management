@@ -60,7 +60,7 @@ async function loadView(c, personId, view) {
       member ? [personId] : [])).rows;
   }
   if (needsCycles) {
-    const cycleFilter = member && view === 'schedule' ? " WHERE status IN ('drafted','published')" : '';
+    const cycleFilter = member && view === 'schedule' ? " WHERE status='published'" : '';
     data.cycles = (await c.query(`SELECT id,name,to_char(deadline,'YYYY-MM-DD') AS deadline,
       to_char(starts_on,'YYYY-MM-DD') AS "startsOn",to_char(ends_on,'YYYY-MM-DD') AS "endsOn",status,revision
       FROM cycles${cycleFilter} ORDER BY id`)).rows.map((cycle) => ({ ...cycle, slots: [], finalized: {} }));
@@ -85,7 +85,7 @@ async function loadView(c, personId, view) {
     data.ballots = await loadBallots(c, condition, params);
   }
   if (needsAssignments) {
-    const where = member ? " WHERE club_id=ANY($1::text[]) AND cycle_id IN (SELECT id FROM cycles WHERE status IN ('drafted','published'))" : '';
+    const where = member ? " WHERE club_id=ANY($1::text[]) AND cycle_id IN (SELECT id FROM cycles WHERE status='published')" : '';
     data.assignments = (await c.query(`SELECT id,cycle_id AS "cycleId",slot_id AS "slotId",club_id AS "clubId",kit_id AS "kitId",
       to_char(ready,'YYYY-MM-DD') AS ready,to_char(meeting,'YYYY-MM-DD') AS meeting,to_char(due,'YYYY-MM-DD') AS due,locked
       FROM schedule_assignments${where} ORDER BY cycle_id,slot_id`, member ? [memberClubs] : [])).rows;
@@ -186,7 +186,7 @@ router.get('/club-schedules/:clubId', async (req, res) => {
     const club = await one(c, `SELECT ${clubColumns} FROM clubs WHERE id=$1`, [clubId], 'Club');
     const allCycles = (await c.query(`SELECT id,name,to_char(deadline,'YYYY-MM-DD') AS deadline,
       to_char(starts_on,'YYYY-MM-DD') AS "startsOn",to_char(ends_on,'YYYY-MM-DD') AS "endsOn",status,revision
-      FROM cycles WHERE status IN ('drafted','published') ORDER BY id`)).rows.map((cycle) => ({ ...cycle, slots: [], finalized: {} }));
+      FROM cycles WHERE status='published' ORDER BY id`)).rows.map((cycle) => ({ ...cycle, slots: [], finalized: {} }));
     const cycleById = new Map(allCycles.map((cycle) => [cycle.id, cycle]));
     const slots = (await c.query(`SELECT cycle_id,id,club_id AS "clubId",month,to_char(meeting,'YYYY-MM-DD') AS meeting
       FROM meeting_slots WHERE club_id=$1 AND cycle_id=ANY($2::text[]) ORDER BY month,id`, [clubId, [...cycleById.keys()]])).rows;

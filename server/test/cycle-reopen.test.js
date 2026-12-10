@@ -302,8 +302,8 @@ test('a reopened schedule can be saved as a draft unchanged and then published',
   const kept = state.assignments.filter((item) => item.cycleId === 'cycle1');
   assert.equal(kept.length, assignments.length, 'reopening keeps the schedule');
 
-  const publishedEarly = await req(`${cycleUrl}/schedule`, 'PUT', { revision: cycle.revision, assignments: kept, publish: true });
-  assert.equal(publishedEarly.status, 409, 'a collecting cycle must be saved as a draft first');
+  const unvalidated = await req(`${cycleUrl}/schedule`, 'PUT', { revision: cycle.revision, assignments: kept, publish: true });
+  assert.equal(unvalidated.status, 409, 'publishing a reopened schedule still needs validation of its warnings');
 
   const resaved = await save(cycle.revision, kept, false);
   assert.equal(resaved.status, 200, JSON.stringify(resaved.json));

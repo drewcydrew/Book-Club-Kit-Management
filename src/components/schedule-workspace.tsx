@@ -9,7 +9,8 @@ import { scheduleHasChanges, slotChanges } from '../domain/cycle-overview';
 import { validDate } from '../domain/dates';
 import { generationConfirmation, scheduleSelectionPending } from '../domain/schedule-pending';
 import type { Assignment, Cycle, Data, Title } from '../domain/model';
-import { saveValidatedSchedule, validateSchedule, type ScheduleBasis, type ScheduleValidation } from '../state/api';
+import { ApiError, discardDraft, loadDraft, publishDraft, saveDraft, validateDraft, type ScheduleValidation, type WorkingDraft } from '../state/api';
+import { applyDraft, draftPayloadFor } from '../domain/schedule-draft';
 import { manualDatesFor, moveSlotDate, reconcileSchedule } from '../domain/schedule-redate';
 import { useShared } from '../state/shared';
 import { useNavigationGuard } from './navigation-guard';
@@ -29,7 +30,8 @@ type Workspace = {
   base: Data;
   cycle: Cycle;
   snapshot: string;
-  basis: ScheduleBasis;
+  // The live cycle revision the edits are based on. Publishing needs it to be current.
+  baseRevision: number;
   assignments: Assignment[];
   unlockIds: string[];
   generationProblems: string[];
@@ -43,11 +45,34 @@ function slotDiffOf(workspace: Workspace) {
   return slotChanges(workspace.base.cycles.find((item) => item.id === workspace.cycle.id)?.slots ?? [], workspace.cycle.slots);
 }
 
+function liveCycleOf(workspace: Workspace): Cycle {
+  return workspace.base.cycles.find((item) => item.id === workspace.cycle.id) ?? workspace.cycle;
+}
+
+function workspaceDirty(workspace: Workspace): boolean {
+  const diff = slotDiffOf(workspace);
+  return diff.newSlots.length > 0 || diff.removedSlotIds.length > 0 || diff.datedSlots.length > 0 ||
+    scheduleHasChanges(workspace.base.assignments.filter((a) => a.cycleId === workspace.cycle.id), workspace.assignments, workspace.unlockIds);
+}
+
+function draftKey(workspace: Workspace): string {
+  return JSON.stringify({ baseRevision: workspace.baseRevision, ...draftPayloadFor(liveCycleOf(workspace), workspace.cycle, workspace.assignments, workspace.unlockIds) });
+}
+
+const clubIdsOf = (data: Data) => new Set(data.clubs.map((club) => club.id));
+const errorText = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
+
+type DraftMeta = Pick<WorkingDraft, 'cycleId' | 'revision' | 'updatedAt' | 'updatedBy'>;
+export type DraftStatus = 'idle' | 'loading' | 'saving' | 'saved' | 'error' | 'conflict';
+
 function unassignedInScope(cycle: Cycle, assignments: Assignment[], scope: DraftScope): number {
   return cycle.slots.filter((slot) => slot.clubId === scope.clubId && !assignments.some((item) => item.slotId === slot.id)).length;
 }
 
-export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined) {
+// Staff edits are kept in a working draft on the server, autosaved as they change, so they
+// survive reloads, sign-outs and switching cycles. Members see only the published schedule
+// until the draft is published.
+export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined, staff = false) {
   const shared = useShared();
   const navigationGuard = useNavigationGuard();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -69,20 +94,29 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   const [generationMode, setGenerationMode] = useState<DraftMode>('clubs');
   const generatingRef = useRef(false);
   const [pendingAction, setPendingAction] = useState<{ description: string; confirmLabel: string; run: () => void; kind?: 'discard' | 'regenerate' } | null>(null);
-  const [reconciliationRequired, setReconciliationRequired] = useState(false);
-  const latest = useRef({ data, workspace, currentCycle });
-  useLayoutEffect(() => { latest.current = { data, workspace, currentCycle }; }, [data, workspace, currentCycle]);
-  const busy = generating || checking || shared.saving || !!pendingAction;
-  const slotDiff = workspace ? slotDiffOf(workspace) : null;
-  const slotsChanged = !!slotDiff && (slotDiff.newSlots.length > 0 || slotDiff.removedSlotIds.length > 0 || slotDiff.datedSlots.length > 0);
-  const dirty = !!workspace && (slotsChanged || scheduleHasChanges(workspace.base.assignments.filter((a) => a.cycleId === workspace.cycle.id), workspace.assignments, workspace.unlockIds));
+  const [draft, setDraftState] = useState<DraftMeta | null>(null);
+  const draftRef = useRef<DraftMeta | null>(null);
+  const [draftStatus, setDraftStatus] = useState<DraftStatus>('idle');
+  const [draftNotice, setDraftNotice] = useState('');
+  // The live schedule moved on from the draft's base; staff choose to keep the draft or start again.
+  const [rebase, setRebase] = useState<{ liveRevision: number } | null>(null);
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const savedKeyRef = useRef<string | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const saveChain = useRef<Promise<unknown>>(Promise.resolve());
+  // Bumped whenever the workspace is reset, so late answers from the server are ignored.
+  const sessionRef = useRef(0);
+  const latest = useRef({ data, workspace, currentCycle, staff, rebase });
+  useLayoutEffect(() => { latest.current = { data, workspace, currentCycle, staff, rebase }; }, [data, workspace, currentCycle, staff, rebase]);
+  const busy = generating || checking || shared.saving || !!pendingAction || draftStatus === 'loading';
+  const dirty = !!workspace && workspaceDirty(workspace);
+  const payloadKey = workspace && staff ? draftKey(workspace) : null;
+  // Edits not yet stored in the server draft (autosave is pending, or failed).
+  const unsaved = !!payloadKey && (dirty || !!draft) && payloadKey !== savedKey;
   const selectedAssignment = workspace?.assignments.find((item) => item.slotId === selectedSlotId);
   const pending = selectedSlotId ? scheduleSelectionPending(selectedAssignment, initialMeeting, kitId, meeting, swapId) : { selection: false, swap: false };
   const hasPending = pending.selection || pending.swap;
-  const stale = !!workspace && (reconciliationRequired || !!shared.error || snapshot(data) !== workspace.snapshot);
-  // A collecting cycle can already hold a full schedule, for example after Reopen for editing. With no local changes,
-  // Save draft then saves the shared schedule as it stands, so it can be published without a throwaway edit.
-  const canSaveShared = !dirty && !busy && currentCycle?.status === 'collecting' && data.assignments.some((a) => a.cycleId === currentCycle.id);
+  const stale = !!workspace && (!!rebase || !!shared.error);
   const proposalData = useMemo(() => workspace && dirty ? {
     ...workspace.base,
     cycles: workspace.base.cycles.map((cycle) => cycle.id === workspace.cycle.id ? workspace.cycle : cycle),
@@ -103,36 +137,198 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     setActivePicker(picker);
   }
 
-  const leaveDescription = dirty && hasPending ? 'Discard the unapplied selection and all unsaved schedule changes and leave?'
-    : hasPending ? 'Discard the unapplied selection and leave?' : 'Discard unsaved schedule changes and leave?';
-  const disablePrevention = usePreventRemove(dirty || hasPending || busy, ({ repeat }) => {
-    if (busy) { setMessage('Wait for validation or saving to finish before leaving.'); return; }
-    setPendingAction({ kind: 'discard', description: leaveDescription, confirmLabel: 'Confirm discard', run: () => { reset(); repeat(); } });
+  // Leaving keeps the draft: pending autosaves are flushed first. Only an unapplied selection
+  // in the meeting editor is lost, so only that asks for confirmation.
+  async function leaveSafely(continueNavigation: () => void) {
+    try { await flushDraft(); continueNavigation(); }
+    catch (error: unknown) {
+      setPendingAction({ kind: 'discard', description: `Your latest changes couldn't be saved to the draft (${errorText(error, 'unknown error')}). Leave anyway and lose them?`,
+        confirmLabel: 'Leave anyway', run: continueNavigation });
+    }
+  }
+  // Loading a draft never traps anyone on the page; nothing is lost by leaving during it.
+  const leavingBusy = busy && draftStatus !== 'loading';
+  const blockLeaving = hasPending || leavingBusy || unsaved;
+  const disablePrevention = usePreventRemove(blockLeaving, ({ repeat }) => {
+    if (leavingBusy) { setMessage('Wait for checking or saving to finish before leaving.'); return; }
+    if (hasPending) {
+      setPendingAction({ kind: 'discard', description: 'Discard the unapplied selection and leave? Your other changes are saved in the draft.', confirmLabel: 'Discard selection',
+        run: () => { closeSlot(); void leaveSafely(repeat); } });
+    } else void leaveSafely(repeat);
   });
   useEffect(() => {
-    if (!dirty && !hasPending && !busy) return;
+    if (!blockLeaving) return;
     return navigationGuard.register((continueNavigation) => {
-      if (busy) { setMessage('Wait for validation or saving to finish before leaving.'); return; }
-      setPendingAction({ kind: 'discard', description: leaveDescription, confirmLabel: 'Confirm discard', run: () => {
-        reset(); disablePrevention(); continueNavigation();
-      } });
+      if (leavingBusy) { setMessage('Wait for checking or saving to finish before leaving.'); return; }
+      const go = () => { disablePrevention(); continueNavigation(); };
+      if (hasPending) {
+        setPendingAction({ kind: 'discard', description: 'Discard the unapplied selection and leave? Your other changes are saved in the draft.', confirmLabel: 'Discard selection',
+          run: () => { closeSlot(); void leaveSafely(go); } });
+      } else void leaveSafely(go);
     });
-  // reset only calls stable state setters.
+  // leaveSafely and closeSlot only use refs and stable state setters.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [busy, dirty, hasPending, leaveDescription, disablePrevention, navigationGuard]);
+  }, [leavingBusy, hasPending, blockLeaving, disablePrevention, navigationGuard]);
   useEffect(() => {
-    if (Platform.OS !== 'web' || (!dirty && !hasPending)) return;
+    if (Platform.OS !== 'web' || (!unsaved && !hasPending)) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty, hasPending]);
+  }, [unsaved, hasPending]);
+
+  function setDraft(value: DraftMeta | null) { draftRef.current = value; setDraftState(value); }
+  function markSaved(key: string | null) { savedKeyRef.current = key; setSavedKey(key); setFailedKey(null); }
+  const metaOf = ({ cycleId, revision, updatedAt, updatedBy }: WorkingDraft): DraftMeta => ({ cycleId, revision, updatedAt, updatedBy });
+
+  // Stores the workspace in the server draft. Calls run one at a time, in order, and resolve
+  // to the draft's revision (null when there is no draft because nothing differs from live).
+  function flushDraft(): Promise<number | null> {
+    const run = saveChain.current.catch(() => undefined).then(storeDraft);
+    saveChain.current = run.catch(() => undefined);
+    return run;
+  }
+
+  async function storeDraft(): Promise<number | null> {
+    const { workspace: ws, staff: canSave, rebase: needsRebase } = latest.current;
+    const session = sessionRef.current;
+    if (!ws || !canSave) return draftRef.current?.revision ?? null;
+    if (needsRebase) throw new Error('The live schedule changed. Choose whether to keep your draft first.');
+    const key = draftKey(ws);
+    const existing = draftRef.current;
+    if (key === savedKeyRef.current) return existing?.revision ?? null;
+    setDraftStatus('saving');
+    try {
+      if (!workspaceDirty(ws)) {
+        // Edited back to match the live schedule: there is nothing left to keep.
+        if (existing) await discardDraft(ws.cycle.id, existing.revision);
+        if (session !== sessionRef.current) return null;
+        setDraft(null); markSaved(key); setDraftStatus('idle');
+        return null;
+      }
+      const payload = draftPayloadFor(liveCycleOf(ws), ws.cycle, ws.assignments, ws.unlockIds);
+      const saved = await saveDraft(ws.cycle.id, existing?.revision ?? 0, ws.baseRevision, payload);
+      if (session !== sessionRef.current) return saved.revision;
+      setDraft(metaOf(saved)); markSaved(key); setDraftStatus('saved'); setDraftNotice('');
+      return saved.revision;
+    } catch (error: unknown) {
+      if (session === sessionRef.current) {
+        setFailedKey(key);
+        setDraftStatus(error instanceof ApiError && error.status === 409 ? 'conflict' : 'error');
+        setDraftNotice(errorText(error, 'Unable to save the draft.'));
+      }
+      throw error;
+    }
+  }
+
+  // Opens a server draft on top of the current live schedule. If the live schedule moved on
+  // since the draft was saved, staff are asked whether to keep it before it is saved again.
+  function openDraft(found: WorkingDraft) {
+    const current = latest.current.data;
+    const live = current.cycles.find((item) => item.id === found.cycleId);
+    if (!live) return;
+    const applied = applyDraft(live, current.assignments, found.payload, clubIdsOf(current));
+    const ws: Workspace = { base: current, cycle: applied.cycle, snapshot: snapshot(current), baseRevision: found.baseRevision,
+      assignments: applied.assignments, unlockIds: applied.unlockIds, generationProblems: [] };
+    setWorkspace(ws); setDraft(metaOf(found)); setValidation(null);
+    if (found.baseRevision === live.revision && !applied.dropped.length) {
+      markSaved(draftKey(ws)); setDraftStatus('saved'); setDraftNotice('');
+    } else {
+      markSaved(null); setDraftStatus('idle'); setRebase({ liveRevision: live.revision });
+      setDraftNotice(applied.dropped.length ? ['Some draft changes no longer fit the live schedule and are shown without them:', ...applied.dropped].join('\n') : '');
+    }
+  }
+
+  useEffect(() => {
+    if (!staff || !currentCycle || latest.current.workspace?.cycle.id === currentCycle.id) return;
+    const controller = new AbortController();
+    const session = sessionRef.current;
+    setDraftStatus('loading');
+    loadDraft(currentCycle.id, controller.signal).then((found) => {
+      if (controller.signal.aborted || session !== sessionRef.current) return;
+      if (found) openDraft(found); else setDraftStatus('idle');
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      setDraftStatus('error'); setDraftNotice(`Unable to load the saved draft: ${errorText(error, 'unknown error')}`);
+    });
+    return () => { controller.abort(); };
+  // openDraft only uses refs and stable state setters.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staff, currentCycle?.id]);
+
+  // A member persona never edits staff drafts; the draft itself stays safe on the server.
+  useEffect(() => {
+    if (!staff && latest.current.workspace) reset();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staff]);
+
+  // Autosave shortly after edits stop. A failed save is retried on the next edit, or from Retry.
+  useEffect(() => {
+    if (!unsaved || rebase || draftStatus === 'conflict' || draftStatus === 'loading' || generating || checking || payloadKey === failedKey) return;
+    const timer = setTimeout(() => { void flushDraft().catch(() => undefined); }, 1200);
+    return () => clearTimeout(timer);
+  // flushDraft reads the latest workspace from a ref.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payloadKey, unsaved, rebase, draftStatus, generating, checking, failedKey]);
+
+  // When shared data refreshes, keep editing on top of it. If the live cycle itself changed,
+  // ask whether to keep the draft instead of throwing the edits away.
+  useEffect(() => {
+    const ws = latest.current.workspace;
+    if (!ws) return;
+    const nextSnapshot = snapshot(data);
+    if (nextSnapshot === ws.snapshot) return;
+    const live = data.cycles.find((item) => item.id === ws.cycle.id);
+    if (!live) { setMessage('This cycle is no longer available.'); return; }
+    if (live.revision === ws.baseRevision) {
+      setWorkspace({ ...ws, base: data, snapshot: nextSnapshot, cycle: { ...live, slots: ws.cycle.slots } });
+      return;
+    }
+    if (!workspaceDirty(ws) && !draftRef.current) { reset(); return; }
+    setRebase({ liveRevision: live.revision });
+  // reset only uses refs and stable state setters.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+
+  function keepDraft() {
+    const ws = workspace;
+    const live = ws && data.cycles.find((item) => item.id === ws.cycle.id);
+    if (!ws || !live) return;
+    const payload = draftPayloadFor(liveCycleOf(ws), ws.cycle, ws.assignments, ws.unlockIds);
+    const applied = applyDraft(live, data.assignments, payload, clubIdsOf(data));
+    closeSlot();
+    setWorkspace({ base: data, snapshot: snapshot(data), cycle: applied.cycle, assignments: applied.assignments, unlockIds: applied.unlockIds,
+      baseRevision: live.revision, generationProblems: [] });
+    setRebase(null); setValidation(null); setFailedKey(null);
+    setDraftNotice(applied.dropped.length
+      ? ['Kept your draft on top of the latest live schedule. These changes no longer fit and were left out:', ...applied.dropped].join('\n')
+      : 'Kept your draft on top of the latest live schedule. Check for conflicts before publishing.');
+  }
+
+  // Someone else saved the draft: either load theirs, or save this version over it.
+  async function loadLatestDraft() {
+    if (!currentCycle) return;
+    sessionRef.current += 1;
+    reset();
+    setDraftStatus('loading');
+    try {
+      const found = await loadDraft(currentCycle.id);
+      if (found) openDraft(found); else { setDraftStatus('idle'); setMessage('The draft was published or discarded by someone else.'); }
+    } catch (error: unknown) { setDraftStatus('error'); setDraftNotice(errorText(error, 'Unable to load the draft.')); }
+  }
+
+  async function keepMyDraft() {
+    if (!workspace) return;
+    try {
+      const found = await loadDraft(workspace.cycle.id);
+      setDraft(found ? metaOf(found) : null); markSaved(null); setDraftStatus('idle'); setDraftNotice('');
+    } catch (error: unknown) { setDraftNotice(errorText(error, 'Unable to check the draft.')); }
+  }
+
+  function retrySave() { setFailedKey(null); void flushDraft().catch(() => undefined); }
 
   function createWorkspace(cycle: Cycle): Workspace {
-    const revisions = (items: { id: string; revision: number }[]) => items.map(({ id: itemId, revision }) => ({ id: itemId, revision }))
-      .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     return {
-      base: data, cycle, snapshot: snapshot(data),
-      basis: { cycles: revisions(shared.data.cycles), kits: revisions(shared.data.kits), clubs: revisions(shared.data.clubs), settings: shared.data.library.revision },
+      base: data, cycle, snapshot: snapshot(data), baseRevision: cycle.revision,
       assignments: data.assignments.filter((a) => a.cycleId === cycle.id), unlockIds: [], generationProblems: [],
     };
   }
@@ -176,21 +372,43 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     setValidation(null); setMessage('');
   }
 
+  // Clears the editor without touching the server draft.
   function reset() {
-    setWorkspace(null); closeSlot(); setValidation(null); setMessage(''); setClubResult(null); setReconciliationRequired(false);
+    sessionRef.current += 1;
+    setWorkspace(null); closeSlot(); setValidation(null); setMessage(''); setClubResult(null);
+    setRebase(null); setDraft(null); markSaved(null); setDraftStatus('idle'); setDraftNotice('');
+  }
+
+  // Removes the draft for all staff. The live schedule is not affected.
+  async function discardAll() {
+    const cycleId = workspace?.cycle.id ?? currentCycle?.id;
+    await saveChain.current.catch(() => undefined);
+    const existing = draftRef.current;
+    reset();
+    if (!existing || !cycleId) return;
+    try { await discardDraft(cycleId, existing.revision); setMessage('Draft discarded. The live schedule is unchanged.'); }
+    catch (error: unknown) { setMessage(`The draft could not be discarded: ${errorText(error, 'unknown error')}`); }
   }
 
   function requestDiscard() {
     if (busy) return;
-    if (dirty || hasPending) setPendingAction({ kind: 'discard', description: 'Discard all unsaved schedule changes and unapplied selections?', confirmLabel: 'Confirm discard', run: reset });
+    const description = draft
+      ? 'Discard this draft? Its unpublished changes are removed for all staff. The live schedule stays as it is. A checkpoint is not taken for drafts.'
+      : 'Discard all unsaved schedule changes and unapplied selections?';
+    if (dirty || hasPending || draft) setPendingAction({ kind: 'discard', description, confirmLabel: 'Discard draft', run: () => { void discardAll(); } });
     else reset();
   }
 
+  // Changing cycle keeps the draft: it is saved first, then reloaded when the cycle is reopened.
   function requestCycleChange(run: () => void) {
     if (busy) return;
-    const changeCycle = () => { reset(); run(); };
-    if (dirty || hasPending) setPendingAction({ description: 'Discard unsaved schedule changes and unapplied selections and change cycle?', confirmLabel: 'Confirm discard', run: changeCycle });
-    else changeCycle();
+    const changeCycle = async () => {
+      try { await flushDraft(); }
+      catch (error: unknown) { setMessage(`Your latest changes couldn't be saved, so the cycle wasn't changed: ${errorText(error, 'unknown error')}`); return; }
+      reset(); run();
+    };
+    if (hasPending) setPendingAction({ description: 'Discard the unapplied selection and change cycle? Your other changes are saved in the draft.', confirmLabel: 'Change cycle', run: () => { void changeCycle(); } });
+    else void changeCycle();
   }
 
   async function regenerate(scope?: DraftScope, excludedClubIds: readonly string[] = []) {
@@ -325,7 +543,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     if (hasPending) { setMessage('Apply or discard the open selection before changing meetings.'); return; }
     if (stale && dirty) { setMessage('Shared data changed. Discard local changes and start again from refreshed data before saving.'); return; }
     const source = workspace && (dirty || !stale) ? workspace : createWorkspace(currentCycle);
-    if (source.cycle.status !== 'collecting' && source.cycle.status !== 'drafted') { setMessage('Meetings can only change before publication.'); return; }
+    if (!['collecting', 'drafted', 'published'].includes(source.cycle.status)) { setMessage('Start collecting preferences on Cycles before changing meetings.'); return; }
     const existing = source.cycle.slots.find((slot) => slot.clubId === clubId && slot.month === month);
     if (existing && source.assignments.some((item) => item.slotId === existing.id)) { setMessage('Clear the assignment before removing this meeting.'); return; }
     const slots = existing ? source.cycle.slots.filter((slot) => slot.id !== existing.id) : [...source.cycle.slots, { id: id(), clubId, month, meeting: null }];
@@ -334,58 +552,51 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     setValidation(null); setMessage('');
   }
 
-  async function save(token: string, source = workspace) {
-    if (!source) return;
-    try {
-      await shared.mutate(() => saveValidatedSchedule(source.cycle.id, source.assignments, source.cycle.revision, false, source.unlockIds, token, source.basis, slotDiffOf(source)));
-      reset();
-      setMessage('Shared schedule draft saved.');
-    } catch (error: unknown) {
-      setValidation(null);
-      setReconciliationRequired(true);
-      setMessage(`${error instanceof Error ? error.message : 'Unable to save schedule.'} Refresh, then discard local changes and inspect the shared schedule before starting again.`);
-    }
-  }
-
+  // Checks the saved draft exactly as publishing would, without publishing.
   async function validate() {
-    let source: Workspace;
-    if (workspace && dirty) {
-      if (stale) { setMessage('Shared data changed. Discard local changes and start again from refreshed data before saving.'); return; }
-      source = workspace;
-    } else if (canSaveShared && currentCycle) {
-      // The shared assignments unchanged, with the current revisions as the basis, so the server still refuses the save
-      // if anything changed in the meantime. The workspace is kept so the warnings panel can show and confirm it.
-      source = createWorkspace(currentCycle);
-      closeSlot();
-      setWorkspace(source);
-    } else return;
+    if (!workspace || busy) return;
+    if (stale) { setMessage('The live schedule changed. Choose whether to keep your draft first.'); return; }
+    closeSlot();
     setChecking(true); setMessage('');
     try {
-      const result = await validateSchedule(source.cycle.id, source.assignments, source.cycle.revision, false, source.unlockIds, source.basis, slotDiffOf(source));
-      if (result.warnings.length) setValidation(result);
-      else await save(result.token, source);
+      const revision = await flushDraft();
+      if (!revision) { setMessage('There are no draft changes to check.'); return; }
+      const result = await validateDraft(workspace.cycle.id, revision);
+      setValidation(result);
+      if (!result.warnings.length) setMessage('No conflicts found. The draft is ready to publish.');
     } catch (error: unknown) {
-      setMessage(error instanceof Error ? error.message : 'Unable to validate schedule.');
+      setMessage(errorText(error, 'Unable to check the draft.'));
+      void shared.refresh().catch(() => undefined);
     } finally { setChecking(false); }
   }
 
-  async function confirmSave(token: string) {
-    if (busy) return;
-    setChecking(true);
-    try { await save(token); } finally { setChecking(false); }
+  // Saves any pending edits and validates the draft for publication.
+  async function preparePublication(): Promise<{ cycleId: string; revision: number; validation: ScheduleValidation }> {
+    if (!workspace) throw new Error('There are no draft changes to publish.');
+    if (stale) throw new Error('The live schedule changed. Choose whether to keep your draft first.');
+    const cycleId = workspace.cycle.id;
+    const revision = await flushDraft();
+    if (!revision) throw new Error('There are no draft changes to publish.');
+    return { cycleId, revision, validation: await validateDraft(cycleId, revision) };
+  }
+
+  // Replaces the live schedule with the draft. The server checkpoints the live schedule first.
+  async function publish(cycleId: string, revision: number, token: string) {
+    await shared.mutate(() => publishDraft(cycleId, revision, token));
+    reset();
   }
 
   function reconcile() {
     if (busy || !currentCycle) return;
-    if (stale && dirty) { setMessage('Shared data changed. Discard local changes and start again from refreshed data before reconciling.'); return; }
+    if (stale && dirty) { setMessage('The live schedule changed. Choose whether to keep your draft before reconciling.'); return; }
     const source = workspace && (dirty || !stale) ? workspace : createWorkspace(currentCycle);
-    if (source.cycle.status !== 'collecting' && source.cycle.status !== 'drafted') { setMessage('Meetings can only change before publication.'); return; }
+    if (!['collecting', 'drafted', 'published'].includes(source.cycle.status)) { setMessage('Start collecting preferences on Cycles before changing meetings.'); return; }
     const result = reconcileSchedule(source);
     if (selectedSlotId) closeSlot();
     setWorkspace({ ...source, cycle: result.cycle, assignments: result.assignments, generationProblems: [] });
     setValidation(null);
     const summary = result.changes.length
-      ? `Re-dated ${result.changes.length} meeting${result.changes.length === 1 ? '' : 's'} to the club rules. Kits and titles are unchanged. Save draft to check for warnings.`
+      ? `Re-dated ${result.changes.length} meeting${result.changes.length === 1 ? '' : 's'} to the club rules in the draft. Kits and titles are unchanged. Check for conflicts before publishing.`
       : 'All meetings already match the club rules. Nothing was changed.';
     const lines = [summary, ...result.skipped.map((item) => `Not moved: ${item}`), ...result.warnings.map((item) => `Check: ${item}`)];
     setMessage(lines.join('\n'));
@@ -447,8 +658,8 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     };
     return <Card>
       <Label>{club?.name ?? 'Unavailable club'} · {slot.month}</Label>
-      <Note>Changes are local until Save draft. Save selection applies the choice locally.</Note>
-      {stale && <Text style={{ color: '#a22525' }}>Shared data has changed. Inspect your selection, then discard local changes and start again before saving.</Text>}
+      <Note>Save selection adds the choice to the draft, which is saved automatically. Members see it only after you publish.</Note>
+      {stale && <Text style={{ color: '#a22525' }}>The live schedule changed. Close this editor and choose whether to keep your draft.</Text>}
       {message ? <Text>{message}</Text> : null}
       <Label>Current assignment</Label>
       {selected ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -519,9 +730,11 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   }
 
   return {
-    workspace, proposalData, dirty, stale, busy, canSaveShared, message, clubResult, validation, selectedSlotId, pendingAction, activePicker, hasPending, generationMode,
+    workspace, proposalData, dirty, stale, busy, message, clubResult, validation, selectedSlotId, pendingAction, activePicker, hasPending, generationMode,
+    draft, draftStatus, draftNotice, rebase, unsaved, hasDraft: dirty || !!draft,
     setGenerationMode,
-    selectSlot, closeSlot, requestCloseSlot, requestDiscard, requestCycleChange, requestGenerate, requestGenerateClub, toggleSlot, validate, confirmSave, reconcile, renderSelectedSlot,
+    selectSlot, closeSlot, requestCloseSlot, requestDiscard, requestCycleChange, requestGenerate, requestGenerateClub, toggleSlot, validate, reconcile, renderSelectedSlot,
+    preparePublication, publish, keepDraft, loadLatestDraft, keepMyDraft, retrySave,
     cancelValidation: () => setValidation(null),
     confirmAction: () => { const action = pendingAction; setPendingAction(null); action?.run(); },
     cancelAction: () => setPendingAction(null),

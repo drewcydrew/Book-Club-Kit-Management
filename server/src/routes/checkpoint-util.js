@@ -111,31 +111,59 @@ async function restorePlan(c, checkpointId) {
     if (reason) dropped.push({ kind: 'assignment', id: a.id, clubId: a.clubId, slotId: a.slotId, kitId: a.kitId, reason });
     return !reason;
   });
-  if (restoredAssignments.length && cycle.status === 'open') {
-    throw new HttpError(409, 'Open voting on this cycle before restoring a schedule into it.');
+  if (!['collecting', 'drafted', 'published'].includes(cycle.status)) {
+    throw new HttpError(409, 'Start collecting preferences on this cycle before restoring a schedule into it.');
   }
-  const status = restoredAssignments.length ? 'drafted' : ['drafted', 'published'].includes(cycle.status) ? 'collecting' : cycle.status;
+  const proposal = draftProposal(current, restoredSlots, `${checkpointId}:${cycle.revision}`, restoredAssignments.map((a) => ({ ...a, cycleId: cycle.id })));
+  const draft = (await c.query('SELECT revision,updated_at AS "updatedAt" FROM cycle_working_drafts WHERE cycle_id=$1 FOR UPDATE', [cycle.id])).rows[0] ?? null;
   const settings = (await c.query('SELECT loan_days,buffer_days FROM lending_settings WHERE singleton=true')).rows[0];
-  const proposal = restoredAssignments.map((a) => ({ ...a, cycleId: cycle.id }));
-  const { warnings, inputs } = await scheduleWarnings(c, { cycleId: cycle.id, cycleStatus: status, assignments: proposal, settings });
-  const after = { slots: restoredSlots, assignments: restoredAssignments };
-  const changes = scheduleChanges(current, after);
-  const token = hash({ checkpointId, cycle, current, after, dropped, status, settings, warnings, inputs });
-  return { checkpointId, cycle, status, slots: restoredSlots, assignments: proposal, dropped, warnings, changes, token };
+  const { warnings, inputs } = await scheduleWarnings(c, { cycleId: cycle.id, cycleStatus: cycle.status, assignments: proposal.assignments, settings });
+  const changes = scheduleChanges(current, proposal.after);
+  const token = hash({ checkpointId, cycle, current, proposal, dropped, draft, settings, warnings, inputs });
+  return { checkpointId, cycle, proposal, draft, dropped, warnings, changes, token };
 }
 
-async function applyRestore(c, plan, createdBy) {
-  await takeCheckpoint(c, plan.cycle.id, { kind: 'pre_restore', reason: 'before_restore', createdBy });
-  await c.query('DELETE FROM schedule_assignments WHERE cycle_id=$1', [plan.cycle.id]);
-  await c.query('DELETE FROM meeting_slots WHERE cycle_id=$1', [plan.cycle.id]);
-  for (const s of plan.slots) {
-    await c.query('INSERT INTO meeting_slots(id,cycle_id,club_id,month,meeting) VALUES($1,$2,$3,$4,$5)', [s.id, plan.cycle.id, s.clubId, s.month, s.meeting]);
+// Expresses restored meetings and assignments as a working-draft proposal relative to the
+// live schedule. A restored meeting keeps its id when the live meeting with that id can be
+// turned into it by a date change; otherwise the live one is removed and the restored one
+// is added under a new id, so the server's slot rules still hold. New ids are derived from
+// seed so the same preview always produces the same proposal (and token).
+function draftProposal(current, slots, seed, assignments) {
+  const live = new Map(current.slots.map((slot) => [slot.id, slot]));
+  const slotIds = new Map();
+  const kept = new Set();
+  const newSlots = []; const datedSlots = []; const afterSlots = [];
+  for (const slot of slots) {
+    const was = live.get(slot.id);
+    const compatible = was && was.clubId === slot.clubId && (slot.meeting !== null || (was.meeting === null && was.month === slot.month));
+    const slotId = compatible || !was ? slot.id : `restored-${hash([seed, slot.id]).slice(0, 32)}`;
+    slotIds.set(slot.id, slotId);
+    if (compatible) kept.add(slot.id);
+    else newSlots.push({ id: slotId, clubId: slot.clubId, month: slot.month });
+    if (slot.meeting !== null && (!compatible || slot.meeting !== was.meeting)) datedSlots.push({ id: slotId, meeting: slot.meeting });
+    afterSlots.push({ ...slot, id: slotId });
   }
-  const column = (key) => plan.assignments.map((a) => a[key]);
-  await c.query(`INSERT INTO schedule_assignments(id,cycle_id,slot_id,club_id,kit_id,ready,meeting,due,locked)
-    SELECT * FROM unnest($1::text[],$2::text[],$3::text[],$4::text[],$5::text[],$6::date[],$7::date[],$8::date[],$9::boolean[])`,
-    [column('id'), column('cycleId'), column('slotId'), column('clubId'), column('kitId'), column('ready'), column('meeting'), column('due'), column('locked')]);
-  return (await c.query('UPDATE cycles SET status=$2,revision=revision+1 WHERE id=$1 RETURNING revision', [plan.cycle.id, plan.status])).rows[0].revision;
+  const restored = assignments.map((a) => ({ ...a, slotId: slotIds.get(a.slotId) }));
+  const restoredById = new Map(restored.map((a) => [a.id, a]));
+  const unlockIds = current.assignments.filter((old) => old.locked && (!restoredById.has(old.id)
+    || ['slotId', 'clubId', 'kitId', 'ready', 'meeting', 'due'].some((key) => old[key] !== restoredById.get(old.id)[key]))).map((old) => old.id).sort();
+  return {
+    assignments: restored, newSlots, datedSlots, unlockIds,
+    removedSlotIds: current.slots.filter((slot) => !kept.has(slot.id)).map((slot) => slot.id).sort(),
+    after: { slots: afterSlots, assignments: restored },
+  };
 }
 
-module.exports = { takeCheckpoint, checkpointCycles, restorePlan, applyRestore, scheduleChanges, summarize };
+// Writes the restore into the cycle's working draft, replacing any draft there. The live
+// schedule is untouched until the draft is reviewed and published.
+async function applyRestore(c, plan, updatedBy) {
+  const { after, ...payload } = plan.proposal;
+  const values = [plan.cycle.id, plan.cycle.revision, JSON.stringify(payload), updatedBy ?? null];
+  const saved = plan.draft
+    ? await c.query(`UPDATE cycle_working_drafts SET base_revision=$2,payload=$3,updated_by=$4,updated_at=clock_timestamp(),revision=revision+1
+        WHERE cycle_id=$1 RETURNING revision`, values)
+    : await c.query('INSERT INTO cycle_working_drafts(cycle_id,base_revision,payload,updated_by) VALUES($1,$2,$3,$4) RETURNING revision', values);
+  return saved.rows[0].revision;
+}
+
+module.exports = { takeCheckpoint, checkpointCycles, restorePlan, applyRestore, draftProposal, scheduleChanges, summarize };

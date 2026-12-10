@@ -33,9 +33,10 @@ router.post('/cycles/:cycleId/checkpoints', async (req, res) => {
   res.status(201).json(created);
 });
 
-const preview = ({ checkpointId, cycle, status, dropped, warnings, changes, token, slots, assignments }) => ({
-  checkpointId, cycleId: cycle.id, cycleRevision: cycle.revision, currentStatus: cycle.status, status,
-  restored: { slots: slots.length, assignments: assignments.length }, dropped, warnings, changes, token,
+const preview = ({ checkpointId, cycle, proposal, draft, dropped, warnings, changes, token }) => ({
+  checkpointId, cycleId: cycle.id, cycleRevision: cycle.revision, cycleStatus: cycle.status,
+  restored: { slots: proposal.after.slots.length, assignments: proposal.assignments.length },
+  replacesDraft: !!draft, draftUpdatedAt: draft?.updatedAt ?? null, dropped, warnings, changes, token,
 });
 
 router.post('/checkpoints/:checkpointId/restore/preview', async (req, res) => {
@@ -43,8 +44,8 @@ router.post('/checkpoints/:checkpointId/restore/preview', async (req, res) => {
   res.json(preview(await transaction((c) => restorePlan(c, checkpointId))));
 });
 
-// Replaces the cycle's live meetings and assignments with the checkpoint's, after first
-// checkpointing the current state, so a restore can itself be undone.
+// Loads the checkpoint into the cycle's working draft for review. The live schedule only
+// changes when that draft is published, which checkpoints the live state first.
 router.post('/checkpoints/:checkpointId/restore', async (req, res) => {
   const checkpointId = id(req.params.checkpointId, 'checkpointId');
   const b = object(req.body);
@@ -54,8 +55,8 @@ router.post('/checkpoints/:checkpointId/restore', async (req, res) => {
   const result = await transaction(async (c) => {
     const plan = await restorePlan(c, checkpointId);
     if (plan.token !== b.token) throw new HttpError(409, 'The schedule changed since the restore preview. Review a new preview.');
-    const revision = await applyRestore(c, plan, req.auth?.uid);
-    return { cycleId: plan.cycle.id, revision, status: plan.status };
+    const draftRevision = await applyRestore(c, plan, req.auth?.uid);
+    return { cycleId: plan.cycle.id, draftRevision, baseRevision: plan.cycle.revision };
   });
   res.json(result);
 });

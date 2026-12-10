@@ -167,7 +167,7 @@ export function makeScheduleExport(data: Data, clubIds: string[], staffCycle?: C
   }
   return {
     library: data.library.name,
-    label: staffCycle ? `${staffCycle.name} · ${staffCycle.status}${unsaved ? ' · Unsaved local schedule' : ''}` : 'Your schedule · Drafted and published cycles',
+    label: staffCycle ? `${staffCycle.name} · ${staffCycle.status}${unsaved ? ' · Unpublished draft' : ''}` : 'Your schedule · Published cycles',
     meetings: rows, mode: staffCycle ? mode : undefined, grid, highlight, kitPages,
   };
 }

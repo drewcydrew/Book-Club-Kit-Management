@@ -10,12 +10,13 @@ async function scheduleWarnings(c, { cycleId, cycleStatus, assignments, settings
   const allOther = (await c.query(`SELECT a.id,a.cycle_id AS "cycleId",a.slot_id AS "slotId",a.club_id AS "clubId",a.kit_id AS "kitId",
     to_char(a.ready,'YYYY-MM-DD') AS ready,to_char(a.due,'YYYY-MM-DD') AS due,k.title_id AS "titleId",cy.status
     FROM schedule_assignments a JOIN kits k ON k.id=a.kit_id JOIN cycles cy ON cy.id=a.cycle_id WHERE a.cycle_id<>$1 ORDER BY a.id`, [cycleId])).rows;
-  const kitIds = [...new Set(assignments.map((a) => a.kitId))];
+  const existing = (await c.query(`SELECT id,slot_id AS "slotId",club_id AS "clubId",kit_id AS "kitId",to_char(ready,'YYYY-MM-DD') AS ready,to_char(meeting,'YYYY-MM-DD') AS meeting,
+    to_char(due,'YYYY-MM-DD') AS due FROM schedule_assignments WHERE cycle_id=$1 ORDER BY id`, [cycleId])).rows;
+  // Kits of the live assignments are included so changes to them can be checked too.
+  const kitIds = [...new Set([...assignments, ...existing].map((a) => a.kitId))].sort();
   const clubIds = [...new Set(assignments.map((a) => a.clubId))];
   const kits = (await c.query('SELECT id,title_id AS "titleId",status FROM kits WHERE id=ANY($1) ORDER BY id FOR SHARE', [kitIds])).rows;
   const history = (await c.query('SELECT club_id,title_id FROM club_history WHERE club_id=ANY($1) ORDER BY club_id,title_id', [clubIds])).rows;
-  const existing = (await c.query(`SELECT id,slot_id AS "slotId",club_id AS "clubId",kit_id AS "kitId",to_char(ready,'YYYY-MM-DD') AS ready,to_char(meeting,'YYYY-MM-DD') AS meeting,
-    to_char(due,'YYYY-MM-DD') AS due FROM schedule_assignments WHERE cycle_id=$1 ORDER BY id`, [cycleId])).rows;
   const active = (await c.query(`SELECT DISTINCT ON (a.kit_id) a.kit_id AS "kitId",a.id,to_char(a.ready,'YYYY-MM-DD') AS ready,to_char(a.due,'YYYY-MM-DD') AS due
     FROM schedule_assignments a JOIN cycles cy ON cy.id=a.cycle_id WHERE a.kit_id=ANY($1) AND cy.status='published' AND a.ready <= CURRENT_DATE ORDER BY a.kit_id,a.ready DESC,a.id`, [kitIds])).rows;
   const dbToday = (await c.query("SELECT to_char(CURRENT_DATE,'YYYY-MM-DD') AS today")).rows[0].today;
@@ -54,6 +55,16 @@ async function scheduleWarnings(c, { cycleId, cycleStatus, assignments, settings
       }
     }
     enriched.push(candidate);
+  }
+  // Changes to the live schedule that members or circulation may already depend on.
+  const proposedById = new Map(assignments.map((a) => [a.id, a]));
+  for (const old of existing) {
+    const now = proposedById.get(old.id);
+    if (now && ['slotId', 'kitId', 'ready', 'meeting', 'due'].every((key) => old[key] === now[key])) continue;
+    if (old.meeting < dbToday) warn(old, { kind: 'pastMeeting', meeting: old.meeting, removed: !now });
+    else if (old.ready <= dbToday && kitById.get(old.kitId)?.status === 'out' && activeByKit.get(old.kitId)?.id === old.id) {
+      warn(old, { kind: 'inCirculation', kitId: old.kitId, removed: !now });
+    }
   }
   return { warnings, inputs: { kits, history, existing, active, allOther, dbToday } };
 }

@@ -14,7 +14,10 @@ export type AssignmentIssue =
   | { kind: 'meetingTaken' }
   | { kind: 'loanClash'; kitId: string; clubId: string; ready: string; due: string;
       otherClubId: string; otherCycleId: string; otherReady: string; otherDue: string }
-  | { kind: 'longLoan'; days: number; loanDays: number; bufferDays: number };
+  | { kind: 'longLoan'; days: number; loanDays: number; bufferDays: number }
+  // Changes to the live schedule that members or circulation may already rely on.
+  | { kind: 'pastMeeting'; meeting: string; removed: boolean }
+  | { kind: 'inCirculation'; kitId: string; removed: boolean };
 
 export type LoanClashIssue = Extract<AssignmentIssue, { kind: 'loanClash' }>;
 
@@ -94,5 +97,9 @@ export function describeIssue(data: Data, issue: AssignmentIssue): string {
       const gap = issue.bufferDays > 0 ? ` plus the ${days(issue.bufferDays)} cleaning and checking gap` : '';
       return `The loan from pickup to return is ${issue.days} days, longer than the ${days(issue.loanDays)} loan period${gap}.`;
     }
+    case 'pastMeeting':
+      return `This meeting already took place on ${formatDay(issue.meeting)}. ${issue.removed ? 'Removing' : 'Changing'} it rewrites the club's record of what it read.`;
+    case 'inCirculation':
+      return `"${kitTitle(data, issue.kitId)}" has already been collected for this meeting. ${issue.removed ? 'Removing' : 'Changing'} the assignment won't recall the kit; arrange its return with the club.`;
   }
 }

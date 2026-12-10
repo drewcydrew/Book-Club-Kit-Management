@@ -6,7 +6,7 @@ const { withLibraryService, withTransaction } = require('../db');
 
 const router = express.Router();
 const tables = [
-  'schedule_checkpoints', 'schedule_assignments', 'finalized_rankings', 'finalized_groups', 'ballot_marks', 'ballots',
+  'schedule_checkpoints', 'cycle_working_drafts', 'schedule_assignments', 'finalized_rankings', 'finalized_groups', 'ballot_marks', 'ballots',
   'meeting_slots', 'club_history', 'club_kits', 'memberships', 'membership_versions',
   'firebase_identities', 'people', 'kit_identifiers', 'title_label_assignments',
   'circulation_events', 'kits', 'titles', 'kit_labels', 'cycles', 'clubs', 'lending_settings',
