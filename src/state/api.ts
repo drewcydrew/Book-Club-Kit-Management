@@ -1,6 +1,7 @@
 import type { ArchivedClub, ArchivedCycle, Assignment, Ballot, Club, Cycle, Event, Kit, KitLabel, Library, Mark, Membership, Person, Title } from '../domain/model';
 import type { AssignmentIssue } from '../domain/assignment-issue';
 import type { DraftPayload } from '../domain/schedule-draft';
+import type { ScheduleChange } from '../domain/schedule-diff';
 
 export type SharedTitle = Title & { revision: number };
 export type SharedKit = Kit & { revision: number };
@@ -679,7 +680,7 @@ export async function restoreCycle(id: string, revision: number): Promise<string
 }
 
 export type CheckpointSummary = { id: string; cycleId: string; cycleName: string; kind: string; reason: string; label: string | null;
-  clubId: string | null; createdBy: string | null; createdAt: string; summary: { slots: number; assignments: number; locked: number } };
+  clubId: string | null; createdBy: string | null; createdByName: string | null; createdAt: string; summary: { slots: number; assignments: number; locked: number } };
 
 export async function listCheckpoints(cycleId: string): Promise<CheckpointSummary[]> {
   const value = await request(`/api/checkpoints?cycleId=${encodeURIComponent(cycleId)}`);
@@ -689,11 +690,18 @@ export async function listCheckpoints(cycleId: string): Promise<CheckpointSummar
   return value as CheckpointSummary[];
 }
 
+// Saves the cycle's published (live) schedule as a named checkpoint. Draft changes are not included.
+export async function createCheckpoint(cycleId: string, label: string): Promise<CheckpointSummary> {
+  const value = await request(`/api/cycles/${encodeURIComponent(cycleId)}/checkpoints`, 'POST', { label });
+  if (!isObject(value) || !isString(value.id) || !isString(value.createdAt)) throw new Error('Server returned an invalid checkpoint.');
+  return value as CheckpointSummary;
+}
+
 export type RestoreDropped = { kind: 'meeting' | 'assignment'; id: string; clubId: string; reason: 'clubMissing' | 'clubArchived' | 'outsideCycle' | 'idInUse' | 'meetingNotRestored' | 'kitMissing' };
 export type RestorePreview = {
   checkpointId: string; clubId: string | null; cycleId: string; cycleRevision: number;
   restored: { slots: number; assignments: number }; replacesDraft: boolean; draftUpdatedAt: string | null;
-  dropped: RestoreDropped[]; warnings: ScheduleValidation['warnings']; changes: { slotId: string; clubId: string; change: string }[]; token: string;
+  dropped: RestoreDropped[]; warnings: ScheduleValidation['warnings']; changes: ScheduleChange[]; token: string;
 };
 
 // Previews loading a checkpoint (or, with clubId, one club's part of it) into the cycle's draft.

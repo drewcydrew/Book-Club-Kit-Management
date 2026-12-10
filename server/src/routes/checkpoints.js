@@ -5,8 +5,10 @@ const { id, transaction, one } = require('./workflow-util');
 const { takeCheckpoint, restorePlan, applyRestore } = require('./checkpoint-util');
 const router = express.Router();
 
-const columns = `id,cycle_id AS "cycleId",cycle_name AS "cycleName",kind,reason,label,club_id AS "clubId",created_by AS "createdBy",
-  created_at AS "createdAt",cycle_status AS "cycleStatus",cycle_revision AS "cycleRevision",summary`;
+const columns = `sc.id,sc.cycle_id AS "cycleId",sc.cycle_name AS "cycleName",sc.kind,sc.reason,sc.label,sc.club_id AS "clubId",sc.created_by AS "createdBy",
+  p.name AS "createdByName",sc.created_at AS "createdAt",sc.cycle_status AS "cycleStatus",sc.cycle_revision AS "cycleRevision",sc.summary`;
+// created_by is the signed-in user's Firebase uid; the person's name is shown in History.
+const source = `schedule_checkpoints sc LEFT JOIN firebase_identities f ON f.uid=sc.created_by LEFT JOIN people p ON p.id=f.person_id`;
 // Optional: restore only this club's meetings and assignments from the checkpoint.
 const restoreClub = (b) => b?.clubId === undefined || b?.clubId === null ? null : id(b.clubId, 'clubId');
 
@@ -14,14 +16,14 @@ const restoreClub = (b) => b?.clubId === undefined || b?.clubId === null ? null 
 router.get('/checkpoints', async (req, res) => {
   const cycleId = req.query.cycleId === undefined ? null : id(req.query.cycleId, 'cycleId');
   const rows = await withTransaction(async (c) => (await c.query(
-    `SELECT ${columns} FROM schedule_checkpoints WHERE ($1::text IS NULL OR cycle_id=$1) ORDER BY created_at DESC,id DESC LIMIT 500`, [cycleId])).rows,
+    `SELECT ${columns} FROM ${source} WHERE ($1::text IS NULL OR sc.cycle_id=$1) ORDER BY sc.created_at DESC,sc.id DESC LIMIT 500`, [cycleId])).rows,
   { readOnly: true });
   res.json(rows);
 });
 
 router.get('/checkpoints/:checkpointId', async (req, res) => {
   const checkpointId = id(req.params.checkpointId, 'checkpointId');
-  res.json(await withTransaction((c) => one(c, `SELECT ${columns},payload FROM schedule_checkpoints WHERE id=$1`, [checkpointId], 'Checkpoint'), { readOnly: true }));
+  res.json(await withTransaction((c) => one(c, `SELECT ${columns},sc.payload FROM ${source} WHERE sc.id=$1`, [checkpointId], 'Checkpoint'), { readOnly: true }));
 });
 
 router.post('/cycles/:cycleId/checkpoints', async (req, res) => {
@@ -30,7 +32,7 @@ router.post('/cycles/:cycleId/checkpoints', async (req, res) => {
   const created = await transaction(async (c) => {
     await one(c, 'SELECT 1 FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE', [cycleId], 'Cycle');
     const checkpointId = await takeCheckpoint(c, cycleId, { kind: 'manual', reason: 'manual', label, createdBy: req.auth?.uid });
-    return one(c, `SELECT ${columns} FROM schedule_checkpoints WHERE id=$1`, [checkpointId], 'Checkpoint');
+    return one(c, `SELECT ${columns} FROM ${source} WHERE sc.id=$1`, [checkpointId], 'Checkpoint');
   });
   res.status(201).json(created);
 });

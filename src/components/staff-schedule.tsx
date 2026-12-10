@@ -12,6 +12,9 @@ import { StaffMeetingCalendar } from './staff-meeting-calendar';
 import { KitCalendarList } from './kit-calendar-list';
 import { scheduleStyles } from './schedule-styles';
 import { useScheduleConfirmation, type ScheduleEditor } from './schedule-confirmation';
+import { ScheduleChangesPanel, type ScheduleIssueEntry } from './schedule-changes';
+import { ScheduleHistory } from './schedule-history';
+import { changedSlotIds, scheduleDiff } from '../domain/schedule-diff';
 import { buildKitCalendar } from '../domain/kit-calendar';
 import { monthsInRange, scheduleByKit, scheduleGrid } from '../domain/cycle-overview';
 import { today } from '../domain/dates';
@@ -117,6 +120,22 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
   const clubSelectionDisabled = editor.busy || validating || !!publication;
   const assignedSlots = new Set(cycleAssignments.map((assignment) => assignment.slotId));
   const unassignedMeetings = cycle.slots.filter((slot) => !assignedSlots.has(slot.id)).length;
+  // What the draft changes against the published (live) schedule, and conflicts in what is shown.
+  const liveCycle = data.cycles.find((item) => item.id === cycle.id);
+  const draftChanges = liveCycle && (editor.hasDraft || editor.dirty)
+    ? scheduleDiff({ slots: liveCycle.slots, assignments: data.assignments.filter((a) => a.cycleId === cycle.id) }, { slots: cycle.slots, assignments: cycleAssignments })
+    : [];
+  const changedSlots = changedSlotIds(draftChanges);
+  const slotById = new Map(cycle.slots.map((slot) => [slot.id, slot] as const));
+  const issueEntries: ScheduleIssueEntry[] = cycleAssignments.flatMap((assignment) => {
+    const problem = assignmentProblem(viewData, assignment, viewData.assignments);
+    return problem ? [{ slotId: assignment.slotId, clubId: assignment.clubId, month: slotById.get(assignment.slotId)?.month ?? assignment.meeting.slice(0, 7), text: problem }] : [];
+  });
+  const kitName = (kitId: string) => {
+    const kit = kitById.get(kitId);
+    return kit ? `${titleById.get(kit.titleId)?.name ?? 'Unavailable title'} (${kit.barcode})` : 'an unavailable kit';
+  };
+  const clubNameFor = (clubId: string) => clubById.get(clubId)?.name ?? data.archivedClubs?.find((club) => club.id === clubId)?.name ?? 'Unavailable club';
 
   function updateStaffClubs(ids: string[]) {
     if (clubSelectionDisabled) return;
@@ -187,7 +206,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
         ? (clubChoices.length === 0 ? null : <Note>Select at least one club to show the grid.</Note>)
         : <ScheduleGridView grid={grid} wide={wide} clubNameFor={(clubId) => clubById.get(clubId)?.name ?? 'Unavailable club'}
           titleFor={(assignment) => titleById.get(kitById.get(assignment.kitId)?.titleId ?? '')}
-          sharedLayout highlightTitleId={highlightTitleId}
+          sharedLayout highlightTitleId={highlightTitleId} changedSlotIds={changedSlots}
           expandedId={expandedId} showProblems onToggle={(assignmentId) => setExpandedId(expandedId === assignmentId ? null : assignmentId)}
           renderDetail={renderDetail}
           selectedSlotId={editor.selectedSlotId}
@@ -322,6 +341,8 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
         <Actions><Action title="Close" disabled={editor.busy} onPress={editor.cancelValidation} /></Actions>
       </>}
     </Card>
+    <ScheduleChangesPanel changes={draftChanges} issues={issueEntries} clubName={clubNameFor} kitName={kitName} hasDraft={editor.hasDraft || editor.dirty}
+      onSelect={canEditMeetings ? (slotId) => { if (mode !== 'grid') setStaffViewMode('grid'); editor.selectSlot(slotId); } : undefined} />
     <ClubFilterCard title="Clubs shown" clubs={clubChoices} selectedIds={gridClubs.map((club) => club.id)}
       onChange={updateStaffClubs} open={staffFiltersOpen} onOpenChange={setStaffFiltersOpen} disabled={clubSelectionDisabled} />
     <Card>
@@ -352,6 +373,8 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
       {kitEntries && <KitCalendarList entries={kitEntries} today={today()} wide={wide}
         clubNameFor={(clubId) => clubById.get(clubId)?.name ?? 'Unavailable club'} />}
     </Card>}
+    <ScheduleHistory key={cycle.id} cycle={liveCycle ?? cycle} canRestore={editableStatus} disabled={editor.busy || validating || !!publication} draftOpen={editor.hasDraft || editor.dirty}
+      clubName={clubNameFor} kitName={kitName} onRestored={() => { void editor.loadLatestDraft(); }} />
   </>;
 
   return <Page title="Schedule" wide={wide}>{content}</Page>;

@@ -29,9 +29,11 @@ interface ScheduleGridProps {
   onHideClub?: (clubId: string) => void;
   sharedLayout?: boolean;
   highlightTitleId?: string | null;
+  // Meetings that differ from the published schedule, marked on their cells.
+  changedSlotIds?: ReadonlySet<string>;
 }
 
-export function ScheduleGridView({ grid, wide, clubNameFor, titleFor, expandedId, showProblems, onToggle, renderDetail, selectedSlotId, onSelectSlot, onAddSlot, onGenerateClub, clubActionsDisabled = false, priorityFor, clubResult = null, clubSummaryFor, onHideClub, sharedLayout = false, highlightTitleId = null }: ScheduleGridProps) {
+export function ScheduleGridView({ grid, wide, clubNameFor, titleFor, expandedId, showProblems, onToggle, renderDetail, selectedSlotId, onSelectSlot, onAddSlot, onGenerateClub, clubActionsDisabled = false, priorityFor, clubResult = null, clubSummaryFor, onHideClub, sharedLayout = false, highlightTitleId = null, changedSlotIds }: ScheduleGridProps) {
   const [containerWidth, setContainerWidth] = useState(0);
   const [detailHeight, setDetailHeight] = useState(0);
   const reduceMotion = useReduceMotion();
@@ -48,7 +50,8 @@ export function ScheduleGridView({ grid, wide, clubNameFor, titleFor, expandedId
       priority={priorityFor && cell.assignment ? priorityFor(row.clubId, titleFor(cell.assignment)?.id ?? '') : undefined}
       expanded={cell.assignment ? cell.assignment.id === expandedId : !!onSelectSlot && cell.slot?.id === selectedSlotId}
       showProblems={showProblems} onToggle={onToggle} onSelectSlot={onSelectSlot}
-      onAddSlot={onAddSlot ? () => onAddSlot(row.clubId, cell.month) : undefined} clubName={clubNameFor(row.clubId)} />
+      onAddSlot={onAddSlot ? () => onAddSlot(row.clubId, cell.month) : undefined} clubName={clubNameFor(row.clubId)}
+      changed={!!cell.slot && !!changedSlotIds?.has(cell.slot.id)} />
   </FadeCell>);
   const clubColumn = (row: ScheduleGridData['rows'][number]) => <View style={{ width: SCHEDULE_CLUB_WIDTH, paddingRight: 8 }}>
     <Text numberOfLines={3} style={{ fontWeight: '600' }}>{clubNameFor(row.clubId)}</Text>
@@ -127,7 +130,14 @@ export function ScheduleGridView({ grid, wide, clubNameFor, titleFor, expandedId
   </View>;
 }
 
-function GridCellView({ cell, title, cellWidth, priority, expanded, showProblems, onToggle, onSelectSlot, onAddSlot, clubName }: {
+const CHANGED = '#1d4ed8';
+
+// The month, plus a marker when the meeting differs from the published schedule.
+function MonthLabel({ month, changed }: { month: string; changed: boolean }) {
+  return <Text style={{ fontSize: 11, color: '#374151', marginBottom: 4 }}>{month}{changed ? <Text style={{ color: CHANGED, fontWeight: '700' }}> · changed</Text> : null}</Text>;
+}
+
+function GridCellView({ cell, title, cellWidth, priority, expanded, showProblems, onToggle, onSelectSlot, onAddSlot, clubName, changed = false }: {
   cell: GridCell;
   title: Title | undefined;
   cellWidth: number;
@@ -138,6 +148,7 @@ function GridCellView({ cell, title, cellWidth, priority, expanded, showProblems
   onSelectSlot?: (slotId: string) => void;
   onAddSlot?: () => void;
   clubName: string;
+  changed?: boolean;
 }) {
   const cellStyle = { width: cellWidth };
   const coverHeight = scheduleCoverHeight(cellWidth);
@@ -154,22 +165,23 @@ function GridCellView({ cell, title, cellWidth, priority, expanded, showProblems
   }
   if (!cell.assignment || !title) {
     const unavailable = !!cell.assignment;
+    const changedText = changed ? ', changed in draft' : '';
     const content = <>
-      <Text style={{ fontSize: 11, color: '#374151', marginBottom: 4 }}>{cell.month}</Text>
+      <MonthLabel month={cell.month} changed={changed} />
       <View style={{ height: coverHeight, borderRadius: 6, borderWidth: expanded ? 2 : 1, borderStyle: 'dashed', borderColor: expanded ? '#2563eb' : '#9ca3af', alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#6b7280', textAlign: 'center', fontSize: 12 }}>{unavailable ? 'Unavailable title' : onSelectSlot ? 'Not assigned · tap to choose a title' : 'Not assigned'}</Text>
       </View>
     </>;
-    if (cell.assignment) return <Pressable style={cellStyle} accessibilityRole="button" accessibilityLabel={`${clubName}, ${cell.month}, unavailable title`} accessibilityState={{ expanded }} onPress={() => onToggle(cell.assignment!.id)}>{content}</Pressable>;
+    if (cell.assignment) return <Pressable style={cellStyle} accessibilityRole="button" accessibilityLabel={`${clubName}, ${cell.month}, unavailable title${changedText}`} accessibilityState={{ expanded }} onPress={() => onToggle(cell.assignment!.id)}>{content}</Pressable>;
     return onSelectSlot
-      ? <Pressable style={cellStyle} accessibilityRole="button" accessibilityLabel={`${clubName}, ${cell.month}, not assigned`} accessibilityState={{ selected: expanded }} onPress={() => onSelectSlot(cell.slot!.id)}>{content}</Pressable>
+      ? <Pressable style={cellStyle} accessibilityRole="button" accessibilityLabel={`${clubName}, ${cell.month}, not assigned${changedText}`} accessibilityState={{ selected: expanded }} onPress={() => onSelectSlot(cell.slot!.id)}>{content}</Pressable>
       : <View style={cellStyle} accessibilityLabel={`${cell.month}, not yet assigned`}>{content}</View>;
   }
   const clash = showProblems && !!cell.problem;
   const assignment = cell.assignment;
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${clubName}, ${title.name}, ${cell.month}${priority === undefined ? '' : priority === null ? ', unranked' : `, priority ${priority}`}${clash ? ', needs review' : ''}`}
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${clubName}, ${title.name}, ${cell.month}${priority === undefined ? '' : priority === null ? ', unranked' : `, priority ${priority}`}${clash ? ', needs review' : ''}${changed ? ', changed in draft' : ''}`}
     accessibilityState={{ expanded }} onPress={() => onToggle(assignment.id)} style={cellStyle}>
-    <Text style={{ fontSize: 11, color: '#374151', marginBottom: 4 }}>{cell.month}</Text>
+    <MonthLabel month={cell.month} changed={changed} />
     <View style={{ borderRadius: 6, borderWidth: 2, borderColor: clash ? CLASH : expanded ? '#2563eb' : 'transparent', overflow: 'hidden' }}>
       <TitleCover coverUrl={title.coverUrl} isbn={title.isbn} style={{ width: cellWidth - 4, height: coverHeight, marginRight: 0, marginBottom: 0 }} />
       {priority !== undefined && <View style={{ position: 'absolute', top: 4, right: 4, minWidth: 22, height: 22, paddingHorizontal: 4, borderRadius: 11, backgroundColor: '#183f37', alignItems: 'center', justifyContent: 'center' }}>

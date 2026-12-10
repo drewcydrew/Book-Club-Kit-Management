@@ -136,6 +136,9 @@ test('checkpoints are taken before destructive schedule changes and can be resto
   assert.equal(manual.status, 201, JSON.stringify(manual.json));
   assert.equal(manual.json.kind, 'manual');
   assert.equal(manual.json.label, 'Before term 2 changes');
+  // The author's name is joined from their Firebase identity; it is absent when the creator can't be matched to a person.
+  assert.ok('createdByName' in manual.json);
+  assert.ok('createdByName' in (await checkpoints())[0]);
 
   // Deleting a title removes its kit's assignment; the checkpoint keeps it, and restoring
   // reports that the kit no longer exists instead of failing.
