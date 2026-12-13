@@ -1,4 +1,5 @@
-export const SCHEDULE_DESKTOP_WIDTH = 1200;
+// Measured beside the navigation rail, so the desktop layout starts at a 1200px window.
+export const SCHEDULE_DESKTOP_WIDTH = 1020;
 export const SCHEDULE_CLUB_WIDTH = 140;
 
 export const SCHEDULE_ROW_GAP = 16;

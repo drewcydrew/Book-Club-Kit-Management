@@ -1,11 +1,16 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { compareScheduleTitles, difficultyScore, filterScheduleTitleGroups, kitTier, previewScheduleKit, scheduleTitleGroups, titleReason, titleTier, type KitPreview, type ScheduleTier, type ScheduleTitleGroup } from '../domain/schedule-options';
 import { titlePickerCsv, type TitlePickerRow } from '../domain/schedule-export';
 import type { Assignment, Cycle, Data, Slot } from '../domain/model';
 import { TitleCover } from './title-cover';
 import { deliver } from './export-files';
-import { Action, Actions, Label, Note, styles as uiStyles } from './ui';
+import { Action, Actions, Label, Note, useUiStyles, Input } from './ui';
+import { useTheme } from '../theme/theme-provider';
+import { makeStyles } from '../theme/make-styles';
+import { Message } from './message';
+import { Text } from './text';
+import type { ThemeColors } from '../theme/tokens';
 
 type Props = {
   data: Data;
@@ -23,6 +28,8 @@ type Props = {
 type ListFilter = 'all' | 'ranked' | 'unranked';
 
 export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, pendingKitId, meeting, stale, onSelect, onClose }: Props) {
+  const styles = useStyles();
+  const uiStyles = useUiStyles();
   const [query, setQuery] = useState('');
   const [listFilter, setListFilter] = useState<ListFilter>('all');
   const [exporting, setExporting] = useState(false);
@@ -76,7 +83,7 @@ export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, 
 
   return <View style={styles.panel}>
     <Label>Choose a title and kit</Label>
-        <TextInput autoFocus accessibilityLabel="Search titles and kits" placeholder="Search title, author, barcode or branch" value={query} onChangeText={setQuery} style={uiStyles.input} />
+        <Input autoFocus accessibilityLabel="Search titles and kits" placeholder="Search title, author, barcode or branch" value={query} onChangeText={setQuery} />
         <Note>Checked against the other loans and meetings in this schedule. Available titles have no conflicts. Difficult titles can still be chosen, but every kit has a conflict. Not possible titles cannot be chosen. Warnings do not block selection.</Note>
         <View accessibilityRole="tablist" style={styles.tiers}>
           {listOptions.map((option) => {
@@ -90,7 +97,7 @@ export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, 
         <Note>{shown.length} of {groups.length} titles shown. Available first, then difficult, then not possible. Within each, least severe first: the longest gap between a return and the next pickup comes first, overlaps last.</Note>
         <Actions><Action title={exporting ? 'Preparing export…' : 'Export CSV'} disabled={exporting || !ordered.length} onPress={() => { void exportCsv(); }} /></Actions>
         <Note>The CSV lists the titles shown above, with their availability for this meeting, so the list can be shared with the club.</Note>
-        {exportError ? <Text style={{ color: '#a22525' }}>Unable to export titles: {exportError}</Text> : null}
+        {exportError ? <Message>Unable to export titles: {exportError}</Message> : null}
         <FlatList data={ordered} keyExtractor={(item) => item.group.titleId} keyboardShouldPersistTaps="handled" style={styles.list}
           ListEmptyComponent={<Note>{query.trim() || listFilter !== 'all' ? 'Nothing matches this search and filter.' : 'No titles to choose from.'}</Note>}
           renderItem={({ item }) => <TitleGroup group={item.group} tier={item.tier} score={item.score} previews={item.previews} selected={selected} pendingKitId={pendingKitId}
@@ -100,9 +107,9 @@ export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, 
 }
 
 const tierLabel: Record<ScheduleTier, string> = { available: 'Available', difficult: 'Difficult', impossible: 'Not possible' };
-const tierStyle: Record<ScheduleTier, { color: string }> = {
-  available: { color: '#2f6b3a' }, difficult: { color: '#9a5b00' }, impossible: { color: '#a22525' },
-};
+const tierStyle = (colors: ThemeColors): Record<ScheduleTier, { color: string }> => ({
+  available: { color: colors.successText }, difficult: { color: colors.warningText }, impossible: { color: colors.dangerText },
+});
 const kitTierText: Record<ScheduleTier, string> = {
   available: 'Available: no conflicts',
   difficult: 'Difficult: can be chosen, but has conflicts',
@@ -113,6 +120,9 @@ function TitleGroup({ group, tier, score, previews, selected, pendingKitId, onSe
   group: ScheduleTitleGroup; tier: ScheduleTier; score: number | null; previews: Map<string, KitPreview>; selected: Assignment | undefined; pendingKitId: string;
   onSelect: (id: string) => void;
 }) {
+  const styles = useStyles();
+  const uiStyles = useUiStyles();
+  const { colors } = useTheme();
   const [expanded, setExpanded] = useState(false);
   const reason = titleReason(group, tier, [...previews.values()], score);
   return <View style={styles.group}>
@@ -123,7 +133,7 @@ function TitleGroup({ group, tier, score, previews, selected, pendingKitId, onSe
         : <View style={[styles.cover, styles.coverPlaceholder]}><Text style={styles.placeholderText}>No cover</Text></View>}
       <View style={styles.groupDetails}>
         <Text style={styles.title}>{group.title?.name ?? 'Unavailable title'} {expanded ? '−' : '+'}</Text>
-        <Text style={[styles.tierBadge, tierStyle[tier]]}>{tierLabel[tier]}</Text>
+        <Text style={[styles.tierBadge, tierStyle(colors)[tier]]}>{tierLabel[tier]}</Text>
         <Note>{group.title?.author ?? `Missing title ${group.titleId}`} · {group.rank === null ? 'Unranked' : `Priority ${group.rank}`}
           {group.kits.some((kit) => kit.id === selected?.kitId) ? ' · Current title' : ''}</Note>
         {reason && <Note>{reason}</Note>}
@@ -145,25 +155,25 @@ function TitleGroup({ group, tier, score, previews, selected, pendingKitId, onSe
   </View>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   panel: { flexShrink: 1, gap: 10 },
   list: { flexShrink: 1 },
   tiers: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  tier: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: '#a9beb5' },
-  tierActive: { backgroundColor: '#183a36', borderColor: '#183a36' },
-  tierText: { color: '#183a36', fontWeight: '600' },
-  tierTextActive: { color: '#ffffff' },
+  tier: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.controlBorder },
+  tierActive: { backgroundColor: colors.primarySoft, borderColor: colors.primaryText },
+  tierText: { color: colors.text, fontWeight: '600' },
+  tierTextActive: { color: colors.primaryText },
   tierBadge: { fontWeight: '700', fontSize: 13 },
-  group: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#c9d6d1' },
+  group: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   groupHeader: { minHeight: 48, paddingVertical: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   groupDetails: { flex: 1, gap: 3 },
   cover: { width: 40, height: 60, marginRight: 0, borderRadius: 4 },
-  coverPlaceholder: { backgroundColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center' },
-  placeholderText: { fontSize: 10, color: '#6b7280', textAlign: 'center' },
-  title: { color: '#183a36', fontWeight: '700', fontSize: 16 },
-  kit: { minHeight: 48, marginLeft: 12, padding: 10, gap: 3, borderLeftWidth: 2, borderLeftColor: '#a9beb5' },
-  selected: { backgroundColor: '#d6e5d8' },
-  kitName: { color: '#183a36', fontWeight: '600' },
-  warning: { color: '#a22525', fontWeight: '700' },
-  preview: { color: '#465c56' },
-});
+  coverPlaceholder: { backgroundColor: colors.coverBackground, alignItems: 'center', justifyContent: 'center' },
+  placeholderText: { fontSize: 10, color: colors.muted, textAlign: 'center' },
+  title: { color: colors.text, fontWeight: '700', fontSize: 16 },
+  kit: { minHeight: 48, marginLeft: 12, padding: 10, gap: 3, borderLeftWidth: 2, borderLeftColor: colors.controlBorder },
+  selected: { backgroundColor: colors.primarySoft },
+  kitName: { color: colors.text, fontWeight: '600' },
+  warning: { color: colors.dangerText, fontWeight: '700' },
+  preview: { color: colors.muted },
+}));

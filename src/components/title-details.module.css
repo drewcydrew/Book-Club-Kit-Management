@@ -7,7 +7,7 @@
   justify-content: center;
   padding: 24px;
   box-sizing: border-box;
-  background: #183a3666;
+  background: var(--backdrop);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
@@ -20,11 +20,12 @@
   overflow-y: auto;
   box-sizing: border-box;
   padding: 24px;
-  background: #fffefa;
+  background: var(--raised);
   border-radius: 14px;
-  box-shadow: 0 20px 50px #183a3659;
-  color: #183a36;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  box-shadow: var(--shadow-dragging);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-family: DMSans-Regular, system-ui, sans-serif;
   outline: none;
 }
 
@@ -37,7 +38,7 @@
   border: 0;
   border-radius: 17px;
   background: transparent;
-  color: #465c56;
+  color: var(--muted);
   font-size: 24px;
   line-height: 1;
   cursor: pointer;
@@ -45,8 +46,8 @@
 
 .close:hover,
 .close:focus-visible {
-  background: #e4f2e7;
-  color: #183a36;
+  background: var(--primary-soft);
+  color: var(--text);
 }
 
 .layout {
@@ -60,8 +61,8 @@
   aspect-ratio: 2 / 3;
   overflow: hidden;
   border-radius: 8px;
-  background: #e5e7eb;
-  box-shadow: 0 4px 14px #183a3640;
+  background: var(--cover-background);
+  box-shadow: var(--shadow-lifted);
 }
 
 .body {
@@ -71,14 +72,16 @@
 
 .name {
   margin: 0;
-  font-size: 24px;
+  font-family: SourceSerif4-SemiBold, Georgia, serif;
+  font-weight: 400;
+  font-size: 26px;
   line-height: 1.25;
   letter-spacing: -0.3px;
 }
 
 .author {
   margin: 4px 0 0;
-  color: #4b5b58;
+  color: var(--muted);
   font-size: 16px;
 }
 
@@ -90,9 +93,10 @@
 }
 
 .fact dt {
-  color: #65877b;
+  color: var(--muted);
   font-size: 11px;
-  font-weight: 700;
+  font-family: DMSans-Bold, system-ui, sans-serif;
+  font-weight: 400;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
@@ -105,10 +109,12 @@
 
 .heading {
   margin: 20px 0 6px;
+  font-family: DMSans-Bold, system-ui, sans-serif;
+  font-weight: 400;
   font-size: 13px;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  color: #245e51;
+  color: var(--primary-text);
 }
 
 .synopsis {
@@ -119,7 +125,7 @@
 
 .muted {
   margin: 6px 0 0;
-  color: #465c56;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -136,7 +142,8 @@
 .kit {
   display: block;
   font-size: 13px;
-  font-weight: 600;
+  font-family: DMSans-SemiBold, system-ui, sans-serif;
+  font-weight: 400;
 }
 
 .chips {
@@ -149,8 +156,8 @@
 .chip {
   padding: 2px 10px;
   border-radius: 999px;
-  background: #e4f2e7;
-  color: #183f37;
+  background: var(--primary-soft);
+  color: var(--primary-text);
   font-size: 12px;
 }
 

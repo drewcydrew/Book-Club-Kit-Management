@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePreventRemove } from "expo-router";
-import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Modal, Platform, Pressable, View } from "react-native";
 import { Action, Actions, Card, Label, Note } from "./ui";
 import { RankingList } from "./ranking-list";
 import { TitleDetails } from "./title-details";
@@ -15,6 +15,9 @@ import { useBallotSync } from "../state/ballot-sync";
 import { reconcileBallot, saveStagedBallots, stageBallot, type StagedBallot } from "../state/staged-ballots";
 import { useShared } from "../state/shared";
 import { useNavigationGuard } from "./navigation-guard";
+import { makeStyles } from "../theme/make-styles";
+import { Text } from "./text";
+import { dialogPanel } from "../theme/dialog";
 
 function moved(list: string[], index: number, direction: -1 | 1): string[] {
   const target = index + direction;
@@ -26,6 +29,7 @@ function moved(list: string[], index: number, direction: -1 | 1): string[] {
 
 // Compact notice that fades in; used for undoable removals.
 function Toast({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   const [opacity] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: Platform.OS !== "web" }).start();
@@ -362,6 +366,7 @@ export function useMemberPreferences({ data, shared, person, cycle, club, isMemb
 }
 
 export function MemberPreferences({ controller, wide }: { controller: ReturnType<typeof useMemberPreferences>; wide: boolean }) {
+  const styles = useStyles();
   const [rankingWidth, setRankingWidth] = useState(0);
   const [paletteWidth, setPaletteWidth] = useState(0);
   const {
@@ -595,14 +600,14 @@ export function MemberPreferences({ controller, wide }: { controller: ReturnType
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   columns: { flexDirection: "row", alignItems: "flex-start", gap: 18 },
   stacked: { gap: 18 },
   column: { flex: 1, minWidth: 0 },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", padding: 20 },
-  dialog: { backgroundColor: "#fffefa", padding: 20, gap: 12, maxWidth: 600, width: "100%", alignSelf: "center" },
+  backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: "center", padding: 20 },
+  dialog: { ...dialogPanel(colors), padding: 20, gap: 12, maxWidth: 600, width: "100%", alignSelf: "center" },
   panelHeader: { gap: 4 },
-  toast: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, padding: 10, borderRadius: 8, backgroundColor: "#eef5ef" },
-  empty: { alignItems: "center", gap: 4, padding: 24, borderWidth: 1, borderStyle: "dashed", borderColor: "#9db8ac", borderRadius: 10, backgroundColor: "#f7fbf7" },
-  emptyTitle: { fontWeight: "700", color: "#183a36", fontSize: 16 },
-});
+  toast: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, padding: 10, borderRadius: 8, backgroundColor: colors.sunken },
+  empty: { alignItems: "center", gap: 4, padding: 24, borderWidth: 1, borderStyle: "dashed", borderColor: colors.controlBorder, borderRadius: 10, backgroundColor: colors.sunken },
+  emptyTitle: { fontWeight: "700", color: colors.text, fontSize: 16 },
+}));

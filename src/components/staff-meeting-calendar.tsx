@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Action, Actions, Card, Label, Note } from './ui';
 import { markerColors, markerLabels } from './member-overview';
-import { radius } from './design';
 import { TitleCover } from './title-cover';
 import { calendarDateLabel, calendarMonthLabel, type OverviewMarkerKind } from '../domain/member-calendar';
 import { staffCalendarMonths, type StaffCalendarMarker, type StaffCalendarMeeting, type StaffCalendarMonth } from '../domain/staff-calendar';
 import type { Assignment, Cycle, Title } from '../domain/model';
+import { makeStyles } from '../theme/make-styles';
+import { useTheme } from '../theme/theme-provider';
+import { Text } from './text';
+import { dialogPanel } from '../theme/dialog';
 
 const weekdayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -29,18 +32,19 @@ function meetingTitle(meeting: StaffCalendarMeeting, titleFor: Props['titleFor']
 function DayCell({ date, markers, isToday, onOpen }: {
   date: string; markers?: StaffCalendarMarker[]; isToday: boolean; onOpen: (date: string) => void;
 }) {
+  const { colors } = useTheme();
   const names = markers?.map((marker) => markerLabels[marker.kind]).join(', ');
   const accessibilityLabel = `${calendarDateLabel(date)}${isToday ? ', today' : ''}${names ? `, ${names}` : ''}`;
   const style = {
     flex: 1, height: 50, alignItems: 'center' as const, justifyContent: 'center' as const,
-    borderWidth: isToday ? 2 : 1, borderColor: isToday ? '#75958a' : '#e1e8e3',
-    backgroundColor: markers ? '#f1f7f3' : '#fffefa',
+    borderWidth: isToday ? 2 : 1, borderColor: isToday ? colors.controlBorder : colors.border,
+    backgroundColor: markers ? colors.primarySoft : colors.surface,
   };
   const content = <>
-    <Text style={{ fontSize: 15, fontWeight: markers || isToday ? '700' : '400', color: '#183a36' }}>{Number(date.slice(8))}</Text>
+    <Text style={{ fontSize: 15, fontWeight: markers || isToday ? '700' : '400', color: colors.text }}>{Number(date.slice(8))}</Text>
     {markers && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 3 }}>
       {markers.map((marker) => <View key={`${marker.kind}:${marker.meeting.slotId}`}
-        style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: markerColors[marker.kind] }} />)}
+        style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: markerColors(colors)[marker.kind] }} />)}
     </View>}
   </>;
   return markers
@@ -53,12 +57,14 @@ function DayDialog({ date, markers, titleFor, clubNameFor, canEdit, onEdit, onCl
   date: string; markers: StaffCalendarMarker[]; canEdit: boolean;
   titleFor: Props['titleFor']; clubNameFor: Props['clubNameFor']; onEdit: (slotId: string) => void; onClose: () => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const meetings = [...new Map(markers.map((marker) => [marker.meeting.slotId, marker.meeting])).values()];
   return <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={onClose}>
     <View style={styles.backdrop}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close day details" onPress={onClose} style={StyleSheet.absoluteFill} />
       <View accessibilityViewIsModal accessibilityLabel={`Meetings on ${calendarDateLabel(date)}`} style={styles.dialog}>
-        <Text style={{ fontWeight: '700', fontSize: 14, color: '#183a36' }}>{calendarDateLabel(date)}</Text>
+        <Text style={{ fontWeight: '700', fontSize: 14, color: colors.text }}>{calendarDateLabel(date)}</Text>
         {meetings.map((meeting) => {
           const title = meeting.assignment ? titleFor(meeting.assignment) : undefined;
           return <View key={meeting.slotId} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
@@ -66,8 +72,8 @@ function DayDialog({ date, markers, titleFor, clubNameFor, canEdit, onEdit, onCl
               ? <TitleCover coverUrl={title.coverUrl} isbn={title.isbn} style={{ width: 56, height: 84, marginRight: 0 }} />
               : null}
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontSize: 13, fontWeight: '600', color: '#183a36' }}>{clubNameFor(meeting.clubId)} · {meetingTitle(meeting, titleFor)}</Text>
-              {markers.filter((marker) => marker.meeting.slotId === meeting.slotId).map((marker) => <Text key={marker.kind} style={{ fontSize: 13, color: '#334e47' }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>{clubNameFor(meeting.clubId)} · {meetingTitle(meeting, titleFor)}</Text>
+              {markers.filter((marker) => marker.meeting.slotId === meeting.slotId).map((marker) => <Text key={marker.kind} style={{ fontSize: 13, color: colors.muted }}>
                 {markerLabels[marker.kind]}
               </Text>)}
             </View>
@@ -89,12 +95,13 @@ function MonthCard({ entry, today, canEdit, titleFor, clubNameFor, onEdit }: {
   entry: StaffCalendarMonth; today: string; canEdit: boolean;
   titleFor: Props['titleFor']; clubNameFor: Props['clubNameFor']; onEdit: Props['onEditMeeting'];
 }) {
+  const { colors } = useTheme();
   const [active, setActive] = useState<string | null>(null);
   return <Card soft>
     <Label>{calendarMonthLabel(entry.month)}{entry.month < today.slice(0, 7) ? ' · Past' : ''}</Label>
     <View accessible accessibilityLabel={`${calendarMonthLabel(entry.month)} calendar`} style={{ width: '100%', maxWidth: 420, gap: 4 }}>
       <View style={{ flexDirection: 'row' }}>
-        {weekdayLetters.map((letter, index) => <Text key={index} style={{ flex: 1, textAlign: 'center', fontSize: 13, color: '#465c56', fontWeight: '600' }}>{letter}</Text>)}
+        {weekdayLetters.map((letter, index) => <Text key={index} style={{ flex: 1, textAlign: 'center', fontSize: 13, color: colors.muted, fontWeight: '600' }}>{letter}</Text>)}
       </View>
       {entry.weeks.map((week, weekIndex) => <View key={weekIndex} style={{ flexDirection: 'row' }}>
         {week.map((date, dayIndex) => date
@@ -108,6 +115,7 @@ function MonthCard({ entry, today, canEdit, titleFor, clubNameFor, onEdit }: {
 }
 
 export function StaffMeetingCalendar({ cycle, assignments, clubIds, today, canEdit, titleFor, clubNameFor, onEditMeeting }: Props) {
+  const { colors } = useTheme();
   const [shownKinds, setShownKinds] = useState<OverviewMarkerKind[]>(['meeting', 'ready', 'due']);
   const months = staffCalendarMonths(cycle, assignments, clubIds, shownKinds);
   const undated = months.flatMap((entry) => entry.undated);
@@ -122,8 +130,8 @@ export function StaffMeetingCalendar({ cycle, assignments, clubIds, today, canEd
         return <Pressable key={kind} accessibilityRole="checkbox" accessibilityState={{ checked }}
           accessibilityLabel={`Show ${markerLabels[kind].toLowerCase()} dates`} onPress={() => toggleKind(kind)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: checked ? 1 : 0.45 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: markerColors[kind] }} />
-          <Text style={{ fontSize: 12, color: '#465c56', textDecorationLine: checked ? 'none' : 'line-through' }}>{markerLabels[kind]}</Text>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: markerColors(colors)[kind] }} />
+          <Text style={{ fontSize: 12, color: colors.muted, textDecorationLine: checked ? 'none' : 'line-through' }}>{markerLabels[kind]}</Text>
         </Pressable>;
       })}
     </View>
@@ -142,7 +150,7 @@ export function StaffMeetingCalendar({ cycle, assignments, clubIds, today, canEd
   </View>;
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: 'rgba(0,0,0,0.55)' },
-  dialog: { width: '100%', maxWidth: 420, gap: 10, padding: 18, borderRadius: radius.media, backgroundColor: '#fffefa' },
-});
+const useStyles = makeStyles((colors) => ({
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: colors.backdrop },
+  dialog: { width: '100%', maxWidth: 420, gap: 10, padding: 18, ...dialogPanel(colors) },
+}));

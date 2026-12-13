@@ -1,7 +1,9 @@
 import { usePreventRemove } from 'expo-router';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Text, View } from 'react-native';
+import { Modal } from 'react-native';
 import { Action, Actions, Label, Note } from './ui';
+import { Text } from './text';
+import { DialogFrame } from './dialog';
 
 type Guard = (continueNavigation: () => void) => void;
 type NavigationGuard = {
@@ -52,13 +54,11 @@ export function useDraftNavigationGuard(dirty: boolean, busy: boolean) {
   return <>
     {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
     <Modal transparent visible={!!pending} onRequestClose={() => setPending(null)} accessibilityLabel="Discard unsaved changes">
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 }}>
-        <View style={{ backgroundColor: '#fffefa', padding: 20, gap: 12, maxWidth: 600, width: '100%', alignSelf: 'center' }}>
-          <Label>Discard unsaved changes?</Label><Note>Your unsaved changes will be lost.</Note>
-          <Actions><Action tone="danger" title="Discard and leave" onPress={() => { const next = pending; setAllowLeaving(true); setPending(null); next?.(); }} />
-            <Action title="Keep editing" onPress={() => setPending(null)} /></Actions>
-        </View>
-      </View>
+      <DialogFrame>
+        <Label>Discard unsaved changes?</Label><Note>Your unsaved changes will be lost.</Note>
+        <Actions><Action tone="danger" title="Discard and leave" onPress={() => { const next = pending; setAllowLeaving(true); setPending(null); next?.(); }} />
+          <Action title="Keep editing" onPress={() => setPending(null)} /></Actions>
+      </DialogFrame>
     </Modal>
   </>;
 }

@@ -1,8 +1,10 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Text, View } from 'react-native';
+import { Modal, Platform, View } from 'react-native';
 import { today, validDate } from '../domain/dates';
 import { Action, Actions, Label } from './ui';
+import { Text } from './text';
+import { DialogFrame } from './dialog';
 
 export type DateFieldProps = {
   label: string;
@@ -61,16 +63,14 @@ export function DateField({ label, value, onChange, editable = true, optional = 
     </Actions>
     {error ? <Text accessibilityLiveRegion="polite">{error}</Text> : null}
     {Platform.OS === 'ios' && <Modal transparent visible={open} onRequestClose={() => setOpen(false)} accessibilityLabel={label}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 }}>
-        <View style={{ backgroundColor: '#fffefa', padding: 20, gap: 12, maxWidth: 600, width: '100%', alignSelf: 'center' }}>
-          <Label>{label}</Label>
-          <DateTimePicker value={draft} mode="date" display="spinner" onValueChange={(_event, date) => setDraft(date)} />
-          <Actions>
-            <Action tone="primary" title="Confirm date" disabled={!editable} onPress={() => { onChange(dateValue(draft)); setOpen(false); }} />
-            <Action title="Cancel" onPress={() => setOpen(false)} />
-          </Actions>
-        </View>
-      </View>
+      <DialogFrame>
+        <Label>{label}</Label>
+        <DateTimePicker value={draft} mode="date" display="spinner" onValueChange={(_event, date) => setDraft(date)} />
+        <Actions>
+          <Action tone="primary" title="Confirm date" disabled={!editable} onPress={() => { onChange(dateValue(draft)); setOpen(false); }} />
+          <Action title="Cancel" onPress={() => setOpen(false)} />
+        </Actions>
+      </DialogFrame>
     </Modal>}
   </View>;
 }

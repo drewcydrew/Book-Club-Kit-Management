@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { MemberOverviewMonth } from '../domain/member-calendar';
 import { overviewPdfMonths, type ClubPdfFormat } from '../domain/club-overview-pdf';
 import type { Assignment, Title } from '../domain/model';
@@ -7,6 +7,8 @@ import { buildClubPdf, coverMissingNote } from './club-pdf-export';
 import { ClubPdfOptionsPicker, useClubPdfOptions } from './club-pdf-options';
 import { deliver } from './export-files';
 import { Action, Actions, Label, Note } from './ui';
+import { Message } from './message';
+import { Text } from './text';
 
 export function OverviewExport({ club, details, months, titleFor, priorities }: {
   club: string; details: string; months: MemberOverviewMonth[]; titleFor: (assignment: Assignment) => Title | undefined;
@@ -48,6 +50,6 @@ export function OverviewExport({ club, details, months, titleFor, priorities }: 
       <Action title={busy ? 'Preparing PDF…' : 'Export compact PDF'} disabled={busy} onPress={() => { void exportPdf('compact'); }} />
     </Actions>
     {message ? <Text>{message}</Text> : null}
-    {error ? <Text style={{ color: '#a22525' }}>Unable to export the overview: {error}</Text> : null}
+    {error ? <Message>Unable to export the overview: {error}</Message> : null}
   </View>;
 }

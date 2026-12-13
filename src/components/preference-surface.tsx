@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, shadow } from './design';
+import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { FadeIn } from './fade-in';
+import { makeStyles } from '../theme/make-styles';
+import { radius } from '../theme/tokens';
 
 export type PreferenceSurfaceProps = {
   children: ReactNode;
@@ -18,15 +19,16 @@ export type PreferenceSurfaceProps = {
 };
 
 export function PreferenceSurface({ children, media, active, enterDelay, style, onLayout }: PreferenceSurfaceProps) {
+  const styles = useStyles();
   return <FadeIn delay={enterDelay} onLayout={onLayout} style={[styles.surface, active && styles.active, style]}>
     <View style={styles.media}>{media}</View>
     <View style={styles.body}>{children}</View>
   </FadeIn>;
 }
 
-const styles = StyleSheet.create({
-  surface: { backgroundColor: colors.cardBg, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, padding: 8, gap: 6, boxShadow: shadow.card },
-  active: { borderColor: colors.accent, borderWidth: 2, padding: 7, boxShadow: shadow.lifted },
-  media: { borderRadius: radius.media, overflow: 'hidden', backgroundColor: colors.coverBg },
+const useStyles = makeStyles((colors) => ({
+  surface: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, padding: 8, gap: 6, boxShadow: colors.shadowCard },
+  active: { borderColor: colors.primaryText, borderWidth: 2, padding: 7, boxShadow: colors.shadowLifted },
+  media: { borderRadius: radius.media, overflow: 'hidden', backgroundColor: colors.coverBackground },
   body: { gap: 3 },
-});
+}));

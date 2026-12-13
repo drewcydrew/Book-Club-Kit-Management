@@ -6,10 +6,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { CardGrid } from "../components/card-grid";
 import { ClubFilterCard } from "../components/club-filter";
 import { YearPreview } from "../components/club-year-preview";
 import { useDraftNavigationGuard } from "../components/navigation-guard";
@@ -27,7 +26,8 @@ import {
   Label,
   Note,
   Page,
-  styles as uiStyles,
+  useUiStyles,
+  Input,
 } from "../components/ui";
 import type { ArchivedClub, Club, Membership, MeetingOccurrence, MeetingWeekday, Person } from "../domain/model";
 import { ArchiveClubAction, ArchivedClubs } from "../components/club-archive";
@@ -52,6 +52,10 @@ import { useShared } from "../state/shared";
 import { ScreenGate } from "../components/screen-gate";
 import { useStore } from "../state/store";
 import { useLibraryService } from "../state/library-service";
+import { makeStyles } from "../theme/make-styles";
+import { Message } from "../components/message";
+import { Text } from "../components/text";
+import { dialogPanel } from "../theme/dialog";
 
 type Section = "details" | "members" | "history";
 type SyncState = {
@@ -238,6 +242,7 @@ function SyncLine({
   onRetry: () => void;
   onRevert: () => void;
 }) {
+  const modalStyles = useModalStyles();
   if (state.kind === "idle") return null;
   const problem = state.kind === "failed" || state.kind === "invalid";
   return (
@@ -270,6 +275,7 @@ function Fold({
   onToggle: () => void;
   children: React.ReactNode;
 }) {
+  const modalStyles = useModalStyles();
   return (
     <View style={modalStyles.fold}>
       <Pressable
@@ -309,6 +315,7 @@ function RuleEditor({
   onWeekday: (value: MeetingWeekday) => void;
   note: React.ReactNode;
 }) {
+  const modalStyles = useModalStyles();
   return (
     <View style={modalStyles.ruleBlock}>
       <View style={modalStyles.ruleRow}>
@@ -348,6 +355,9 @@ export default function Clubs() {
 }
 
 function ClubsContent() {
+  const pageStyles = usePageStyles();
+  const modalStyles = useModalStyles();
+  const uiStyles = useUiStyles();
   const { data } = useStore();
   const shared = useShared();
   const person = data.people.find((p) => p.id === data.selectedPersonId);
@@ -1128,6 +1138,7 @@ function ClubsContent() {
           </Actions>
         </>
       )}
+      <CardGrid breakpoints={[700, 1100, 1600]} anyOpen={shownClubs.some((value) => openClubs[value.id])}>
       {shownClubs.map((value) => {
         const members = data.memberships.filter(
           (membership) => membership.clubId === value.id,
@@ -1138,7 +1149,7 @@ function ClubsContent() {
         const leader = data.people.find((p) => p.id === value.leaderId)?.name ?? "Not assigned";
         const expanded = !!openClubs[value.id];
         return (
-          <Card key={value.id}>
+          <Card key={value.id} grow>
             <View style={pageStyles.clubHeader}>
               <Text accessibilityRole="header" style={pageStyles.clubName}>{value.name}</Text>
               <Note>
@@ -1262,6 +1273,7 @@ function ClubsContent() {
           </Card>
         );
       })}
+      </CardGrid>
       {staff && <ArchivedClubs clubs={shared.data.archivedClubs ?? []} admin={person?.role === "admin"} disabled={busy}
         onDeletePermanently={(club) => { void beginDeletion(club); }} onMessage={setMessage} />}
       {staff && (
@@ -1436,11 +1448,11 @@ function ClubsContent() {
                         {data.people.length === 0 && (
                           <Note>Create demo users on the Admin tab first.</Note>
                         )}
-                        <TextInput
+                        <Input
                           value={memberQuery}
                           onChangeText={setMemberQuery}
                           placeholder="Search people"
-                          style={uiStyles.input}
+                         
                         />
                         <Actions>
                           <Action
@@ -1461,7 +1473,7 @@ function ClubsContent() {
                                 <View style={modalStyles.grow}>
                                   <Action
                                     selected={!!membership}
-                                    title={`${membership ? "✓ " : ""}${candidate.name} (${candidate.role})`}
+                                    title={`${candidate.name} (${candidate.role})`}
                                     onPress={() => toggleMember(candidate.id)}
                                   />
                                 </View>
@@ -1471,7 +1483,7 @@ function ClubsContent() {
                                       selected={membership.leader}
                                       title={
                                         membership.leader
-                                          ? "Leader ✓"
+                                          ? "Leader"
                                           : "Make leader"
                                       }
                                       onPress={() => toggleLeader(candidate.id)}
@@ -1497,11 +1509,11 @@ function ClubsContent() {
                         open={open.history}
                         onToggle={() => toggleSection("history")}
                       >
-                        <TextInput
+                        <Input
                           value={titleQuery}
                           onChangeText={setTitleQuery}
                           placeholder="Search titles"
-                          style={uiStyles.input}
+                         
                         />
                         <Actions>
                           <Action
@@ -1525,7 +1537,7 @@ function ClubsContent() {
                                 <View style={modalStyles.grow}>
                                   <Action
                                     selected={read}
-                                    title={`${read ? "✓ " : ""}${title.name}`}
+                                    title={title.name}
                                     onPress={() => toggleTitle(title.id)}
                                   />
                                 </View>
@@ -1571,15 +1583,15 @@ function ClubsContent() {
                 </Note>
                 {!createdMember && (
                   <>
-                    <TextInput
+                    <Input
                       value={newMemberName}
                       onChangeText={setNewMemberName}
                       placeholder="Member name"
                       editable={!creatingMember}
-                      style={uiStyles.input}
+                     
                     />
                     {newMemberError ? (
-                      <Text accessibilityRole="alert" style={uiStyles.error}>{newMemberError}</Text>
+                      <Message accessibilityRole="alert">{newMemberError}</Message>
                     ) : null}
                     <Actions>
                       <Action
@@ -1623,6 +1635,7 @@ function ClubsContent() {
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
+  const pageStyles = usePageStyles();
   return (
     <View style={pageStyles.stat}>
       <Text style={pageStyles.statValue}>{value}</Text>
@@ -1631,28 +1644,28 @@ function Stat({ label, value }: { label: string; value: number }) {
   );
 }
 
-const pageStyles = StyleSheet.create({
+const usePageStyles = makeStyles((colors) => ({
   summaryRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  clubHeader: { gap: 4 },
-  clubName: { fontSize: 20, fontWeight: "700", color: "#173832" },
+  clubHeader: { gap: 4, flexGrow: 1 },
+  clubName: { fontSize: 20, fontWeight: "700", color: colors.text },
   statRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   stat: {
     minWidth: 96,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#d8d2c4",
+    borderColor: colors.border,
     borderRadius: 6,
-    backgroundColor: "#f6f3ea",
+    backgroundColor: colors.sunken,
   },
-  statValue: { fontSize: 18, fontWeight: "700", color: "#173832" },
-  statLabel: { fontSize: 12, color: "#465c56" },
-});
+  statValue: { fontSize: 18, fontWeight: "700", color: colors.text },
+  statLabel: { fontSize: 12, color: colors.muted },
+}));
 
-const modalStyles = StyleSheet.create({
+const useModalStyles = makeStyles((colors) => ({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: colors.backdrop,
     alignItems: "center",
     justifyContent: "center",
     padding: 16,
@@ -1661,7 +1674,7 @@ const modalStyles = StyleSheet.create({
     width: "100%",
     maxWidth: 650,
     maxHeight: "90%",
-    backgroundColor: "#fffefa",
+    ...dialogPanel(colors),
   },
   content: { padding: 16, gap: 10 },
   header: {
@@ -1679,7 +1692,7 @@ const modalStyles = StyleSheet.create({
   closeText: { fontSize: 22 },
   fold: {
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#d8d2c4",
+    borderColor: colors.border,
     borderRadius: 6,
   },
   foldHeader: {
@@ -1692,15 +1705,15 @@ const modalStyles = StyleSheet.create({
     gap: 8,
   },
   foldTitle: { fontWeight: "600" },
-  foldSummary: { color: "#666" },
+  foldSummary: { color: colors.muted },
   foldBody: { padding: 10, paddingTop: 0, gap: 8 },
   ruleBlock: { gap: 8 },
   ruleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
   ruleText: { flexShrink: 1 },
   ruleTitle: { fontWeight: "600" },
   sync: { gap: 6 },
-  syncText: { color: "#555" },
-  syncError: { color: "#a33" },
+  syncText: { color: colors.muted },
+  syncError: { color: colors.dangerText },
   chip: {
     flexDirection: "row",
     alignItems: "center",
@@ -1710,4 +1723,4 @@ const modalStyles = StyleSheet.create({
   },
   grow: { flex: 1 },
   thumb: { width: 34, height: 50 },
-});
+}));

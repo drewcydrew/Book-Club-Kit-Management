@@ -1,13 +1,16 @@
 import React, { useMemo } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { PickerOption } from '../domain/search';
 import { useSelection } from '../state/selection';
-import { Action, Actions, Card, Label, Note, styles } from './ui';
+import { Action, Actions, Card, Label, Note, useUiStyles } from './ui';
 import { SearchPicker } from './search-picker';
+import { Spinner } from './spinner';
+import { Text } from './text';
 
 const userGroups = [{ value: 'all', label: 'All users' }];
 
 export function UserSelection({ disabled = false }: { disabled?: boolean }) {
+  const styles = useUiStyles();
   const { people, person, loading, error, refreshUsers, select } = useSelection();
   const options = useMemo<PickerOption[]>(() => people.filter((value) => value.role === 'member')
     .map((value) => ({ id: value.id, label: `${value.name} · ${value.role}`, detail: value.role, group: value.role })), [people]);
@@ -15,7 +18,7 @@ export function UserSelection({ disabled = false }: { disabled?: boolean }) {
     <Card>
       <Label>Choose a demo user</Label>
       <Note>Demo members are not authenticated. Anyone can act as a demo member. Use fictional information only.</Note>
-      {loading && <ActivityIndicator />}
+      {loading && <Spinner />}
       {error && <><Text>{error}</Text><Action title="Retry loading users" onPress={() => { void refreshUsers().catch(() => undefined); }} /></>}
       {!error && <Action title="Refresh user list" disabled={disabled || loading} onPress={() => { void refreshUsers().catch(() => undefined); }} />}
       {options.length > 5 ? <SearchPicker label="Demo user" options={options} selectedId={person?.id ?? ''} groups={userGroups} summary="Select a member" disabled={disabled || loading || !!error} onSelect={select} />

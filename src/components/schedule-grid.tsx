@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { TitleCover } from './title-cover';
 import { Action } from './ui';
 import { SCHEDULE_CLUB_WIDTH, SCHEDULE_CELL_LABEL_HEIGHT, SCHEDULE_ROW_GAP, scheduleCoverHeight, scheduleGridSizing, scheduleRowHeight } from './schedule-layout';
 import { FadeCell, HighlightPath, useReduceMotion, type HighlightStop } from './schedule-highlight';
 import { highlightedGrid, type ScheduleGrid as ScheduleGridData, type GridCell } from '../domain/cycle-overview';
 import type { Assignment, Title } from '../domain/model';
+import { useTheme } from '../theme/theme-provider';
+import { Text } from './text';
 
-const CLASH = '#a22525';
 
 interface ScheduleGridProps {
   grid: ScheduleGridData;
@@ -34,6 +35,7 @@ interface ScheduleGridProps {
 }
 
 export function ScheduleGridView({ grid, wide, clubNameFor, titleFor, expandedId, showProblems, onToggle, renderDetail, selectedSlotId, onSelectSlot, onAddSlot, onGenerateClub, clubActionsDisabled = false, priorityFor, clubResult = null, clubSummaryFor, onHideClub, sharedLayout = false, highlightTitleId = null, changedSlotIds }: ScheduleGridProps) {
+  const { colors } = useTheme();
   const [containerWidth, setContainerWidth] = useState(0);
   const [detailHeight, setDetailHeight] = useState(0);
   const reduceMotion = useReduceMotion();
@@ -54,8 +56,8 @@ export function ScheduleGridView({ grid, wide, clubNameFor, titleFor, expandedId
       changed={!!cell.slot && !!changedSlotIds?.has(cell.slot.id)} />
   </FadeCell>);
   const clubColumn = (row: ScheduleGridData['rows'][number]) => <View style={{ width: SCHEDULE_CLUB_WIDTH, paddingRight: 8 }}>
-    <Text numberOfLines={3} style={{ fontWeight: '600' }}>{clubNameFor(row.clubId)}</Text>
-    {clubSummaryFor && <Text>{clubSummaryFor(row.clubId)}</Text>}
+    <Text numberOfLines={3} style={{ fontWeight: '600', lineHeight: 17 }}>{clubNameFor(row.clubId)}</Text>
+    {clubSummaryFor && <Text style={{ fontSize: 12, lineHeight: 16, color: colors.muted }}>{clubSummaryFor(row.clubId)}</Text>}
     {onHideClub && <View style={{ marginTop: 6, alignSelf: 'flex-start' }}>
       <Action title="Hide" accessibilityLabel={`Hide ${clubNameFor(row.clubId)}`} disabled={clubActionsDisabled} onPress={() => onHideClub(row.clubId)} />
     </View>}
@@ -64,8 +66,8 @@ export function ScheduleGridView({ grid, wide, clubNameFor, titleFor, expandedId
         disabled={clubActionsDisabled} onPress={() => onGenerateClub(row.clubId)} />
     </View>}
     {clubResult?.clubId === row.clubId && <View style={{ marginTop: 6 }}>
-      <Text style={{ color: '#111827' }}>{clubResult.text}</Text>
-      {clubResult.problems.map((problem, index) => <Text key={`${problem}-${index}`} style={{ color: CLASH }}>{problem}</Text>)}
+      <Text style={{ color: colors.text }}>{clubResult.text}</Text>
+      {clubResult.problems.map((problem, index) => <Text key={`${problem}-${index}`} style={{ color: colors.dangerText }}>{problem}</Text>)}
     </View>}
   </View>;
   const detail = (row: ScheduleGridData['rows'][number]) => {
@@ -103,7 +105,7 @@ export function ScheduleGridView({ grid, wide, clubNameFor, titleFor, expandedId
     y: rowTop(row) + SCHEDULE_CELL_LABEL_HEIGHT + coverHeight / 2,
   }));
   return <View onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}>
-    {highlighting && rows.length === 0 && <Text style={{ color: '#374151', marginBottom: 12 }}>No meetings use this title in the selected cycle.</Text>}
+    {highlighting && rows.length === 0 && <Text style={{ color: colors.muted, marginBottom: 12 }}>No meetings use this title in the selected cycle.</Text>}
     <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
       <View>
         {rows.map((row, index) => <React.Fragment key={row.clubId}>
@@ -130,11 +132,11 @@ export function ScheduleGridView({ grid, wide, clubNameFor, titleFor, expandedId
   </View>;
 }
 
-const CHANGED = '#1d4ed8';
 
 // The month, plus a marker when the meeting differs from the published schedule.
 function MonthLabel({ month, changed }: { month: string; changed: boolean }) {
-  return <Text style={{ fontSize: 11, color: '#374151', marginBottom: 4 }}>{month}{changed ? <Text style={{ color: CHANGED, fontWeight: '700' }}> · changed</Text> : null}</Text>;
+  const { colors } = useTheme();
+  return <Text style={{ fontSize: 11, lineHeight: 15, color: colors.muted, marginBottom: 4 }}>{month}{changed ? <Text style={{ color: colors.purpleText, fontWeight: '700' }}> · changed</Text> : null}</Text>;
 }
 
 function GridCellView({ cell, title, cellWidth, priority, expanded, showProblems, onToggle, onSelectSlot, onAddSlot, clubName, changed = false }: {
@@ -150,13 +152,14 @@ function GridCellView({ cell, title, cellWidth, priority, expanded, showProblems
   clubName: string;
   changed?: boolean;
 }) {
+  const { colors } = useTheme();
   const cellStyle = { width: cellWidth };
   const coverHeight = scheduleCoverHeight(cellWidth);
   if (!cell.slot) {
     const body = <>
-      <Text style={{ fontSize: 11, color: '#374151', marginBottom: 4 }}>{cell.month}</Text>
+      <Text style={{ fontSize: 11, lineHeight: 15, color: colors.muted, marginBottom: 4 }}>{cell.month}</Text>
       <View style={{ height: coverHeight, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#9ca3af', fontSize: 12, textAlign: 'center' }}>{onAddSlot ? 'No meeting · tap to add' : '—'}</Text>
+        <Text style={{ color: colors.muted, fontSize: 12, textAlign: 'center' }}>{onAddSlot ? 'No meeting · tap to add' : '—'}</Text>
       </View>
     </>;
     return onAddSlot
@@ -168,8 +171,8 @@ function GridCellView({ cell, title, cellWidth, priority, expanded, showProblems
     const changedText = changed ? ', changed in draft' : '';
     const content = <>
       <MonthLabel month={cell.month} changed={changed} />
-      <View style={{ height: coverHeight, borderRadius: 6, borderWidth: expanded ? 2 : 1, borderStyle: 'dashed', borderColor: expanded ? '#2563eb' : '#9ca3af', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#6b7280', textAlign: 'center', fontSize: 12 }}>{unavailable ? 'Unavailable title' : onSelectSlot ? 'Not assigned · tap to choose a title' : 'Not assigned'}</Text>
+      <View style={{ height: coverHeight, borderRadius: 6, borderWidth: expanded ? 2 : 1, borderStyle: 'dashed', borderColor: expanded ? colors.primaryText : colors.controlBorder, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 12 }}>{unavailable ? 'Unavailable title' : onSelectSlot ? 'Not assigned · tap to choose a title' : 'Not assigned'}</Text>
       </View>
     </>;
     if (cell.assignment) return <Pressable style={cellStyle} accessibilityRole="button" accessibilityLabel={`${clubName}, ${cell.month}, unavailable title${changedText}`} accessibilityState={{ expanded }} onPress={() => onToggle(cell.assignment!.id)}>{content}</Pressable>;
@@ -182,15 +185,15 @@ function GridCellView({ cell, title, cellWidth, priority, expanded, showProblems
   return <Pressable accessibilityRole="button" accessibilityLabel={`${clubName}, ${title.name}, ${cell.month}${priority === undefined ? '' : priority === null ? ', unranked' : `, priority ${priority}`}${clash ? ', needs review' : ''}${changed ? ', changed in draft' : ''}`}
     accessibilityState={{ expanded }} onPress={() => onToggle(assignment.id)} style={cellStyle}>
     <MonthLabel month={cell.month} changed={changed} />
-    <View style={{ borderRadius: 6, borderWidth: 2, borderColor: clash ? CLASH : expanded ? '#2563eb' : 'transparent', overflow: 'hidden' }}>
+    <View style={{ borderRadius: 6, borderWidth: 2, borderColor: clash ? colors.dangerText : expanded ? colors.primaryText : 'transparent', overflow: 'hidden' }}>
       <TitleCover coverUrl={title.coverUrl} isbn={title.isbn} style={{ width: cellWidth - 4, height: coverHeight, marginRight: 0, marginBottom: 0 }} />
-      {priority !== undefined && <View style={{ position: 'absolute', top: 4, right: 4, minWidth: 22, height: 22, paddingHorizontal: 4, borderRadius: 11, backgroundColor: '#183f37', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{priority === null ? '—' : `#${priority}`}</Text>
+      {priority !== undefined && <View style={{ position: 'absolute', top: 4, right: 4, minWidth: 22, height: 22, paddingHorizontal: 4, borderRadius: 11, backgroundColor: colors.overlay, boxShadow: colors.shadowOverlay, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12 }}>{priority === null ? '—' : `#${priority}`}</Text>
       </View>}
-      {clash && <View style={{ position: 'absolute', top: 4, left: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: CLASH, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>!</Text>
+      {clash && <View style={{ position: 'absolute', top: 4, left: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: colors.onDanger, fontWeight: '700', fontSize: 12 }}>!</Text>
       </View>}
     </View>
-    <Text numberOfLines={2} style={{ fontSize: 11, fontWeight: '600', marginTop: 4 }}>{title.name}</Text>
+    <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, fontWeight: '600', marginTop: 4 }}>{title.name}</Text>
   </Pressable>;
 }

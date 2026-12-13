@@ -1,10 +1,10 @@
 import { router, usePreventRemove } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
 import { useNavigationGuard } from '../components/navigation-guard';
 import { SearchPicker } from '../components/search-picker';
 import { LibraryServiceSetup } from '../components/library-service-setup';
-import { Action, Actions, Card, Field, Label, Note, Page, styles as uiStyles } from '../components/ui';
+import { Action, Actions, Card, Field, Label, Note, Page, useUiStyles } from '../components/ui';
 import { id } from '../domain/logic';
 import type { Library, Person, Role } from '../domain/model';
 import type { PickerOption } from '../domain/search';
@@ -15,6 +15,10 @@ import { ScreenGate } from '../components/screen-gate';
 import { useAuth } from '../state/auth';
 import { useLibraryService } from '../state/library-service';
 import { useSelection } from '../state/selection';
+import { makeStyles } from '../theme/make-styles';
+import { Message } from '../components/message';
+import { Text } from '../components/text';
+import { dialogPanel } from '../theme/dialog';
 
 const roles: Role[] = ['member', 'staff', 'admin'];
 const roleGroups = [{ value: 'all', label: 'All roles' }, ...roles.map((role) => ({ value: role, label: role }))];
@@ -24,6 +28,7 @@ function userSnapshot(name: string, role: Role) {
 }
 
 export default function Admin() {
+  const uiStyles = useUiStyles();
   const { user } = useAuth();
   const { service } = useLibraryService();
   const { person, loading, error, refreshUsers } = useSelection();
@@ -32,7 +37,7 @@ export default function Admin() {
       <Text accessibilityRole="header" style={uiStyles.heading}>Admin</Text>
       <LibraryServiceSetup />
       {service && loading && <Note>Loading administrator access...</Note>}
-      {service && error && <><Text style={uiStyles.error}>{error}</Text>
+      {service && error && <><Message>{error}</Message>
         <Action title="Retry" onPress={() => { void refreshUsers().catch(() => undefined); }} /></>}
     </View>
   </ScrollView>;
@@ -40,6 +45,7 @@ export default function Admin() {
 }
 
 function AdminContent() {
+  const modalStyles = useModalStyles();
   const { data } = useStore();
   const shared = useShared();
   const { user } = useAuth();
@@ -172,7 +178,7 @@ function AdminContent() {
             </> : <>
               <Label>{editing ? 'Edit shared user' : 'Add shared user'}</Label>
               <Field editable={!busy} label={editing ? 'Edit user name' : 'New fictional user name'} value={userName} onChangeText={setUserName} />
-              <Label>Demo role</Label><Actions>{roles.map((role) => <Action key={role} disabled={busy} selected={userRole === role} title={`${role}${userRole === role ? ' ✓' : ''}`} onPress={() => setUserRole(role)} />)}</Actions>
+              <Label>Demo role</Label><Actions>{roles.map((role) => <Action key={role} disabled={busy} selected={userRole === role} title={role} onPress={() => setUserRole(role)} />)}</Actions>
               {formError ? <Text accessibilityRole="alert" style={modalStyles.error}>{formError}</Text> : null}
               <Actions><Action tone="primary" title={editing ? 'Save user' : 'Create user'} disabled={busy} onPress={savePerson} />
                 <Action title="Cancel" disabled={busy} onPress={closeUserForm} /></Actions>
@@ -221,7 +227,7 @@ function LibraryServiceDeletion({ serviceId }: { serviceId: string }) {
       <Actions><Action title="Permanently delete service" tone="danger" disabled={busy || saving || name !== preview.service.name} onPress={remove} />
         <Action title="Cancel deletion" disabled={busy} onPress={() => { setPreview(null); setName(''); }} /></Actions>
     </>}
-    {message ? <Text accessibilityLiveRegion="polite" style={uiStyles.error}>{message}</Text> : null}
+    {message ? <Message accessibilityLiveRegion="polite">{message}</Message> : null}
     {message ? <Action title="Refresh service list" disabled={busy} onPress={() => {
       void library.refresh().then(() => setMessage('Service list refreshed.')).catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to refresh services.'));
     }} /> : null}
@@ -258,9 +264,9 @@ function SharedLibrarySettings({ library }: { library: Library }) {
   </Card>;
 }
 
-const modalStyles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 16 },
-  dialog: { width: '100%', maxWidth: 650, maxHeight: '90%', backgroundColor: '#fffefa' },
+const useModalStyles = makeStyles((colors) => ({
+  backdrop: { flex: 1, backgroundColor: colors.backdrop, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  dialog: { width: '100%', maxWidth: 650, maxHeight: '90%', ...dialogPanel(colors) },
   content: { padding: 20, gap: 12 },
-  error: { color: '#a22525', fontWeight: '600' },
-});
+  error: { color: colors.dangerText, fontWeight: '600' },
+}));

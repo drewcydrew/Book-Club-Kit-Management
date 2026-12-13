@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { Action, Actions, Card, Label, Note, narrowWidth } from './ui';
 import { MemberOverview } from './member-overview';
 import { OverviewExport } from './overview-export';
@@ -8,6 +8,8 @@ import { TitleDetails } from './title-details';
 import type { MemberScheduleMeeting } from '../domain/cycle-overview';
 import { calendarDateLabel, calendarMonthLabel, isPastMemberMeeting, memberCalendarMonths, memberOverviewMonths } from '../domain/member-calendar';
 import type { Assignment, KitLabel, Title } from '../domain/model';
+import { useTheme } from '../theme/theme-provider';
+import { Text } from './text';
 
 export type MemberView = 'overview' | 'meetings' | 'books';
 
@@ -33,16 +35,17 @@ const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 function CalendarDay({ date, count, selected, today, compact, onPress }: {
   date: string; count: number; selected: boolean; today: boolean; compact: boolean; onPress: () => void;
 }) {
+  const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const content = <>
-    <Text style={{ fontWeight: count || today ? '700' : '400', color: '#183a36' }}>{Number(date.slice(8))}</Text>
-    {count > 0 && <Text style={{ color: '#245e51', fontWeight: '700', fontSize: 11 }}>{count > 1 ? count : '•'}</Text>}
+    <Text style={{ fontWeight: count || today ? '700' : '400', color: selected ? colors.onPrimary : colors.text }}>{Number(date.slice(8))}</Text>
+    {count > 0 && <Text style={{ color: selected ? colors.onPrimary : colors.primaryText, fontWeight: '700', fontSize: 11 }}>{count > 1 ? count : '•'}</Text>}
   </>;
   const style = {
     flex: 1, minHeight: compact ? 30 : 48, alignItems: 'center' as const, justifyContent: 'center' as const,
     borderWidth: focused || selected || today ? 2 : 1,
-    borderColor: focused || selected ? '#245e51' : today ? '#75958a' : '#e1e8e3',
-    backgroundColor: selected ? '#cce4d4' : count ? '#e4f2e7' : '#fffefa',
+    borderColor: focused || selected ? colors.primaryText : today ? colors.controlBorder : colors.border,
+    backgroundColor: selected ? colors.primary : count ? colors.primarySoft : colors.surface,
   };
   return count ? <Pressable accessibilityRole="button"
     accessibilityLabel={`${calendarDateLabel(date)}, ${count} ${count === 1 ? 'meeting' : 'meetings'}${today ? ', today' : ''}`}
@@ -52,8 +55,9 @@ function CalendarDay({ date, count, selected, today, compact, onPress }: {
 }
 
 function MeetingDetails({ meeting, clubName }: { meeting: MemberScheduleMeeting; clubName: string }) {
+  const { colors } = useTheme();
   const assignment = meeting.assignment;
-  return <View style={{ gap: 6, padding: 12, backgroundColor: '#f3f4f6' }}>
+  return <View style={{ gap: 6, padding: 12, backgroundColor: colors.sunken }}>
     <Text style={{ fontWeight: '600' }}>{clubName} · {meeting.cycle.name} · {meeting.cycle.status}</Text>
     {assignment ? <>
       <Note>Book details are unavailable. Refresh or contact staff.</Note>
@@ -68,9 +72,10 @@ function MeetingDetails({ meeting, clubName }: { meeting: MemberScheduleMeeting;
 }
 
 function ScheduledMeetings({ meetings, clubNameFor }: { meetings: MemberScheduleMeeting[]; clubNameFor: (clubId: string) => string }) {
+  const { colors } = useTheme();
   return <View style={{ gap: 8, marginTop: 16 }}>
     <Label>Schedule</Label>
-    {meetings.map((meeting) => meeting.assignment && <View key={meeting.key} style={{ padding: 12, backgroundColor: '#f3f4f6', gap: 4 }}>
+    {meetings.map((meeting) => meeting.assignment && <View key={meeting.key} style={{ padding: 12, backgroundColor: colors.sunken, gap: 4 }}>
       <Text style={{ fontWeight: '600' }}>{clubNameFor(meeting.clubId)} · {meeting.cycle.name} · {meeting.cycle.status}</Text>
       <Text>Scheduled ready for pickup/delivery: {meeting.assignment.ready}</Text>
       <Text>Meeting: {meeting.assignment.meeting}</Text>
@@ -80,6 +85,7 @@ function ScheduledMeetings({ meetings, clubNameFor }: { meetings: MemberSchedule
 }
 
 export function MemberSchedule({ view, onViewChange, meetings, today, emptyMessage, labels, titleFor, titleIdFor, clubNameFor, exportClub }: Props) {
+  const { colors } = useTheme();
   const [selectedMeeting, setSelectedMeeting] = useState<string | null>(null);
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(true);
@@ -121,14 +127,14 @@ export function MemberSchedule({ view, onViewChange, meetings, today, emptyMessa
         aria-expanded={meeting.assignment && title ? undefined : expanded}
         accessibilityLabel={`${meetingDate(meeting)}, ${clubName}, ${meeting.assignment ? title?.name ?? 'Unavailable title' : 'No book assigned'}, ${meeting.cycle.name}, ${meeting.cycle.status}`}
         onPress={() => meeting.assignment && title ? setDetail({ kind: 'meeting', key: meeting.key }) : setSelectedMeeting(expanded ? null : meeting.key)}
-        style={{ minHeight: 44, padding: 10, borderWidth: 1, borderColor: expanded ? '#183a36' : '#d6ddd9', flexDirection: 'row', gap: 10 }}>
+        style={{ minHeight: 44, padding: 10, borderWidth: 1, borderColor: expanded ? colors.primaryText : colors.border, flexDirection: 'row', gap: 10 }}>
         {meeting.assignment && (title && (title.coverUrl || title.isbn.trim())
           ? <TitleCover coverUrl={title.coverUrl} isbn={title.isbn} style={{ marginRight: 0 }} />
-          : <View style={{ width: 48, height: 72, borderRadius: 4, backgroundColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 10, color: '#6b7280' }}>No cover</Text>
+          : <View style={{ width: 48, height: 72, borderRadius: 4, backgroundColor: colors.coverBackground, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 10, color: colors.muted }}>No cover</Text>
           </View>)}
         <View style={{ flex: 1, justifyContent: 'center', gap: 3 }}>
-          <Text style={{ fontWeight: '700', color: '#183a36' }}>{meetingDate(meeting)} · {clubName}</Text>
+          <Text style={{ fontWeight: '700', color: colors.text }}>{meetingDate(meeting)} · {clubName}</Text>
           <Text>{meeting.assignment ? title?.name ?? 'Unavailable title' : 'No book assigned'}</Text>
           <Text>{meeting.cycle.name} · {meeting.cycle.status}{isPastMemberMeeting(meeting, today) ? ' · Past' : ''}</Text>
         </View>
@@ -169,7 +175,7 @@ export function MemberSchedule({ view, onViewChange, meetings, today, emptyMessa
           <Label>{calendarMonthLabel(month.month)}</Label>
           <View style={{ flexDirection: 'row' }}>
             {weekdays.map((day) => <View key={day} accessible accessibilityLabel={day} style={{ flex: 1, alignItems: 'center', paddingVertical: compact ? 2 : 6 }}>
-              <Text style={{ color: '#465c56', fontSize: 12, fontWeight: '600' }}>{day.slice(0, 1)}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '600' }}>{day.slice(0, 1)}</Text>
             </View>)}
           </View>
           {month.weeks.map((week, index) => <View key={index} style={{ flexDirection: 'row' }}>
@@ -189,7 +195,7 @@ export function MemberSchedule({ view, onViewChange, meetings, today, emptyMessa
               accessibilityState={{ expanded: selectedUndatedMonth === month.month }} aria-expanded={selectedUndatedMonth === month.month}
               onPress={() => { setSelectedUndatedMonth(selectedUndatedMonth === month.month ? null : month.month); setSelectedMeeting(null); }}
               style={{ minHeight: 30, justifyContent: 'center' }}>
-              <Text style={{ color: '#245e51', fontWeight: '600' }}>Date not set ({month.undated.length})</Text>
+              <Text style={{ color: colors.primaryText, fontWeight: '600' }}>Date not set ({month.undated.length})</Text>
             </Pressable> : <Label>Date not set</Label>}
             {(!compact || selectedUndatedMonth === month.month) && month.undated.map(renderMeeting)}
           </View>}
@@ -206,14 +212,14 @@ export function MemberSchedule({ view, onViewChange, meetings, today, emptyMessa
           <Pressable accessibilityRole="button" accessibilityState={title ? undefined : { expanded }}
             accessibilityLabel={`${title?.name ?? 'Unavailable title'}, ${title?.author || 'author unavailable'}, ${book.meetings.length} ${book.meetings.length === 1 ? 'meeting' : 'meetings'}`}
             onPress={() => title ? setDetail({ kind: 'book', key }) : setSelectedBook(expanded ? null : key)}
-            style={{ flexDirection: 'row', gap: 12, padding: 10, minHeight: 44, borderWidth: 1, borderColor: expanded ? '#183a36' : '#d6ddd9' }}>
+            style={{ flexDirection: 'row', gap: 12, padding: 10, minHeight: 44, borderWidth: 1, borderColor: expanded ? colors.primaryText : colors.border }}>
             {title && (title.coverUrl || title.isbn)
               ? <TitleCover coverUrl={title.coverUrl} isbn={title.isbn} style={{ width: 64, height: 96, marginRight: 0, marginBottom: 0 }} />
-              : <View style={{ width: 64, height: 96, backgroundColor: '#e5e7eb', justifyContent: 'center', padding: 4 }}>
+              : <View style={{ width: 64, height: 96, backgroundColor: colors.coverBackground, justifyContent: 'center', padding: 4 }}>
                 <Text numberOfLines={4} style={{ textAlign: 'center', fontSize: 11 }}>{title?.name ?? 'Unavailable title'}</Text>
               </View>}
             <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
-              <Text style={{ fontWeight: '700', color: '#183a36' }}>{title?.name ?? 'Unavailable title'}</Text>
+              <Text style={{ fontWeight: '700', color: colors.text }}>{title?.name ?? 'Unavailable title'}</Text>
               <Text>{title?.author || 'Author unavailable'}</Text>
               <Text>{book.meetings.length} {book.meetings.length === 1 ? 'meeting' : 'meetings'}</Text>
             </View>

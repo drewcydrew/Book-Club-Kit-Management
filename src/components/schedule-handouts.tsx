@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { ClubPdfFormat } from '../domain/club-overview-pdf';
 import { today } from '../domain/dates';
 import type { Cycle, Data } from '../domain/model';
@@ -9,6 +9,8 @@ import { buildClubPdf, coverMissingNote, formatLabels } from './club-pdf-export'
 import { ClubPdfOptionsPicker, useClubPdfOptions } from './club-pdf-options';
 import { deliver } from './export-files';
 import { Action, Actions, Label, Note } from './ui';
+import { Message } from './message';
+import { Text } from './text';
 
 const formats: ClubPdfFormat[] = ['overview', 'compact'];
 
@@ -51,6 +53,6 @@ export function ScheduleHandouts({ data, cycle, clubIds, unsaved, pending, disab
     </Actions>
     {!clubIds.length && <Note>Select clubs in Clubs shown to generate handouts.</Note>}
     {message ? <Text>{message}</Text> : null}
-    {error ? <Text style={{ color: '#a22525' }}>Unable to generate handouts: {error}</Text> : null}
+    {error ? <Message>Unable to generate handouts: {error}</Message> : null}
   </View>;
 }

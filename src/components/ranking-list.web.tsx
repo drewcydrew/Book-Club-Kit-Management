@@ -1,6 +1,5 @@
 /// <reference types="expo/types" />
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { StyleSheet, Text } from 'react-native';
 import { Action, Note } from './ui';
 import { TitleCover } from './title-cover';
 import { PreferenceSurface } from './preference-surface';
@@ -8,12 +7,15 @@ import { rankingGridTarget } from './ranking-layout';
 import { useGalleryColumns } from './gallery-columns';
 import type { RankingListProps } from './ranking-types';
 import styles from './ranking-list.module.css';
+import { makeStyles } from '../theme/make-styles';
+import { Text } from './text';
 
 type Drag = { from: number; to: number; dx: number; dy: number };
 
 const DRAG_THRESHOLD = 6;
 
 export function RankingList({ items, disabled, columns: panelColumns, onReorder, onRemove, onShowDetails }: RankingListProps) {
+  const local = useLocal();
   const defaultColumns = useGalleryColumns();
   const columns = panelColumns ?? defaultColumns;
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -100,9 +102,9 @@ export function RankingList({ items, disabled, columns: panelColumns, onReorder,
   </div>;
 }
 
-const local = StyleSheet.create({
+const useLocal = makeStyles((colors) => ({
   card: { flex: 1 },
   cover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: 'auto', height: 'auto', borderRadius: 0, marginRight: 0 },
-  name: { fontWeight: '700', color: '#183a36', fontSize: 15 },
-  history: { color: '#7a4b00', fontWeight: '600' },
-});
+  name: { fontWeight: '700', color: colors.text, fontSize: 15 },
+  history: { color: colors.warningText, fontWeight: '600' },
+}));

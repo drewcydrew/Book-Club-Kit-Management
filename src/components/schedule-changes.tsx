@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Action, Card, Label, Note } from './ui';
 import { describeChange, type ScheduleChange } from '../domain/schedule-diff';
+import { useTheme } from '../theme/theme-provider';
+import { Text } from './text';
 
 export type ScheduleIssueEntry = { slotId: string; clubId: string; month: string; text: string };
 
@@ -14,6 +16,7 @@ export function ScheduleChangesPanel({ changes, issues, clubName, kitName, onSel
   clubName: (clubId: string) => string; kitName: (kitId: string) => string;
   onSelect?: (slotId: string) => void; hasDraft: boolean;
 }) {
+  const { colors } = useTheme();
   const [showAll, setShowAll] = useState(false);
   if (!changes.length && !issues.length) return null;
   type Row = { key: string; clubId: string; month: string; slotId: string; text: string; issue: boolean; selectable: boolean };
@@ -31,7 +34,7 @@ export function ScheduleChangesPanel({ changes, issues, clubName, kitName, onSel
       issues.length ? `${issues.length} ${issues.length === 1 ? 'conflict needs' : 'conflicts need'} review.` : 'No conflicts found.',
     ].filter(Boolean).join(' ')} Changed meetings are marked in the grid.</Note>
     {shown.map((row, index) => <View key={row.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <Text style={{ flex: 1, minWidth: 200, color: row.issue ? '#a22525' : '#1f2937' }}>
+      <Text style={{ flex: 1, minWidth: 200, color: row.issue ? colors.dangerText : colors.text }}>
         {index === 0 || shown[index - 1].clubId !== row.clubId ? <Text style={{ fontWeight: '700' }}>{`${clubName(row.clubId)}\n`}</Text> : null}
         {`${row.month} · ${row.issue ? 'Conflict: ' : ''}${row.text}`}
       </Text>

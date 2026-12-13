@@ -1,11 +1,12 @@
-import { Text } from 'react-native';
 import { parseSynopsis } from '../domain/synopsis';
-import { colors } from './design';
+import { useTheme } from '../theme/theme-provider';
+import { Text } from './text';
 
 export function SynopsisText({ synopsis, numberOfLines }: { synopsis: string; numberOfLines?: number }) {
+  const { colors } = useTheme();
   const paragraphs = parseSynopsis(synopsis);
   return (
-    <Text numberOfLines={numberOfLines} style={{ color: colors.ink, lineHeight: 22 }}>
+    <Text numberOfLines={numberOfLines} style={{ color: colors.text, lineHeight: 22 }}>
       {paragraphs.map((paragraph, index) => (
         <Text key={index}>
           {index > 0 ? '\n\n' : ''}

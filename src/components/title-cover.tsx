@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View, type ImageStyle, type StyleProp } from 'react-native';
+import { Image, View, type ImageStyle, type StyleProp } from 'react-native';
 import { fetchIsbnCover } from '../state/api';
+import { makeStyles } from '../theme/make-styles';
+import { Text } from './text';
 
 const coverRequests = new Map<string, Promise<string | null>>();
 
@@ -23,6 +25,7 @@ function loadCover(isbn: string): Promise<string | null> {
 
 // A saved cover URL is shown directly; otherwise the ISBN is looked up for a fallback image.
 export function TitleCover({ coverUrl, isbn, style }: { coverUrl?: string | null; isbn: string; style?: StyleProp<ImageStyle> }) {
+  const styles = useStyles();
   const hasIsbn = isbn.trim() !== '';
   const needsLookup = !coverUrl && hasIsbn;
   const [result, setResult] = useState<{ isbn: string; imageUrl: string | null } | null>(null);
@@ -45,8 +48,8 @@ export function TitleCover({ coverUrl, isbn, style }: { coverUrl?: string | null
   </View>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   cover: { width: 48, height: 72, borderRadius: 4, marginRight: 12 },
-  placeholder: { backgroundColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center' },
-  placeholderText: { fontSize: 10, color: '#6b7280', textAlign: 'center' },
-});
+  placeholder: { backgroundColor: colors.coverBackground, alignItems: 'center', justifyContent: 'center' },
+  placeholderText: { fontSize: 10, color: colors.muted, textAlign: 'center' },
+}));

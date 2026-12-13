@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Dimensions, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { KitLabel, Title } from '../domain/model';
-import { colors, radius, shadow } from './design';
 import { useReducedMotion } from './motion';
 import { TitleCover } from './title-cover';
 import { SynopsisText } from './synopsis-text';
 import { titleDetailRows } from './title-details-rows';
 import { useDiscussionNotes } from './use-discussion-notes';
+import { makeStyles } from '../theme/make-styles';
+import { radius } from '../theme/tokens';
+import { Text } from './text';
 
 const HIDDEN = Dimensions.get('window').height;
 
 export function TitleDetails({ title, labels, onClose, children }: { title: Title; labels?: KitLabel[]; onClose: () => void; children?: ReactNode }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const [offset] = useState(() => new Animated.Value(reduced ? 0 : HIDDEN));
@@ -100,28 +103,28 @@ export function TitleDetails({ title, labels, onClose, children }: { title: Titl
   </Modal>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { backgroundColor: 'rgba(24, 58, 54, 0.5)' },
-  sheet: { maxHeight: '88%', width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: '#fffefa', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, boxShadow: shadow.sheet },
+  backdrop: { backgroundColor: colors.backdrop },
+  sheet: { maxHeight: '88%', width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.raised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, boxShadow: colors.shadowSheet },
   handleArea: { height: 28, alignItems: 'center', justifyContent: 'center' },
-  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: '#c5d1cb' },
+  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.controlBorder },
   close: { position: 'absolute', top: 6, right: 12, width: 36, height: 36, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   closeText: { fontSize: 28, lineHeight: 30, color: colors.muted },
   content: { paddingHorizontal: 20, gap: 8 },
   header: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  cover: { width: 84, aspectRatio: 2 / 3, borderRadius: radius.media, overflow: 'hidden', backgroundColor: colors.coverBg },
+  cover: { width: 84, aspectRatio: 2 / 3, borderRadius: radius.media, overflow: 'hidden', backgroundColor: colors.coverBackground },
   coverImage: { width: '100%', height: '100%', borderRadius: 0, marginRight: 0 },
   headerText: { flex: 1, gap: 2 },
-  name: { fontSize: 20, fontWeight: '700', color: colors.ink },
+  name: { fontSize: 20, fontWeight: '700', color: colors.text },
   author: { fontSize: 15, color: colors.muted },
   facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, marginTop: 8 },
   fact: { width: '50%', paddingRight: 8 },
-  factLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', color: '#65877b' },
-  factValue: { fontSize: 14, color: colors.ink },
-  heading: { marginTop: 12, fontSize: 12, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', color: colors.accent },
-  synopsis: { color: colors.ink, lineHeight: 22 },
+  factLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', color: colors.muted },
+  factValue: { fontSize: 14, color: colors.text },
+  heading: { marginTop: 12, fontSize: 12, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', color: colors.primaryText },
+  synopsis: { color: colors.text, lineHeight: 22 },
   muted: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: radius.pill, overflow: 'hidden', backgroundColor: colors.accentSoft, color: '#183f37', fontSize: 12 },
-});
+  chip: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: radius.pill, overflow: 'hidden', backgroundColor: colors.primarySoft, color: colors.primaryText, fontSize: 12 },
+}));

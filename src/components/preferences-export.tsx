@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { makePreferencesExport, preferencesCsv } from '../domain/preferences-export';
 import { makePreferencesPdf } from '../domain/preferences-pdf';
 import { makePreferencesHtml } from '../domain/preferences-html';
@@ -7,6 +7,8 @@ import type { PriorityMatrix } from '../domain/cycle-overview';
 import type { Cycle, Data } from '../domain/model';
 import { deliver, fontData, loadCovers } from './export-files';
 import { Action, Actions, Label, Note } from './ui';
+import { Message } from './message';
+import { Text } from './text';
 
 export function PreferencesExportActions({ data, cycle, matrix }: { data: Data; cycle: Cycle; matrix: PriorityMatrix }) {
   const [busy, setBusy] = useState(false);
@@ -54,6 +56,6 @@ export function PreferencesExportActions({ data, cycle, matrix }: { data: Data; 
     {!matrix.clubIds.length ? <Note>Select clubs to export preferences.</Note>
       : !matrix.rows.length ? <Note>No visible titles to export. Restore hidden titles or add preferences.</Note> : null}
     {message ? <Text>{message}</Text> : null}
-    {error ? <Text style={{ color: '#a22525' }}>Unable to export preferences: {error}</Text> : null}
+    {error ? <Message>Unable to export preferences: {error}</Message> : null}
   </View>;
 }

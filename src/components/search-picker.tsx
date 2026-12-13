@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { filterOptions, type PickerOption } from '../domain/search';
-import { Action, Actions, Label, Note, styles as uiStyles } from './ui';
+import { Action, Actions, Label, Note, useUiStyles, Input } from './ui';
+import { makeStyles } from '../theme/make-styles';
+import { Text } from './text';
+import { dialogPanel } from '../theme/dialog';
 
 type SearchPickerProps = {
   label: string;
@@ -16,6 +19,8 @@ type SearchPickerProps = {
 };
 
 export function SearchPicker({ label, options, selectedId, groups, disabled, summary, feedback, closeOnSelect = true, onSelect }: SearchPickerProps) {
+  const uiStyles = useUiStyles();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.id === selectedId);
   return <View style={{ gap: 5 }}>
@@ -32,12 +37,14 @@ export function SearchPicker({ label, options, selectedId, groups, disabled, sum
 }
 
 export function SearchPickerPanel({ label, options, selectedId, groups, disabled, feedback, closeOnSelect = true, onSelect, onClose, closeLabel = 'Close' }: SearchPickerProps & { onClose: () => void; closeLabel?: string }) {
+  const styles = useStyles();
+  const uiStyles = useUiStyles();
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('all');
   const matches = useMemo(() => filterOptions(options, query, group), [options, query, group]);
   return <View style={styles.panel}>
           <Label>{label}</Label>
-          <TextInput autoFocus accessibilityLabel={`Search ${label.toLowerCase()}`} placeholder="Search by name or role" value={query} onChangeText={setQuery} style={uiStyles.input} />
+          <Input autoFocus accessibilityLabel={`Search ${label.toLowerCase()}`} placeholder="Search by name or role" value={query} onChangeText={setQuery} />
           <Actions>{groups.map((item) => <Action key={item.value} selected={group === item.value} title={item.label} onPress={() => setGroup(item.value)} />)}</Actions>
           <Note>{matches.length} of {options.length} shown</Note>
           {feedback ? <Text accessibilityLiveRegion="polite">{feedback}</Text> : null}
@@ -53,15 +60,15 @@ export function SearchPickerPanel({ label, options, selectedId, groups, disabled
   </View>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   field: { justifyContent: 'center' },
-  value: { color: '#173832', fontSize: 16 },
-  placeholder: { color: '#7a8b86', fontSize: 16 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 16 },
-  dialog: { width: '100%', maxWidth: 650, maxHeight: '90%', backgroundColor: '#fffefa', padding: 20, gap: 12 },
+  value: { color: colors.text, fontSize: 16 },
+  placeholder: { color: colors.muted, fontSize: 16 },
+  backdrop: { flex: 1, backgroundColor: colors.backdrop, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  dialog: { width: '100%', maxWidth: 650, maxHeight: '90%', ...dialogPanel(colors), padding: 20, gap: 12 },
   panel: { flexShrink: 1, gap: 12 },
   list: { flexShrink: 1 },
-  row: { paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#c9d6d1', gap: 2 },
-  rowSelected: { backgroundColor: '#d6e5d8' },
-  rowName: { color: '#183a36', fontWeight: '600', fontSize: 16 },
-});
+  row: { paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, gap: 2 },
+  rowSelected: { backgroundColor: colors.primarySoft },
+  rowName: { color: colors.text, fontWeight: '600', fontSize: 16 },
+}));

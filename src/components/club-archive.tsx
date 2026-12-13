@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Action, Actions, Card, Label, Note } from './ui';
 import type { ArchivedClub, Club, Data } from '../domain/model';
 import { clubArchiveSummary } from '../domain/archive';
 import { archiveClub, previewRestore, restoreCheckpoint, restoreClub, type ArchivedMeetings, type RestorePreview } from '../state/api';
 import { useShared } from '../state/shared';
+import { Message } from './message';
+import { Text } from './text';
 
 const errorText = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 const plural = (count: number, word: string, many = `${word}s`) => `${count} ${count === 1 ? word : many}`;
@@ -33,10 +35,10 @@ export function ArchiveClubAction({ club, data, disabled, blockedReason, onArchi
       : <Note>The club has no meetings in any current cycle.</Note>}
     {summary.upcoming > 0 && <Note>{`${plural(summary.upcoming, 'upcoming meeting')} will disappear from members' schedules straight away.`}</Note>}
     <Note>Members, ballots, kit links and reading history are kept. The club is hidden from lists and schedule generation until it is restored.</Note>
-    {summary.kitsOut.length > 0 && <Text style={{ color: '#a22525' }}>
+    {summary.kitsOut.length > 0 && <Message>
       {`Kit ${summary.kitsOut.join(', ')} is picked up for this club. Record the return before archiving; the server will refuse until then.`}
-    </Text>}
-    {error ? <Text accessibilityRole="alert" style={{ color: '#a22525' }}>{error}</Text> : null}
+    </Message>}
+    {error ? <Message accessibilityRole="alert">{error}</Message> : null}
     <Actions>
       <Action tone="danger" title="Confirm archive" disabled={disabled} onPress={() => {
         void shared.mutate(() => archiveClub(club.id, club.revision)).then((result) => {
@@ -122,6 +124,6 @@ export function ArchivedClubs({ clubs, admin, disabled, onDeletePermanently, onM
         {admin && <Action tone="danger" title="Delete permanently" accessibilityLabel={`Delete ${club.name} permanently`} disabled={disabled} onPress={() => onDeletePermanently(club)} />}
       </Actions>
     </View>)}
-    {error ? <Text accessibilityRole="alert" style={{ color: '#a22525' }}>{error}</Text> : null}
+    {error ? <Message accessibilityRole="alert">{error}</Message> : null}
   </Card>;
 }

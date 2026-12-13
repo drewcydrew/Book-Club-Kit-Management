@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { ScheduleExport } from '../domain/schedule-export';
 import { scheduleCsv } from '../domain/schedule-export';
 import { makeSchedulePdf } from '../domain/schedule-pdf';
 import { Action, Actions, Label, Note } from './ui';
 import { deliver, fontData, loadCovers } from './export-files';
+import { Message } from './message';
+import { Text } from './text';
 
 type ExportProps = { schedule: ScheduleExport; disabled: boolean; staffClubCount?: number };
 
@@ -68,6 +70,6 @@ export function ScheduleExportActions({ schedule, disabled, staffClubCount }: Ex
     {!preview.hasMeetings && <Note>{preview.mode === 'kits' ? 'No assigned kits are available to export for the clubs shown.' : 'No meetings are available to export for the clubs shown.'}</Note>}
     {preview.highlight && !preview.highlight.count && <Note>No shown clubs use this highlighted title. Select another title or clear the highlight to export a PDF.</Note>}
     {message ? <Text>{message}</Text> : null}
-    {error ? <Text style={{ color: '#a22525' }}>Unable to export schedule: {error}</Text> : null}
+    {error ? <Message>Unable to export schedule: {error}</Message> : null}
   </View>;
 }

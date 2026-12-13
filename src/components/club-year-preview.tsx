@@ -1,16 +1,28 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { clubYearPreview, type PreviewMark, type PreviewMonth } from "../domain/club-preview";
 import type { Club } from "../domain/model";
 import { Action, Label, Note, narrowWidth } from "./ui";
+import { makeStyles } from "../theme/make-styles";
+import { useTheme } from "../theme/theme-provider";
+import type { ThemeColors } from "../theme/tokens";
+import { Text } from "./text";
+import { useContentWidth } from "../theme/layout";
 
-const markColours: Record<PreviewMark, string> = { meeting: "#245e51", pickup: "#2f6fa3", return: "#a35d2f" };
+// The same marker colours as the other calendars: pickup yellow, meeting teal, return purple.
+const markColours = (colors: ThemeColors): Record<PreviewMark, { background: string; text: string }> => ({
+  meeting: { background: colors.markerMeeting, text: colors.onMarkerMeeting },
+  pickup: { background: colors.markerReady, text: colors.onMarkerReady },
+  return: { background: colors.markerDue, text: colors.onMarkerDue },
+});
 // When several marks share a day, the meeting colour wins so the most important date stays visible.
 const markPriority: PreviewMark[] = ["meeting", "pickup", "return"];
 const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export function YearPreview({ club }: { club: Club }) {
-  const { width } = useWindowDimensions();
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const width = useContentWidth();
   const [year, setYear] = useState(() => new Date().getFullYear());
   const months = clubYearPreview(club, year);
   const perRow = width < narrowWidth ? 2 : 4;
@@ -31,7 +43,7 @@ export function YearPreview({ club }: { club: Club }) {
       <View style={styles.legend}>
         {markPriority.map((mark) => (
           <View key={mark} style={styles.legendItem}>
-            <View style={[styles.swatch, { backgroundColor: markColours[mark] }]} />
+            <View style={[styles.swatch, { backgroundColor: markColours(colors)[mark].background }]} />
             <Text style={styles.legendText}>{mark}</Text>
           </View>
         ))}
@@ -43,6 +55,8 @@ export function YearPreview({ club }: { club: Club }) {
 }
 
 function MonthCard({ month, label, width }: { month: PreviewMonth; label: string; width: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [year, monthNumber] = month.month.split("-").map(Number);
   const leadingBlanks = (new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay() + 6) % 7;
   const days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
@@ -63,8 +77,8 @@ function MonthCard({ month, label, width }: { month: PreviewMonth; label: string
           const marks = month.marks[date] ?? [];
           const mark = markPriority.find((item) => marks.includes(item));
           return (
-            <View key={date} style={[styles.cell, mark !== undefined && { backgroundColor: markColours[mark] }]}>
-              <Text style={[styles.cellText, mark !== undefined && styles.markText]}>{day}</Text>
+            <View key={date} style={[styles.cell, mark !== undefined && { backgroundColor: markColours(colors)[mark].background }]}>
+              <Text style={[styles.cellText, mark !== undefined && [styles.markText, { color: markColours(colors)[mark].text }]]}>{day}</Text>
             </View>
           );
         })}
@@ -73,21 +87,21 @@ function MonthCard({ month, label, width }: { month: PreviewMonth; label: string
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: 8 },
   yearRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  yearText: { fontWeight: "600", color: "#183a36" },
+  yearText: { fontWeight: "600", color: colors.text },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8 },
-  month: { borderWidth: 1, borderColor: "#e1e8e3", borderRadius: 8, padding: 6, backgroundColor: "#fffefa", gap: 4 },
-  monthSkipped: { backgroundColor: "#eeeeee", borderColor: "#cfcfcf" },
-  monthTitle: { fontSize: 12, fontWeight: "600", color: "#183a36" },
-  skippedText: { color: "#888" },
+  month: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 6, backgroundColor: colors.surface, gap: 4 },
+  monthSkipped: { backgroundColor: colors.sunken, borderColor: colors.border },
+  monthTitle: { fontSize: 12, fontWeight: "600", color: colors.text },
+  skippedText: { color: colors.muted },
   days: { flexDirection: "row", flexWrap: "wrap" },
   cell: { width: "14.28%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: 3 },
-  cellText: { fontSize: 8, color: "#465c56" },
-  markText: { color: "#fff", fontWeight: "700" },
+  cellText: { fontSize: 8, color: colors.muted },
+  markText: { fontWeight: "700" },
   legend: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
   swatch: { width: 10, height: 10, borderRadius: 2 },
-  legendText: { fontSize: 12, color: "#465c56", textTransform: "capitalize" },
-});
+  legendText: { fontSize: 12, color: colors.muted, textTransform: "capitalize" },
+}));

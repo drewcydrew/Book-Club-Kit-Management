@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { KitLabel } from '../domain/model';
 import { deleteKitLabel, previewKitLabelDeletion, saveKitLabel, type KitLabelDeletionPreview } from '../state/api';
 import { useShared } from '../state/shared';
 import { Action, Actions, Card, Field, Label, Note } from './ui';
+import { Message } from './message';
 
 export function KitLabelManager({ labels }: { labels: KitLabel[] }) {
   const shared = useShared();
@@ -65,6 +66,6 @@ export function KitLabelManager({ labels }: { labels: KitLabel[] }) {
       <Actions><Action tone="danger" title="Confirm label deletion" disabled={busy || shared.saving} onPress={() => { void confirmDelete(); }} />
         <Action title="Keep label" disabled={busy || shared.saving} onPress={() => setPreview(null)} /></Actions>
     </Card>}
-    {error ? <Text accessibilityRole="alert" style={{ color: '#a22525' }}>{error}</Text> : null}
+    {error ? <Message accessibilityRole="alert">{error}</Message> : null}
   </Card>;
 }

@@ -7,17 +7,17 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px;
-  background: #fff;
-  border: 1px solid #d9e4dc;
-  border-radius: 10px;
-  box-shadow: 0 1px 2px #183a3614;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
 }
 
 .mediaWrap {
   position: relative;
   overflow: hidden;
-  border-radius: 7px;
-  background: #e5e7eb;
+  border-radius: 8px;
+  background: var(--cover-background);
 }
 
 .actions {
@@ -29,7 +29,7 @@
 
 .active {
   z-index: 30;
-  box-shadow: 0 14px 30px #183a3659;
+  box-shadow: var(--shadow-dragging);
   cursor: grabbing;
 }
 
@@ -41,7 +41,7 @@
   .surface:hover,
   .surface:focus-within {
     z-index: 20;
-    box-shadow: 0 6px 18px #183a3629;
+    box-shadow: var(--shadow-lifted);
   }
 
   .actions {
@@ -72,16 +72,16 @@
     min-height: 30px;
     padding: 4px 6px;
     border-radius: 999px;
-    border-color: #ffffff99;
-    background: #ffffffc7;
+    border-color: var(--overlay-border);
+    background: var(--overlay);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
-    box-shadow: 0 1px 4px #00000026;
+    box-shadow: var(--shadow-overlay);
     cursor: pointer;
   }
 
   .actions [role="button"]:hover {
-    background: #fffffff2;
+    background: var(--overlay-hover);
   }
 
   .actions [role="button"] * {
@@ -124,9 +124,9 @@
   .actions [role="button"] {
     min-height: 44px;
     padding: 10px 14px;
-    border-radius: 0;
-    border-color: #65877b;
-    background: #fffefa;
+    border-radius: 10px;
+    border-color: var(--control-border);
+    background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;

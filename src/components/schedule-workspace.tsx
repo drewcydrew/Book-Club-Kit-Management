@@ -1,6 +1,6 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { assignmentProblems, draftAsync, exclusionUnlockIds, generationClubScope, id, loanOverrun, meetingFor, prepareDraftExclusions, previousMeetingFor, restoreExclusions, windowFor, type DraftMode, type DraftScope } from '../domain/logic';
 import { reconcileCadence } from '../domain/cadence';
 import { preserveUnassignedMeetingDates } from '../domain/meeting-rule';
@@ -17,12 +17,16 @@ import { useNavigationGuard } from './navigation-guard';
 import { SearchPickerPanel } from './search-picker';
 import { ScheduleTitlePicker } from './schedule-title-picker';
 import { TitleCover } from './title-cover';
-import { Action, Card, Field, Label, Note, styles as uiStyles } from './ui';
+import { Action, Card, Field, Label, Note, useUiStyles } from './ui';
+import { Message } from './message';
+import { useTheme } from '../theme/theme-provider';
+import { Text } from './text';
 
 function AssignmentCover({ title }: { title: Title | undefined }) {
+  const { colors } = useTheme();
   if (title && (title.coverUrl || title.isbn.trim())) return <TitleCover coverUrl={title.coverUrl} isbn={title.isbn} />;
-  return <View style={{ width: 48, height: 72, marginRight: 12, backgroundColor: '#e5e7eb', justifyContent: 'center', alignItems: 'center' }}>
-    <Text style={{ color: '#6b7280', fontSize: 10 }}>No cover</Text>
+  return <View style={{ width: 48, height: 72, marginRight: 12, backgroundColor: colors.coverBackground, justifyContent: 'center', alignItems: 'center' }}>
+    <Text style={{ color: colors.muted, fontSize: 10 }}>No cover</Text>
   </View>;
 }
 
@@ -73,6 +77,7 @@ function unassignedInScope(cycle: Cycle, assignments: Assignment[], scope: Draft
 // survive reloads, sign-outs and switching cycles. Members see only the published schedule
 // until the draft is published.
 export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined, staff = false) {
+  const uiStyles = useUiStyles();
   const shared = useShared();
   const navigationGuard = useNavigationGuard();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -684,7 +689,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     return <Card>
       <Label>{club?.name ?? 'Unavailable club'} · {slot.month}</Label>
       <Note>Save selection adds the choice to the draft, which is saved automatically. Members see it only after you publish.</Note>
-      {stale && <Text style={{ color: '#a22525' }}>The live schedule changed. Close this editor and choose whether to keep your draft.</Text>}
+      {stale && <Message>The live schedule changed. Close this editor and choose whether to keep your draft.</Message>}
       {message ? <Text>{message}</Text> : null}
       <Label>Current assignment</Label>
       {selected ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -703,8 +708,8 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
         <Note>No title assigned.</Note>
         <Action title="Remove meeting" disabled={busy || hasPending} onPress={() => toggleSlot(slot.clubId, slot.month)} />
       </View>}
-      {selected && assignmentProblems(base, selected, allAssignments).map((problem) => <Text key={problem} style={{ color: '#a22525' }}>{problem}</Text>)}
-      {selected && loanOverrun(base, selected) && <Text style={{ color: '#9a5b00' }}>{loanOverrun(base, selected)}</Text>}
+      {selected && assignmentProblems(base, selected, allAssignments).map((problem) => <Message key={problem}>{problem}</Message>)}
+      {selected && loanOverrun(base, selected) && <Message tone="warning">{loanOverrun(base, selected)}</Message>}
       {selected?.locked && <Action title="Unlock locally" disabled={busy} onPress={() => {
         const unlockIds = base.assignments.some((item) => item.id === selected.id && item.locked) && !workspace.unlockIds.includes(selected.id)
           ? [...workspace.unlockIds, selected.id] : workspace.unlockIds;
@@ -732,8 +737,8 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
         {movePreview && !('error' in movePreview) && movePreview.assignments.find((item) => item.slotId === selectedSlot.id) && <Note>
           Pickup {movePreview.assignments.find((item) => item.slotId === selectedSlot.id)?.ready}, return {movePreview.assignments.find((item) => item.slotId === selectedSlot.id)?.due}
         </Note>}
-        {movePreview && 'error' in movePreview && <Text style={{ color: '#a22525' }}>{movePreview.error}</Text>}
-        {movePreview && !('error' in movePreview) && movePreview.problems.map((problem) => <Text key={problem} style={{ color: '#9a5b00' }}>{problem}</Text>)}
+        {movePreview && 'error' in movePreview && <Message>{movePreview.error}</Message>}
+        {movePreview && !('error' in movePreview) && movePreview.problems.map((problem) => <Message key={problem} tone="warning">{problem}</Message>)}
         <Action title="Move meeting" tone="primary" disabled={busy || hasPending || !movePreview || 'error' in movePreview || !moveChanged} onPress={requestMove} />
       </View>}
       {selectionChanged && <Action title="Save selection" tone="primary" disabled={busy || !!selected?.locked} onPress={setKit} />}

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Platform, StyleSheet, View, type DimensionValue } from 'react-native';
+import { Platform, View, type DimensionValue } from 'react-native';
 import { titleLabelSummary, preferenceMatches } from '../domain/kit-label-search';
 import type { KitLabel, Mark, Title } from '../domain/model';
 import { useGalleryColumns } from './gallery-columns';
 import { animateLayout, useReducedMotion } from './motion';
 import { TitleCard } from './title-card';
 import { Action, Actions, Field, Label, Note } from './ui';
+import { makeStyles } from '../theme/make-styles';
 
 const PAGE_SIZE = 18;
 
@@ -15,6 +16,7 @@ export function TitleGallery({ titles, labels, marks, disabled, columns: panelCo
   onMark: (titleId: string, value: Mark | null) => void;
   onShowDetails: (titleId: string) => void;
 }) {
+  const styles = useStyles();
   const [paletteOpen, setPaletteOpen] = useState(true);
   const [showWont, setShowWont] = useState(false);
   const [showRead, setShowRead] = useState(false);
@@ -92,7 +94,7 @@ export function TitleGallery({ titles, labels, marks, disabled, columns: panelCo
   </View>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   section: { gap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-});
+}));

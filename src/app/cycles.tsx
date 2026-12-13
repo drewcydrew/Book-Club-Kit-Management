@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
-import { Link } from 'expo-router';
+import { View } from 'react-native';
+import { TextLink } from '../components/text-link';
+import { useTheme } from '../theme/theme-provider';
 import { Action, Actions, Card, Field, Label, Note, Page } from '../components/ui';
 import { today, validDate } from '../domain/dates';
 import { clubPriorities, clubStatuses, groupSlotsByMonth, lastDayOfMonth, memberVotes, monthsInRange, shiftMonth, type ClubStatus } from '../domain/cycle-overview';
@@ -14,6 +15,7 @@ import { ScreenGate } from '../components/screen-gate';
 import { useDraftNavigationGuard } from '../components/navigation-guard';
 import { DateField } from '../components/date-field';
 import { MonthField } from '../components/month-field';
+import { Text } from '../components/text';
 
 export default function Cycles() {
   return <ScreenGate staffOnly><CyclesContent /></ScreenGate>;
@@ -111,7 +113,7 @@ function CyclesContent() {
     </Card>
     <Card><Label>Select a cycle</Label>
       {data.cycles.length === 0 && <Note>No shared cycles yet. Create one here or run the explicit server demo seed.</Note>}
-      <Actions>{data.cycles.map((c) => <Action key={c.id} selected={c.id === cycle?.id} disabled={shared.saving} title={`${c.name}${c.id === cycle?.id ? ' ✓' : ''}`} onPress={() => { setSelectedId(c.id); setMessage(''); setClubFilter(''); setDiscardId(''); setArchiveId(''); setRemoveSlotId(''); setEditingSlotId(''); }} />)}</Actions>
+      <Actions>{data.cycles.map((c) => <Action key={c.id} selected={c.id === cycle?.id} disabled={shared.saving} title={c.name} onPress={() => { setSelectedId(c.id); setMessage(''); setClubFilter(''); setDiscardId(''); setArchiveId(''); setRemoveSlotId(''); setEditingSlotId(''); }} />)}</Actions>
     </Card>
     {cycle && <>
       <Card><Label>{cycle.name} · {cycle.status}</Label><Text>Preference deadline: {cycle.deadline}</Text>
@@ -120,7 +122,7 @@ function CyclesContent() {
           ? 'Voting is open through the deadline.'
           : 'Voting is closed because the deadline has passed. Edit the deadline and any incompatible meeting dates to reopen voting.'}</Note>}
         {cycle.status !== 'open' && <>
-          <Link href={{ pathname: '/schedule', params: { cycle: cycle.id } }} style={{ color: '#245e51', textDecorationLine: 'underline', paddingVertical: 8 }}>Edit schedule →</Link>
+          <TextLink href={{ pathname: '/schedule', params: { cycle: cycle.id } }}>Edit schedule →</TextLink>
           {cycle.status === 'published' && <Note>Schedule changes are made in a draft. Members keep seeing the published schedule until you publish the draft.</Note>}
         </>}
         {cycleAssignments.length > 0 && (discardId === cycle.id ? <>
@@ -169,7 +171,7 @@ function CyclesContent() {
             const kit = data.kits.find((item) => item.id === assignment?.kitId);
             return <View key={slot.id} style={{ gap: 6 }}>
               <Text>{slotText(data, cycle, slot)}{assignment?.locked ? ' · Locked' : ''}{kit?.status === 'out' ? ' · Kit picked up (may be in use)' : ''}</Text>
-              {assignment ? <Link href={{ pathname: '/schedule', params: { cycle: cycle.id } }} style={{ color: '#245e51', textDecorationLine: 'underline' }}>Assigned · change in the schedule editor →</Link>
+              {assignment ? <TextLink href={{ pathname: '/schedule', params: { cycle: cycle.id } }}>Assigned · change in the schedule editor →</TextLink>
                 : removeSlotId === slot.id ? <Actions>
                   <Action tone="danger" title="Confirm remove slot" accessibilityLabel={`Confirm removing the slot for ${clubName(data, slot.clubId)} in ${monthLabel(month)}`} disabled={shared.saving} onPress={() => {
                     void persist({ ...cycle, slots: cycle.slots.filter((item) => item.id !== slot.id) }, 'Kit slot removed.').then((saved) => {
@@ -190,7 +192,7 @@ function CyclesContent() {
       })}
       {(cycle.status === 'open' || cycle.status === 'collecting') && <>
         <Note>Manual meetings can be changed by the next confirmed schedule generation to match club cadence.</Note>
-        <Note>Select club:</Note><Actions>{data.clubs.map((club) => <Action key={club.id} selected={club.id === clubId} title={`${club.name}${club.id === clubId ? ' ✓' : ''}`} onPress={() => setClubId(club.id)} />)}</Actions>
+        <Note>Select club:</Note><Actions>{data.clubs.map((club) => <Action key={club.id} selected={club.id === clubId} title={club.name} onPress={() => setClubId(club.id)} />)}</Actions>
         <MonthField label="Month" value={slotMonth} onChange={setSlotMonth} editable={!shared.saving} />
         <DateField label="Meeting date, optional" value={meeting} onChange={setMeeting} editable={!shared.saving} optional initialDate={`${slotMonth}-01`} />
         <Actions><Action title="Add kit slot" disabled={shared.saving} onPress={addSlot} /><Action title="Fill club cadence months" disabled={shared.saving} onPress={fillMonths} /></Actions>
@@ -267,6 +269,7 @@ function ScheduleOverview({ data, cycle, clubFilter, onFilter }: OverviewProps) 
 }
 
 function PlanningOverview({ data, cycle, clubFilter, onFilter }: OverviewProps) {
+  const { colors } = useTheme();
   const clubs = data.clubs;
   const club = clubs.find((item) => item.id === clubFilter) ?? clubs[0];
   if (!club) return <Card><Note>No clubs yet.</Note></Card>;
@@ -281,7 +284,7 @@ function PlanningOverview({ data, cycle, clubFilter, onFilter }: OverviewProps) 
     <Card><Label>{club.name} · aggregated priorities</Label>
       {finalized.length > 0 && <><Label>Finalized ranking</Label>{finalized.map((titleId, index) => <Text key={titleId}>{index + 1}. {titleName(data, titleId)}</Text>)}</>}
       {priorities.length === 0 && <Note>No titles selected yet.</Note>}
-      {priorities.map((item, index) => <Text key={item.titleId} style={item.history ? { color: '#888' } : undefined}>
+      {priorities.map((item, index) => <Text key={item.titleId} style={item.history ? { color: colors.muted } : undefined}>
         {index + 1}. {titleName(data, item.titleId)} · score {item.score} · {item.supporters} {item.supporters === 1 ? 'supporter' : 'supporters'}{item.history ? ' · previously read' : ''}
       </Text>)}
     </Card>
@@ -304,7 +307,7 @@ function PlanningOverview({ data, cycle, clubFilter, onFilter }: OverviewProps) 
 
 function ClubChips({ clubs, selected, onSelect, statuses }: { clubs: Club[]; selected: string; onSelect: (clubId: string) => void; statuses?: Record<string, ClubStatus> }) {
   return <Actions><Action selected={!selected} title="All clubs" onPress={() => onSelect('')} />
-    {clubs.map((club) => <Action key={club.id} selected={club.id === selected} title={`${club.name}${club.id === selected ? ' ✓' : ''}${statusSuffix(statuses?.[club.id])}`} onPress={() => onSelect(club.id)} />)}
+    {clubs.map((club) => <Action key={club.id} selected={club.id === selected} title={`${club.name}${statusSuffix(statuses?.[club.id])}`} onPress={() => onSelect(club.id)} />)}
   </Actions>;
 }
 

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { useTheme } from '../theme/theme-provider';
 
-export const HIGHLIGHT_COLOR = '#2563eb';
 const DIM_OPACITY = 0.25;
 const FADE_MS = 250;
 const PATH_DELAY_MS = 260;
@@ -62,6 +62,7 @@ function HighlightPathDrawing({ stops, width, height, reduceMotion }: {
   height: number;
   reduceMotion: boolean;
 }) {
+  const { colors } = useTheme();
   // Progress is kept as plain state so react-native-svg receives ordinary props on every platform.
   const [progress, setProgress] = useState(0);
   useEffect(() => {
@@ -90,13 +91,13 @@ function HighlightPathDrawing({ stops, width, height, reduceMotion }: {
     const end = (index + 1) / segmentCount;
     const drawn = Math.min(1, Math.max(0, (progress - start) / (end - start)));
     return <Path key={`segment-${index}`} d={`M${previous.x} ${previous.y} L${stop.x} ${stop.y}`}
-      fill="none" stroke={HIGHLIGHT_COLOR} strokeWidth={3} strokeLinecap="round"
+      fill="none" stroke={colors.purpleText} strokeWidth={3} strokeLinecap="round"
       strokeDasharray={[length, length]} strokeDashoffset={length * (1 - drawn)} />;
   });
   const dots = stops.map((stop, index) => {
     const at = segmentCount === 0 ? 0 : index / segmentCount;
     const shown = progress >= at ? 1 : 0;
-    return <Circle key={`stop-${index}`} cx={stop.x} cy={stop.y} r={5} fill="#fff" stroke={HIGHLIGHT_COLOR} strokeWidth={2.5} opacity={shown} />;
+    return <Circle key={`stop-${index}`} cx={stop.x} cy={stop.y} r={5} fill={colors.surface} stroke={colors.purpleText} strokeWidth={2.5} opacity={shown} />;
   });
   return <Svg width={width} height={height}>{segments}{dots}</Svg>;
 }

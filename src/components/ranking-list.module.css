@@ -17,8 +17,8 @@
 }
 
 .target {
-  background: #e4f2e7;
-  outline: 2px dashed #245e51;
+  background: var(--primary-soft);
+  outline: 2px dashed var(--primary-text);
   outline-offset: -2px;
 }
 
@@ -48,17 +48,17 @@
   align-items: center;
   justify-content: center;
   border-radius: 13px;
-  background: #ffffffe6;
-  color: #183a36;
+  background: var(--overlay);
+  color: var(--text);
+  font-family: DMSans-Bold, system-ui, sans-serif;
   font-size: 13px;
-  font-weight: 700;
-  box-shadow: 0 1px 4px #00000040;
+  font-weight: 400;
+  box-shadow: var(--shadow-overlay);
   pointer-events: none;
 }
 
 .top {
-  background: #245e51;
-  color: #fff;
+  color: var(--primary-text);
 }
 
 .grip {
@@ -72,8 +72,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 13px;
-  background: #ffffffc7;
-  color: #245e51;
+  background: var(--overlay);
+  color: var(--primary-text);
   font-size: 16px;
   opacity: 0;
   pointer-events: none;

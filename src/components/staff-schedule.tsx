@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Action, Actions, Card, Label, Note, Page } from './ui';
 import { ClubFilterCard } from './club-filter';
+import { useContentWidth } from '../theme/layout';
 import { ScheduleGridView } from './schedule-grid';
 import { SCHEDULE_DESKTOP_WIDTH } from './schedule-layout';
 import { ScheduleInstructions } from './schedule-instructions';
@@ -10,7 +11,7 @@ import { ScheduleExportActions } from './schedule-export';
 import { ScheduleHandouts } from './schedule-handouts';
 import { StaffMeetingCalendar } from './staff-meeting-calendar';
 import { KitCalendarList } from './kit-calendar-list';
-import { scheduleStyles } from './schedule-styles';
+import { useScheduleStyles } from './schedule-styles';
 import { useScheduleConfirmation, type ScheduleEditor } from './schedule-confirmation';
 import { ScheduleChangesPanel, type ScheduleIssueEntry } from './schedule-changes';
 import { ScheduleHistory } from './schedule-history';
@@ -25,6 +26,9 @@ import type { Assignment, Cycle } from '../domain/model';
 import { saveValidatedSchedule, validateSchedule, type ScheduleValidation } from '../state/api';
 import { useShared } from '../state/shared';
 import { useStore } from '../state/store';
+import { Message } from './message';
+import { useTheme } from '../theme/theme-provider';
+import { Text } from './text';
 
 const strategyDescriptions = {
   clubs: 'Fill meetings, then improve the lowest club fairness scores.',
@@ -32,7 +36,10 @@ const strategyDescriptions = {
 };
 
 export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor: ScheduleEditor; selectedCycle: Cycle | undefined; onSelectCycle: (id: string) => void }) {
-  const { width, height } = useWindowDimensions();
+  const { colors } = useTheme();
+  const scheduleStyles = useScheduleStyles();
+  const { height } = useWindowDimensions();
+  const width = useContentWidth();
   const insets = useSafeAreaInsets();
   const wide = Platform.OS === 'web' && width >= SCHEDULE_DESKTOP_WIDTH;
   const { data } = useStore();
@@ -152,10 +159,10 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
     const problem = problems.get(assignment.id) ?? null;
     const highlightClubs = countTitleClubs(titleId);
     const highlightCountText = `${highlightClubs} ${highlightClubs === 1 ? 'club' : 'clubs'}`;
-    return <View style={{ width: '100%', marginBottom: 12, padding: 12, borderRadius: 8, backgroundColor: '#f3f4f6' }}>
+    return <View style={{ width: '100%', marginBottom: 12, padding: 12, borderRadius: 8, backgroundColor: colors.sunken }}>
       <Text style={{ fontWeight: '600' }}>{clubById.get(assignment.clubId)?.name ?? 'Unavailable club'} · {titleById.get(titleId ?? '')?.name ?? 'Unavailable title'}</Text>
-      {problem && <Text style={{ color: '#a22525' }}>Needs review: {problem}</Text>}
-      {loanOverrun(viewData, assignment) && <Text style={{ color: '#9a5b00' }}>{loanOverrun(viewData, assignment)}</Text>}
+      {problem && <Message>Needs review: {problem}</Message>}
+      {loanOverrun(viewData, assignment) && <Message tone="warning">{loanOverrun(viewData, assignment)}</Message>}
       <Text>{kit?.barcode ?? 'Unavailable kit'} · Ready {assignment.ready} · Meeting {assignment.meeting} · Due {assignment.due}</Text>
       <Actions>
         {!!titleId && <Action title={`Highlight title (${highlightCountText})`} accessibilityLabel={`Highlight title across the schedule, assigned to ${highlightCountText}`} onPress={() => setHighlight(titleId)} />}
@@ -252,12 +259,12 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
       </>}
       {publication && <>
         <Note>Publishing these warnings can create impossible or unsafe schedules and affect other cycles. Review every issue before confirming. The current live schedule is saved as a checkpoint first, so it can be restored.</Note>
-        {publication.validation.warnings.map((warning, index) => <Text key={`${warning.slotId}-${index}`} style={{ color: '#a22525' }}>{scheduleWarning(viewData, cycle, warning)}</Text>)}
+        {publication.validation.warnings.map((warning, index) => <Message key={`${warning.slotId}-${index}`}>{scheduleWarning(viewData, cycle, warning)}</Message>)}
         <Actions><Action tone="danger" title="Publish despite warnings" disabled={editor.busy || validating || publication.cycleId !== cycle.id
           || (publication.kind === 'draft' ? editor.unsaved || editor.draft?.revision !== publication.revision : editor.hasDraft || publication.revision !== cycle.revision)}
           onPress={() => { void publishValidated(publication); }} /><Action title="Cancel publication" disabled={shared.saving} onPress={() => setPublication(null)} /></Actions>
       </>}
-      {(showAllMessages ? messages : messages.slice(0, 5)).map((item, index) => <Text key={`${item}-${index}`} style={{ color: '#a22525' }}>{item}</Text>)}
+      {(showAllMessages ? messages : messages.slice(0, 5)).map((item, index) => <Message key={`${item}-${index}`}>{item}</Message>)}
       {messages.length > 5 && <Action title={showAllMessages ? 'Show fewer messages' : `Show all messages (${messages.length})`} onPress={() => setShowAllMessages(!showAllMessages)} />}
       {message ? <Text>{message}</Text> : null}
       {editor.message ? <Text>{editor.message}</Text> : null}
@@ -286,24 +293,24 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
     <Card>
       <Label>{editor.hasDraft ? 'Draft changes' : 'Live schedule'}</Label>
       {editor.rebase && <View style={{ gap: 6 }}>
-        <Text style={{ color: '#a22525' }}>The live schedule changed after this draft was started: someone published changes, or a club or meeting changed. Keep your draft on top of the latest live schedule, or discard it and start again from live.</Text>
+        <Message>The live schedule changed after this draft was started: someone published changes, or a club or meeting changed. Keep your draft on top of the latest live schedule, or discard it and start again from live.</Message>
         <Actions>
           <Action tone="primary" title="Keep my draft" disabled={editor.busy} onPress={editor.keepDraft} />
           <Action title="Discard draft" disabled={editor.busy} onPress={requestDiscard} />
         </Actions>
       </View>}
       {editor.draftStatus === 'conflict' && <View style={{ gap: 6 }}>
-        <Text style={{ color: '#a22525' }}>{editor.draftNotice || 'Someone else saved this draft.'} Your version is still on screen.</Text>
+        <Message>{editor.draftNotice || 'Someone else saved this draft.'} Your version is still on screen.</Message>
         <Actions>
           <Action title="Load their draft" disabled={editor.busy} onPress={() => { void editor.loadLatestDraft(); }} />
           <Action title="Keep my version" disabled={editor.busy} onPress={() => { void editor.keepMyDraft(); }} />
         </Actions>
       </View>}
       {editor.draftStatus === 'error' && <View style={{ gap: 6 }}>
-        <Text style={{ color: '#a22525' }}>{editor.draftNotice || 'The draft could not be saved.'}</Text>
+        <Message>{editor.draftNotice || 'The draft could not be saved.'}</Message>
         {editor.workspace && <Actions><Action title="Retry saving" disabled={editor.busy} onPress={editor.retrySave} /></Actions>}
       </View>}
-      {editor.draftStatus !== 'conflict' && editor.draftStatus !== 'error' && editor.draftNotice ? <Text style={{ color: '#9a5b00' }}>{editor.draftNotice}</Text> : null}
+      {editor.draftStatus !== 'conflict' && editor.draftStatus !== 'error' && editor.draftNotice ? <Message tone="warning">{editor.draftNotice}</Message> : null}
       {editor.draftStatus === 'loading' && <Note>Loading the saved draft…</Note>}
       {editor.hasDraft && !editor.rebase && editor.draftStatus !== 'conflict' && editor.draftStatus !== 'error' && <Note>
         {editor.draftStatus === 'saving' || editor.unsaved ? 'Saving draft…' : editor.draft ? `Draft saved ${new Date(editor.draft.updatedAt).toLocaleString()}.` : ''}
@@ -320,7 +327,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
       <Note>Rule dates on or before the preference deadline remain undated and unassigned. Other rule dates are kept even when no kit is assigned. Review the draft before publishing.</Note>
       <Note>To correct one fixed meeting, open it and use Move meeting. Its pickup and return dates are recalculated, other meetings are unchanged, and any conflicts are shown before you move it. You can also set a manual pickup date; leave it blank to return to the automatic pickup. Unlock the assignment first if it is locked. The Meetings view shows a calendar of pickup, meeting and return dates for the clubs shown; select a day there to edit its meeting in the same way.</Note>
       {generationScope.shownCount === 0 && <Note>Show at least one club before generating a schedule.</Note>}
-      {generationScope.missingClubIds.length > 0 && <Text style={{ color: '#a22525' }}>Some meetings or assignments reference unavailable clubs. Refresh the schedule before generating.</Text>}
+      {generationScope.missingClubIds.length > 0 && <Message>Some meetings or assignments reference unavailable clubs. Refresh the schedule before generating.</Message>}
       <Actions>
         <Action title="Prioritise clubs" selected={editor.generationMode === 'clubs'} accessibilityLabel={`Prioritise clubs, ${editor.generationMode === 'clubs' ? 'selected' : 'not selected'}. ${strategyDescriptions.clubs}`} description={strategyDescriptions.clubs} disabled={editor.busy || validating} onPress={() => editor.setGenerationMode('clubs')} />
         <Action title="Prioritise utilisation" selected={editor.generationMode === 'utilisation'} accessibilityLabel={`Prioritise utilisation, ${editor.generationMode === 'utilisation' ? 'selected' : 'not selected'}. ${strategyDescriptions.utilisation}`} description={strategyDescriptions.utilisation} disabled={editor.busy || validating} onPress={() => editor.setGenerationMode('utilisation')} />
@@ -333,11 +340,11 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
         <Action title="Reconcile to rules" disabled={editor.busy || validating || !!publication || editor.stale || !editableStatus} onPress={editor.reconcile} />
       </Actions>
       <Note>Reconcile to rules re-dates every fixed meeting to its club&apos;s current meeting rule and recalculates pickup and return dates. Kits and titles are never reassigned, and locked assignments are left unchanged. Meetings that would fall on or before the deadline stay as they are. Clashes are listed as warnings; you can still publish over them after reviewing them.</Note>
-      {(!editor.stale || editor.dirty) && editor.workspace?.generationProblems.map((problem, index) => <Text key={`${problem}-${index}`} style={{ color: '#a22525' }}>{problem}</Text>)}
+      {(!editor.stale || editor.dirty) && editor.workspace?.generationProblems.map((problem, index) => <Message key={`${problem}-${index}`}>{problem}</Message>)}
       {editor.validation && editor.workspace && editor.validation.warnings.length > 0 && <>
         <Label>Conflicts to review</Label>
         <Note>Publishing would show these warnings. Fix them in the draft, or publish and accept them.</Note>
-        {editor.validation.warnings.map((warning, index) => <Text key={`${warning.slotId}-${index}`} style={{ color: '#a22525' }}>{scheduleWarning(editor.workspace!.base, editor.workspace!.cycle, warning)}</Text>)}
+        {editor.validation.warnings.map((warning, index) => <Message key={`${warning.slotId}-${index}`}>{scheduleWarning(editor.workspace!.base, editor.workspace!.cycle, warning)}</Message>)}
         <Actions><Action title="Close" disabled={editor.busy} onPress={editor.cancelValidation} /></Actions>
       </>}
     </Card>

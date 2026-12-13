@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Asset } from 'expo-asset';
 import * as Sharing from 'expo-sharing';
 import { Action } from './ui';
+import { Message } from './message';
 
 const instructions = require('../../public/schedule-instructions.pdf');
 
@@ -36,6 +37,6 @@ export function ScheduleInstructions() {
 
   return <View style={{ gap: 6 }}>
     <Action title={busy ? 'Preparing instructions…' : 'Download instructions'} disabled={busy} onPress={() => { void download(); }} />
-    {error ? <Text style={{ color: '#a22525' }}>Unable to download instructions: {error}</Text> : null}
+    {error ? <Message>Unable to download instructions: {error}</Message> : null}
   </View>;
 }

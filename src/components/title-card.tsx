@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from './design';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { PreferenceSurface } from './preference-surface';
 import { TitleActionSheet, type SheetAction } from './title-action-sheet';
 import type { TitleCardProps } from './title-card-types';
 import { TitleCover } from './title-cover';
+import { makeStyles } from '../theme/make-styles';
+import { Text } from './text';
 
 export function TitleCard({ title, kitLabels, width, disabled, hidden, enterDelay, onSelect, onDismiss, onRead, onRestore, onShowDetails }: TitleCardProps) {
+  const styles = useStyles();
   const [sheetOpen, setSheetOpen] = useState(false);
   const details: SheetAction = { label: 'Details', accessibilityLabel: `Show details for ${title.name}`, onPress: onShowDetails };
   const actions: SheetAction[] = hidden
@@ -38,16 +40,16 @@ export function TitleCard({ title, kitLabels, width, disabled, hidden, enterDela
   </View>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { padding: 4 },
   card: { flex: 1 },
   coverWrap: { width: '100%', aspectRatio: 2 / 3 },
   cover: { width: '100%', height: '100%', borderRadius: 0, marginRight: 0 },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
-  add: { position: 'absolute', right: 8, bottom: 8, width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0, 0, 0, 0.3)' },
-  addText: { color: '#fff', fontSize: 24, lineHeight: 26, fontWeight: '600' },
+  add: { position: 'absolute', right: 8, bottom: 8, width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', boxShadow: colors.shadowOverlay },
+  addText: { color: colors.onPrimary, fontSize: 24, lineHeight: 26, fontWeight: '600' },
   disabled: { opacity: 0.45 },
-  name: { fontWeight: '700', color: colors.ink, fontSize: 15 },
+  name: { fontWeight: '700', color: colors.text, fontSize: 15 },
   author: { color: colors.muted, fontSize: 13 },
   labels: { color: colors.muted, fontSize: 12 },
-});
+}));

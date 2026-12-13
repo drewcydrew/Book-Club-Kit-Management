@@ -6,8 +6,6 @@ import {
   Modal,
   Platform,
   ScrollView,
-  StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useNavigationGuard } from "../components/navigation-guard";
@@ -34,6 +32,9 @@ import { useShared } from "../state/shared";
 import { ScreenGate } from "../components/screen-gate";
 import { useStore } from "../state/store";
 import { replaceWithLookup } from "../domain/title-lookup";
+import { makeStyles } from "../theme/make-styles";
+import { Text } from "../components/text";
+import { dialogPanel } from "../theme/dialog";
 
 const blankTitle = (): Title => ({
   id: "",
@@ -146,6 +147,7 @@ export default function Catalog() {
 }
 
 function CatalogContent() {
+  const modalStyles = useModalStyles();
   const { data } = useStore();
   const shared = useShared();
   const navigationGuard = useNavigationGuard();
@@ -1135,10 +1137,10 @@ function CatalogContent() {
   );
 }
 
-const modalStyles = StyleSheet.create({
+const useModalStyles = makeStyles((colors) => ({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: colors.backdrop,
     alignItems: "center",
     justifyContent: "center",
     padding: 16,
@@ -1147,9 +1149,9 @@ const modalStyles = StyleSheet.create({
     width: "100%",
     maxWidth: 650,
     maxHeight: "90%",
-    backgroundColor: "#fffefa",
+    ...dialogPanel(colors),
   },
   content: { padding: 20, gap: 12 },
   preview: { width: 96, height: 144, borderRadius: 4, alignSelf: "flex-start" },
-  error: { color: "#a22525", fontWeight: "600" },
-});
+  error: { color: colors.dangerText, fontWeight: "600" },
+}));

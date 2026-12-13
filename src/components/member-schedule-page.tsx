@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform } from 'react-native';
 import { Action, Actions, Card, Label, Note, Page } from './ui';
 import { ClubFilterCard } from './club-filter';
 import { ScheduleExportActions } from './schedule-export';
@@ -11,9 +11,10 @@ import { today } from '../domain/dates';
 import { makeMemberScheduleExport } from '../domain/schedule-export';
 import type { Cycle } from '../domain/model';
 import { useStore } from '../state/store';
+import { useContentWidth } from '../theme/layout';
 
 export function MemberSchedulePage({ editor, cycle }: { editor: ScheduleEditor; cycle: Cycle | undefined }) {
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const wide = Platform.OS === 'web' && width >= SCHEDULE_DESKTOP_WIDTH;
   const { data } = useStore();
   const person = data.people.find((p) => p.id === data.selectedPersonId);

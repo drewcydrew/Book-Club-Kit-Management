@@ -2,12 +2,13 @@ import { useEffect, useRef } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Action, Actions, Card, Label, Note } from './ui';
-import { scheduleStyles } from './schedule-styles';
+import { useScheduleStyles } from './schedule-styles';
 import type { useScheduleWorkspace } from './schedule-workspace';
 
 export type ScheduleEditor = ReturnType<typeof useScheduleWorkspace>;
 
 export function useScheduleConfirmation(editor: ScheduleEditor, modalOpen: boolean) {
+  const scheduleStyles = useScheduleStyles();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const hadModalConfirmation = useRef(false);

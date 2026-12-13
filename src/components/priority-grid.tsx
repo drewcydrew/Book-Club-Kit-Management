@@ -1,9 +1,13 @@
 import React from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { ClubHeaderCell, GRID_BORDER, GRID_HEADER_BACKGROUND, GRID_HEADER_HEIGHT, GRID_ROW_HEIGHT, GridStatus, PriorityCellView, TitleCell, gridTitleWidth, nextSort, usePriorityGrid, type PriorityGridProps } from './priority-grid-shared';
+import { ScrollView, View } from 'react-native';
+import { ClubHeaderCell, GRID_HEADER_HEIGHT, GRID_ROW_HEIGHT, GridStatus, PriorityCellView, TitleCell, gridTitleWidth, nextSort, usePriorityGrid, type PriorityGridProps } from './priority-grid-shared';
+import { useTheme } from '../theme/theme-provider';
+import { Text } from './text';
+import { useContentWidth } from '../theme/layout';
 
 export const PriorityGridView = React.memo(function PriorityGridView({ matrix, clubNameFor, titleFor, onHideClub, hiddenTitleIds, setHiddenTitleIds, sortClub, setSortClub, sortTitle, setSortTitle }: PriorityGridProps) {
-  const { width } = useWindowDimensions();
+  const { colors } = useTheme();
+  const width = useContentWidth();
   const titleWidth = gridTitleWidth(width);
   const { activeClub, activeTitle, sorted } = usePriorityGrid(matrix, hiddenTitleIds, sortClub, sortTitle);
 
@@ -13,10 +17,10 @@ export const PriorityGridView = React.memo(function PriorityGridView({ matrix, c
       activeTitle={activeTitle && { name: titleFor(activeTitle.id)?.name ?? 'unavailable title', direction: activeTitle.direction }}
       onReset={() => { setSortClub(null); setSortTitle(null); }} />
     {matrix.clubIds.length > 0 && <>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', borderTopWidth: 1, borderLeftWidth: 1, borderColor: GRID_BORDER }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', borderTopWidth: 1, borderLeftWidth: 1, borderColor: colors.border }}>
         <View style={{ width: titleWidth }}>
-          <View style={{ height: GRID_HEADER_HEIGHT, borderRightWidth: 1, borderBottomWidth: 1, borderColor: GRID_BORDER, padding: 8, justifyContent: 'flex-end', backgroundColor: GRID_HEADER_BACKGROUND }}>
-            <Text style={{ fontWeight: '700', color: '#183a36' }}>Title</Text>
+          <View style={{ height: GRID_HEADER_HEIGHT, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.border, padding: 8, justifyContent: 'flex-end', backgroundColor: colors.sunken }}>
+            <Text style={{ fontWeight: '700', color: colors.text }}>Title</Text>
           </View>
           {sorted.rows.map((row) => <TitleCell key={row.titleId} title={titleFor(row.titleId)} rankedClubCount={row.rankedClubCount} contested={row.contested}
             direction={activeTitle?.id === row.titleId ? activeTitle.direction : null}
@@ -25,7 +29,7 @@ export const PriorityGridView = React.memo(function PriorityGridView({ matrix, c
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator style={{ flex: 1, minWidth: 0 }}>
           <View>
-            <View style={{ height: GRID_HEADER_HEIGHT, flexDirection: 'row', backgroundColor: GRID_HEADER_BACKGROUND }}>
+            <View style={{ height: GRID_HEADER_HEIGHT, flexDirection: 'row', backgroundColor: colors.sunken }}>
               {sorted.clubIds.map((clubId) => <ClubHeaderCell key={clubId} name={clubNameFor(clubId)}
                 direction={activeClub?.id === clubId ? activeClub.direction : null}
                 onSort={() => setSortClub((current) => nextSort(current, clubId))}
@@ -38,7 +42,7 @@ export const PriorityGridView = React.memo(function PriorityGridView({ matrix, c
           </View>
         </ScrollView>
       </View>
-      {sorted.rows.length === 0 && <Text style={{ color: '#6b7280' }}>
+      {sorted.rows.length === 0 && <Text style={{ color: colors.muted }}>
         {matrix.rows.length > 0 ? 'All available titles are hidden.' : 'No priorities or assignments for these clubs yet.'}
       </Text>}
     </>}

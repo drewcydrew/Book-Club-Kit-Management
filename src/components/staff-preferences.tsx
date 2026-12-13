@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable } from "react-native";
 import { Action, Actions, Card, Label, Note } from "./ui";
 import { ClubFilterCard } from "./club-filter";
 import { PriorityGridView } from "./priority-grid";
@@ -11,6 +11,8 @@ import { sortClubs, type ClubSortOrder } from "../domain/club-list";
 import { visiblePreferencesMatrix } from "../domain/preferences-export";
 import { preferences as clubPreferences } from "../domain/logic";
 import type { Club, Cycle, Data } from "../domain/model";
+import { makeStyles } from "../theme/make-styles";
+import { Text } from "./text";
 
 export function useStaffPreferences({ data, cycle, availableClubs, enabled, order, onOrderChange }: {
   data: Data; cycle: Cycle | undefined; availableClubs: Club[]; enabled: boolean; order: ClubSortOrder; onOrderChange: (order: ClubSortOrder) => void;
@@ -37,6 +39,7 @@ export function useStaffPreferences({ data, cycle, availableClubs, enabled, orde
 }
 
 export function StaffPreferences({ controller, nativeHeader }: { controller: ReturnType<typeof useStaffPreferences>; nativeHeader?: ReactNode }) {
+  const styles = useStyles();
   const { data, cycle, filtersOpen, setFiltersOpen, summariesOpen, setSummariesOpen,
     demandOpen, setDemandOpen, expandedClubs, setExpandedClubs, setReviewClubIds, shownClubIds, demand,
     matrix, clubNameFor, titleFor, hideClub, sortedClubs, order, onOrderChange } = controller;
@@ -119,7 +122,7 @@ function PreferencesGridWorkspace({ data, cycle, matrix, clubNameFor, titleFor, 
   return <>{filters}<Card>{intro}{exportControls}<PriorityGridView {...gridProps} /></Card>{footer}</>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   panelHeader: { gap: 4 },
   filterHeader: { minHeight: 44, justifyContent: "center" },
-});
+}));

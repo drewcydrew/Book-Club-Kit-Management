@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Text } from 'react-native';
 import { SearchPicker } from './search-picker';
 import { Action, Card, Label, Note } from './ui';
 import type { Person } from '../domain/model';
@@ -8,6 +7,7 @@ import { enrolInClub, leaveClub, loadEnrolment } from '../state/api';
 import type { EnrolmentClub } from '../state/api';
 import { useShared } from '../state/shared';
 import { useStore } from '../state/store';
+import { Text } from './text';
 
 const clubGroups = [{ value: 'all', label: 'All clubs' }, { value: 'enrolled', label: 'Enrolled' }, { value: 'not-enrolled', label: 'Not enrolled' }];
 

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, shadow } from './design';
 import { useReducedMotion } from './motion';
 import { TitleCover } from './title-cover';
+import { makeStyles } from '../theme/make-styles';
+import { radius } from '../theme/tokens';
+import { Text } from './text';
 
 export type SheetAction = { label: string; accessibilityLabel: string; onPress: () => void; disabled?: boolean; primary?: boolean };
 
@@ -11,6 +13,7 @@ export type SheetAction = { label: string; accessibilityLabel: string; onPress: 
 export function TitleActionSheet({ name, author, coverUrl, isbn, actions, onClose }: {
   name: string; author: string; coverUrl?: string | null; isbn: string; actions: SheetAction[]; onClose: () => void;
 }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const [progress] = useState(() => new Animated.Value(0));
@@ -52,21 +55,21 @@ export function TitleActionSheet({ name, author, coverUrl, isbn, actions, onClos
   </Modal>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { backgroundColor: 'rgba(24, 58, 54, 0.45)' },
-  sheet: { backgroundColor: '#fffefa', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: 16, paddingTop: 16, gap: 8, boxShadow: shadow.sheet, width: '100%', maxWidth: 520, alignSelf: 'center' },
+  backdrop: { backgroundColor: colors.backdrop },
+  sheet: { backgroundColor: colors.raised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: 16, paddingTop: 16, gap: 8, boxShadow: colors.shadowSheet, width: '100%', maxWidth: 520, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 6 },
   thumb: { width: 44, height: 64, borderRadius: 4, marginRight: 0 },
   headerText: { flex: 1, gap: 2 },
-  name: { fontWeight: '700', fontSize: 16, color: colors.ink },
+  name: { fontWeight: '700', fontSize: 16, color: colors.text },
   author: { color: colors.muted },
-  action: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14 },
-  primary: { backgroundColor: colors.accent, borderColor: colors.accent },
-  actionText: { fontWeight: '600', color: colors.ink, fontSize: 16 },
-  primaryText: { color: '#fff' },
+  action: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14 },
+  primary: { backgroundColor: colors.primary, borderColor: colors.primary },
+  actionText: { fontWeight: '600', color: colors.text, fontSize: 16 },
+  primaryText: { color: colors.onPrimary },
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.45 },
   cancel: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   cancelText: { color: colors.muted, fontWeight: '600' },
-});
+}));

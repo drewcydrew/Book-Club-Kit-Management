@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from './design';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useGalleryColumns } from './gallery-columns';
 import { animateLayout, useReducedMotion } from './motion';
 import { PreferenceSurface } from './preference-surface';
 import type { RankingListProps } from './ranking-types';
 import { TitleCover } from './title-cover';
+import { makeStyles } from '../theme/make-styles';
+import { Text } from './text';
 
 // Native ranking: tap a card to select it, then use the pills over its cover to move, inspect or remove it.
 export function RankingList({ items, disabled, columns: panelColumns, onReorder, onRemove, onShowDetails }: RankingListProps) {
+  const styles = useStyles();
   const defaultColumns = useGalleryColumns();
   const columns = panelColumns ?? defaultColumns;
   const reduced = useReducedMotion();
@@ -32,7 +34,7 @@ export function RankingList({ items, disabled, columns: panelColumns, onReorder,
               style={StyleSheet.absoluteFill}>
               <TitleCover coverUrl={item.coverUrl} isbn={item.isbn} style={styles.cover} />
             </Pressable>
-            <View pointerEvents="none" style={[styles.badge, index < 3 && styles.topBadge]}>
+            <View pointerEvents="none" style={styles.badge}>
               <Text style={[styles.badgeText, index < 3 && styles.topBadgeText]}>{index + 1}</Text>
             </View>
             {isSelected && <View style={styles.controls}>
@@ -57,6 +59,7 @@ export function RankingList({ items, disabled, columns: panelColumns, onReorder,
 }
 
 function Pill({ label, accessibilityLabel, disabled, onPress }: { label: string; accessibilityLabel: string; disabled?: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !!disabled }}
     disabled={disabled} hitSlop={4} onPress={onPress}
     style={({ pressed }) => [styles.pill, pressed && styles.pillPressed, disabled && styles.pillDisabled]}>
@@ -64,24 +67,23 @@ function Pill({ label, accessibilityLabel, disabled, onPress }: { label: string;
   </Pressable>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -4 },
   cell: { padding: 4 },
   card: { flex: 1 },
   coverWrap: { width: '100%', aspectRatio: 2 / 3 },
   cover: { width: '100%', height: '100%', borderRadius: 0, marginRight: 0 },
-  badge: { position: 'absolute', top: 8, left: 8, minWidth: 26, height: 26, paddingHorizontal: 7, borderRadius: 13, backgroundColor: 'rgba(255, 255, 255, 0.92)', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.3)' },
-  topBadge: { backgroundColor: colors.accent },
-  badgeText: { fontSize: 13, fontWeight: '700', color: colors.ink },
-  topBadgeText: { color: '#fff' },
+  badge: { position: 'absolute', top: 8, left: 8, minWidth: 26, height: 26, paddingHorizontal: 7, borderRadius: 13, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', boxShadow: colors.shadowOverlay },
+  badgeText: { fontSize: 13, fontWeight: '700', color: colors.text },
+  topBadgeText: { color: colors.primaryText },
   controls: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 8, gap: 6 },
   controlRow: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  pill: { minWidth: 44, minHeight: 36, paddingHorizontal: 10, borderRadius: 18, backgroundColor: 'rgba(255, 255, 255, 0.85)', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.25)' },
-  pillPressed: { backgroundColor: 'rgba(255, 255, 255, 0.98)' },
+  pill: { minWidth: 44, minHeight: 36, paddingHorizontal: 10, borderRadius: 18, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', boxShadow: colors.shadowOverlay },
+  pillPressed: { backgroundColor: colors.overlayHover },
   pillDisabled: { opacity: 0.45 },
-  pillText: { color: colors.ink, fontWeight: '600', fontSize: 13 },
-  name: { fontWeight: '700', color: colors.ink, fontSize: 15 },
+  pillText: { color: colors.text, fontWeight: '600', fontSize: 13 },
+  name: { fontWeight: '700', color: colors.text, fontSize: 15 },
   author: { color: colors.muted, fontSize: 13 },
   labels: { color: colors.muted, fontSize: 12 },
-  history: { color: colors.warning, fontWeight: '600', fontSize: 12 },
-});
+  history: { color: colors.warningText, fontWeight: '600', fontSize: 12 },
+}));

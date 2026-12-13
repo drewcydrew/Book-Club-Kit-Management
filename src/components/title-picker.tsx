@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import type { Title } from '../domain/model';
 import { TitleCover } from './title-cover';
-import { Action, Actions, Label, Note, styles as uiStyles } from './ui';
+import { Action, Actions, Label, Note, useUiStyles, Input } from './ui';
+import { makeStyles } from '../theme/make-styles';
+import { Text } from './text';
+import { dialogPanel } from '../theme/dialog';
 
 type TitlePickerProps = {
   titles: Title[];
@@ -12,6 +15,8 @@ type TitlePickerProps = {
 };
 
 export function TitlePicker({ titles, selectedId, disabled, onSelect }: TitlePickerProps) {
+  const uiStyles = useUiStyles();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const selected = titles.find((title) => title.id === selectedId);
@@ -44,7 +49,7 @@ export function TitlePicker({ titles, selectedId, disabled, onSelect }: TitlePic
       <View style={styles.backdrop}>
         <View style={styles.dialog}>
           <Label>Choose a title</Label>
-          <TextInput accessibilityLabel="Search titles" placeholder="Search by title, author or ISBN" value={query} onChangeText={setQuery} style={uiStyles.input} />
+          <Input accessibilityLabel="Search titles" placeholder="Search by title, author or ISBN" value={query} onChangeText={setQuery} />
           <Note>{matches.length} of {titles.length} titles</Note>
           <FlatList data={matches} keyExtractor={(title) => title.id} keyboardShouldPersistTaps="handled" style={styles.list}
             ListEmptyComponent={<Note>No titles match this search.</Note>}
@@ -67,15 +72,15 @@ export function TitlePicker({ titles, selectedId, disabled, onSelect }: TitlePic
 
 const thumbStyle = { width: 34, height: 50, marginRight: 0 };
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   field: { justifyContent: 'center' },
   fieldRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  value: { color: '#173832', fontSize: 16 },
-  placeholder: { color: '#7a8b86', fontSize: 16 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 16 },
-  dialog: { width: '100%', maxWidth: 650, maxHeight: '90%', backgroundColor: '#fffefa', padding: 20, gap: 12 },
+  value: { color: colors.text, fontSize: 16 },
+  placeholder: { color: colors.muted, fontSize: 16 },
+  backdrop: { flex: 1, backgroundColor: colors.backdrop, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  dialog: { width: '100%', maxWidth: 650, maxHeight: '90%', ...dialogPanel(colors), padding: 20, gap: 12 },
   list: { flexShrink: 1 },
-  row: { paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#c9d6d1', gap: 2 },
-  rowSelected: { backgroundColor: '#d6e5d8' },
-  rowName: { color: '#183a36', fontWeight: '600', fontSize: 16 },
-});
+  row: { paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, gap: 2 },
+  rowSelected: { backgroundColor: colors.primarySoft },
+  rowName: { color: colors.text, fontWeight: '600', fontSize: 16 },
+}));

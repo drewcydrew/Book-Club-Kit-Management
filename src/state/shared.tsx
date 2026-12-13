@@ -1,8 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Button, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { ApiError, loadView } from './api';
 import type { SharedData, ViewScope } from './api';
 import { useSelection } from './selection';
+import { Spinner } from '../components/spinner';
+import { Message } from '../components/message';
+import { Action } from '../components/ui';
 
 type SharedState = {
   data: SharedData;
@@ -154,7 +157,7 @@ export function SharedGate({ children }: { children: React.ReactNode }) {
   const shared = useContext(Context);
   if (!shared) throw new Error('SharedProvider is missing.');
   if (!shared.data) return <View style={{ padding: 30, gap: 12 }}>
-    {shared.error ? <><Text>Unable to load this page: {shared.error}</Text><Button title="Retry" onPress={() => { void shared.refresh().catch(() => undefined); }} /></> : <ActivityIndicator />}
+    {shared.error ? <><Message>Unable to load this page: {shared.error}</Message><View style={{ alignItems: 'flex-start' }}><Action title="Retry" onPress={() => { void shared.refresh().catch(() => undefined); }} /></View></> : <Spinner />}
   </View>;
   return <>{children}</>;
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Platform, StyleSheet, Text, useWindowDimensions } from "react-native";
+import { Platform } from "react-native";
 import { ClubPicker } from "../components/club-picker";
 import type { ClubSortOrder } from "../domain/club-list";
 import { MemberPreferences, syncMessages, useMemberPreferences } from "../components/member-preferences";
@@ -11,13 +11,17 @@ import { today } from "../domain/dates";
 import { useShared } from "../state/shared";
 import { useStore } from "../state/store";
 import { ScreenGate } from "../components/screen-gate";
+import { makeStyles } from "../theme/make-styles";
+import { Text } from "../components/text";
+import { useContentWidth } from "../theme/layout";
 
 export default function Preferences() {
   return <ScreenGate><PreferencesContent /></ScreenGate>;
 }
 
 function PreferencesContent() {
-  const { width } = useWindowDimensions();
+  const styles = useStyles();
+  const width = useContentWidth();
   const { data } = useStore();
   const shared = useShared();
   const person = data.people.find((p) => p.id === data.selectedPersonId);
@@ -164,15 +168,15 @@ function PreferencesContent() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   votingStatus: { fontSize: 15, fontWeight: "700" },
-  votingOpen: { color: "#245e51" },
-  votingClosed: { color: "#7a4b00" },
-  memberStatus: { alignSelf: "flex-start", overflow: "hidden", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4, fontWeight: "700" },
-  memberEditable: { color: "#183f37", backgroundColor: "#dceee2" },
-  memberClosed: { color: "#663d00", backgroundColor: "#fff0ce" },
-  syncChip: { alignSelf: "flex-start", overflow: "hidden", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, fontSize: 13, color: "#465c56", backgroundColor: "#eef2ef" },
-  syncSaving: { color: "#663d00", backgroundColor: "#fff0ce" },
-  syncSaved: { color: "#183f37", backgroundColor: "#dceee2" },
-  syncError: { color: "#862e27", backgroundColor: "#fbe4e0" },
-});
+  votingOpen: { color: colors.primaryText },
+  votingClosed: { color: colors.warningText },
+  memberStatus: { alignSelf: "flex-start", overflow: "hidden", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, fontSize: 13, fontWeight: "600" },
+  memberEditable: { color: colors.successText, backgroundColor: colors.successSoft },
+  memberClosed: { color: colors.warningText, backgroundColor: colors.warningSoft },
+  syncChip: { alignSelf: "flex-start", overflow: "hidden", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, fontSize: 13, color: colors.muted, backgroundColor: colors.sunken },
+  syncSaving: { color: colors.warningText, backgroundColor: colors.warningSoft },
+  syncSaved: { color: colors.successText, backgroundColor: colors.successSoft },
+  syncError: { color: colors.dangerText, backgroundColor: colors.dangerSoft },
+}));

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <!-- Page colours shown before the app loads. They match `background` in src/theme/tokens.ts (checked by tests/theme.test.ts). -->
+    <style id="app-theme">
+      [data-theme='light'] {
+        color-scheme: light;
+        background: #f4f6f6;
+      }
+      [data-theme='dark'] {
+        color-scheme: dark;
+        background: #0e1212;
+      }
+      [data-theme] :focus-visible {
+        outline: 2px solid var(--primary-text);
+        outline-offset: 2px;
+      }
+    </style>
+    <script>
+      // Applies the saved or device theme before first paint. The About page is always light, so it is left alone.
+      (function () {
+        if (/^\/about\/?$/.test(location.pathname)) return;
+        var mode = null;
+        try {
+          mode = localStorage.getItem('bookclub.theme');
+        } catch (error) {}
+        var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  </body>
+</html>

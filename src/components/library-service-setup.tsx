@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, View } from 'react-native';
 import { addDays, today, validDate } from '../domain/dates';
 import { lastDayOfMonth, shiftMonth } from '../domain/cycle-overview';
 import { id } from '../domain/logic';
@@ -9,7 +9,9 @@ import { useSharedStatus } from '../state/shared';
 import { useDraftNavigationGuard } from './navigation-guard';
 import { DateField } from './date-field';
 import { MonthField } from './month-field';
-import { Action, Actions, Card, Field, Label, Note, styles } from './ui';
+import { Action, Actions, Card, Field, Label, Note } from './ui';
+import { Message } from './message';
+import { DialogFrame } from './dialog';
 
 const suggestions = [
   { name: 'A family of strangers', author: 'Fiona Lowe', isbn: '9781867255970' },
@@ -140,7 +142,7 @@ export function LibraryServiceSetup() {
 
   return <Card><Label>Library services</Label>
     {library.setupNotice && <Note>{library.setupNotice}</Note>}
-    {library.error && <Text accessibilityLiveRegion="polite" style={styles.error}>{library.error}</Text>}
+    {library.error && <Message accessibilityLiveRegion="polite">{library.error}</Message>}
     {!pendingChecked ? <Action title="Retry checking previous setup" disabled={!message || busy}
       onPress={() => setCheckAttempt((value) => value + 1)} /> : pending && !open ? <>
       <Note>A previous setup may have completed. Check its result before starting another.</Note>
@@ -152,72 +154,69 @@ export function LibraryServiceSetup() {
             .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to clear pending setup.'));
         }} /><Action title="Keep pending setup" onPress={() => setConfirmClear(false)} /></Actions></>}
     </> : <Action title="Create a library service" tone="primary" disabled={saving || busy} onPress={() => setOpen(true)} />}
-    {!open && message ? <Text style={styles.error}>{message}</Text> : null}
+    {!open && message ? <Message>{message}</Message> : null}
     {navigationConfirmation}
     <Modal visible={open} transparent onRequestClose={() => { if (!busy) setConfirmCancel(true); }} accessibilityLabel="Create library service">
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 16 }}>
-        <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: '90%', backgroundColor: '#fffefa', width: '100%', maxWidth: 700, alignSelf: 'center' }}
-          contentContainerStyle={{ padding: 20, gap: 12 }}>
-          {confirmCancel ? <>
-            <Label>Discard this setup?</Label><Note>No service is created until setup is confirmed. An uncertain request remains available to check.</Note>
-            <Actions><Action tone="danger" title="Discard setup" onPress={reset} /><Action title="Keep editing" onPress={() => setConfirmCancel(false)} /></Actions>
-          </> : <>
-            <Label>Create library service · Step {step + 1} of 5</Label>
-            {step === 0 && <>
-              <Field label="Library service name" value={name} onChangeText={setName} editable={!busy} />
-              <Field label="Branches (comma separated)" value={branches} onChangeText={setBranches} editable={!busy} />
-            </>}
-            {step === 1 && <>
-              <Field label="Cycle name" value={cycleName} onChangeText={setCycleName} editable={!busy} />
-              <MonthField label="First month" value={startMonth} onChange={setStartMonth} editable={!busy} />
-              <MonthField label="Last month" value={endMonth} onChange={setEndMonth} editable={!busy} />
-              <DateField label="Preference deadline" value={deadline} onChange={setDeadline} editable={!busy} />
-              <Note>Voting opens immediately and remains open through the deadline.</Note>
-            </>}
-            {step === 2 && <>
-              <Label>Choose starter books or add your own</Label>
-              <Note>Every chosen title gets a kit at the first branch with 10 copies and a generated placeholder barcode. Update these details in Catalog. You can add more titles and kits later.</Note>
-              <Actions>{suggestions.map((book) => <Action key={book.isbn} title={`${book.name} · ${book.author}`}
-                selected={titles.some((title) => title.key === book.isbn)} disabled={busy} onPress={() => toggleSuggestion(book)} />)}</Actions>
-              <Field label="New title" value={manualName} onChangeText={setManualName} editable={!busy} />
-              <Field label="Author" value={manualAuthor} onChangeText={setManualAuthor} editable={!busy} />
-              <Field label="ISBN (optional)" value={manualIsbn} onChangeText={setManualIsbn} editable={!busy} />
-              <Action title="Add title" disabled={busy || !manualName.trim() || !manualAuthor.trim()} onPress={() => {
-                setTitles((current) => [...current, { key: id(), name: manualName.trim(), author: manualAuthor.trim(), isbn: manualIsbn.trim(), copies: '10' }]);
-                setManualName(''); setManualAuthor(''); setManualIsbn('');
-              }} />
-              {titles.map((title) => <View key={title.key} style={{ gap: 5 }}>
-                <Field label={`Copies for ${title.name}`} value={title.copies} editable={!busy}
-                  onChangeText={(copies) => setTitles((current) => current.map((item) => item.key === title.key ? { ...item, copies } : item))} />
-                <Action title={`Remove ${title.name}`} disabled={busy} onPress={() => setTitles((current) => current.filter((item) => item.key !== title.key))} />
-              </View>)}
-            </>}
-            {step === 3 && <>
-              <Note>Creating a club and a demo member is optional. If you enter both, the member is enrolled in the club. The club uses the first branch, monthly meetings and pickup; edit these later.</Note>
-              <Field label="Club name (optional)" value={clubName} onChangeText={setClubName} editable={!busy} />
-              {clubName.trim() ? <Field label="Club size" value={clubSize} onChangeText={setClubSize} editable={!busy} /> : null}
-              <Field label="Fictional member name (optional)" value={memberName} onChangeText={setMemberName} editable={!busy} />
-              <Note>Demo members are public and impersonable. Use fictional data only.</Note>
-            </>}
-            {step === 4 && <>
-              <Note>{name} · {branchList.join(', ')}</Note>
-              <Note>{cycleName}: {startMonth} to {endMonth}, voting through {deadline}.</Note>
-              <Note>{titles.length} title{titles.length === 1 ? '' : 's'} and placeholder kit{titles.length === 1 ? '' : 's'}.</Note>
-              <Note>{clubName.trim() ? `Club: ${clubName}.` : 'No club yet.'} {memberName.trim() ? `Demo member: ${memberName}.` : 'No member yet.'}</Note>
-              <Note>Members choose their library and demo user on Home, then vote on Preferences. This does not create a direct voting link.</Note>
-              {uncertain && <Note>The previous request may have succeeded. Retry with the same details or check its result; do not start a new setup yet.</Note>}
-            </>}
-            {message ? <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text> : null}
-            <Actions>
-              {step > 0 && !uncertain && <Action title="Back" disabled={busy} onPress={() => { setMessage(''); setStep(step - 1); }} />}
-              {step < 4 ? <Action title="Next" tone="primary" disabled={busy} onPress={next} />
-                : <Action title={busy ? 'Creating...' : 'Create service'} tone="primary" disabled={busy} onPress={submit} />}
-              {uncertain && <Action title="Check previous setup" disabled={busy} onPress={recover} />}
-              <Action title="Cancel" disabled={busy} onPress={() => setConfirmCancel(true)} />
-            </Actions>
+      <DialogFrame scroll maxWidth={700}>
+        {confirmCancel ? <>
+          <Label>Discard this setup?</Label><Note>No service is created until setup is confirmed. An uncertain request remains available to check.</Note>
+          <Actions><Action tone="danger" title="Discard setup" onPress={reset} /><Action title="Keep editing" onPress={() => setConfirmCancel(false)} /></Actions>
+        </> : <>
+          <Label>Create library service · Step {step + 1} of 5</Label>
+          {step === 0 && <>
+            <Field label="Library service name" value={name} onChangeText={setName} editable={!busy} />
+            <Field label="Branches (comma separated)" value={branches} onChangeText={setBranches} editable={!busy} />
           </>}
-        </ScrollView>
-      </View>
+          {step === 1 && <>
+            <Field label="Cycle name" value={cycleName} onChangeText={setCycleName} editable={!busy} />
+            <MonthField label="First month" value={startMonth} onChange={setStartMonth} editable={!busy} />
+            <MonthField label="Last month" value={endMonth} onChange={setEndMonth} editable={!busy} />
+            <DateField label="Preference deadline" value={deadline} onChange={setDeadline} editable={!busy} />
+            <Note>Voting opens immediately and remains open through the deadline.</Note>
+          </>}
+          {step === 2 && <>
+            <Label>Choose starter books or add your own</Label>
+            <Note>Every chosen title gets a kit at the first branch with 10 copies and a generated placeholder barcode. Update these details in Catalog. You can add more titles and kits later.</Note>
+            <Actions>{suggestions.map((book) => <Action key={book.isbn} title={`${book.name} · ${book.author}`}
+              selected={titles.some((title) => title.key === book.isbn)} disabled={busy} onPress={() => toggleSuggestion(book)} />)}</Actions>
+            <Field label="New title" value={manualName} onChangeText={setManualName} editable={!busy} />
+            <Field label="Author" value={manualAuthor} onChangeText={setManualAuthor} editable={!busy} />
+            <Field label="ISBN (optional)" value={manualIsbn} onChangeText={setManualIsbn} editable={!busy} />
+            <Action title="Add title" disabled={busy || !manualName.trim() || !manualAuthor.trim()} onPress={() => {
+              setTitles((current) => [...current, { key: id(), name: manualName.trim(), author: manualAuthor.trim(), isbn: manualIsbn.trim(), copies: '10' }]);
+              setManualName(''); setManualAuthor(''); setManualIsbn('');
+            }} />
+            {titles.map((title) => <View key={title.key} style={{ gap: 5 }}>
+              <Field label={`Copies for ${title.name}`} value={title.copies} editable={!busy}
+                onChangeText={(copies) => setTitles((current) => current.map((item) => item.key === title.key ? { ...item, copies } : item))} />
+              <Action title={`Remove ${title.name}`} disabled={busy} onPress={() => setTitles((current) => current.filter((item) => item.key !== title.key))} />
+            </View>)}
+          </>}
+          {step === 3 && <>
+            <Note>Creating a club and a demo member is optional. If you enter both, the member is enrolled in the club. The club uses the first branch, monthly meetings and pickup; edit these later.</Note>
+            <Field label="Club name (optional)" value={clubName} onChangeText={setClubName} editable={!busy} />
+            {clubName.trim() ? <Field label="Club size" value={clubSize} onChangeText={setClubSize} editable={!busy} /> : null}
+            <Field label="Fictional member name (optional)" value={memberName} onChangeText={setMemberName} editable={!busy} />
+            <Note>Demo members are public and impersonable. Use fictional data only.</Note>
+          </>}
+          {step === 4 && <>
+            <Note>{name} · {branchList.join(', ')}</Note>
+            <Note>{cycleName}: {startMonth} to {endMonth}, voting through {deadline}.</Note>
+            <Note>{titles.length} title{titles.length === 1 ? '' : 's'} and placeholder kit{titles.length === 1 ? '' : 's'}.</Note>
+            <Note>{clubName.trim() ? `Club: ${clubName}.` : 'No club yet.'} {memberName.trim() ? `Demo member: ${memberName}.` : 'No member yet.'}</Note>
+            <Note>Members choose their library and demo user on Home, then vote on Preferences. This does not create a direct voting link.</Note>
+            {uncertain && <Note>The previous request may have succeeded. Retry with the same details or check its result; do not start a new setup yet.</Note>}
+          </>}
+          {message ? <Message accessibilityLiveRegion="polite">{message}</Message> : null}
+          <Actions>
+            {step > 0 && !uncertain && <Action title="Back" disabled={busy} onPress={() => { setMessage(''); setStep(step - 1); }} />}
+            {step < 4 ? <Action title="Next" tone="primary" disabled={busy} onPress={next} />
+              : <Action title={busy ? 'Creating...' : 'Create service'} tone="primary" disabled={busy} onPress={submit} />}
+            {uncertain && <Action title="Check previous setup" disabled={busy} onPress={recover} />}
+            <Action title="Cancel" disabled={busy} onPress={() => setConfirmCancel(true)} />
+          </Actions>
+        </>}
+      </DialogFrame>
     </Modal>
   </Card>;
 }

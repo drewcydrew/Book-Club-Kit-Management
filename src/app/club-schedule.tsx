@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, Text, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView } from 'react-native';
 import { ClubPicker } from '../components/club-picker';
 import { MemberSchedule, type MemberView } from '../components/member-schedule';
-import { Action, Actions, Card, Label, Note, narrowWidth, styles as uiStyles } from '../components/ui';
+import { Action, Actions, Card, Label, Note, narrowWidth, useUiStyles } from '../components/ui';
 import { cadenceLabel } from '../domain/cadence';
 import { memberScheduleMeetings } from '../domain/cycle-overview';
 import { overviewClubDetails } from '../domain/club-overview-pdf';
@@ -11,6 +11,9 @@ import { meetingRuleLabel } from '../domain/meeting-rule';
 import { loadClubIndex, loadClubSchedule, type ClubIndexItem, type ClubSchedule } from '../state/api';
 import { useSelection } from '../state/selection';
 import { useLibraryService } from '../state/library-service';
+import { Message } from '../components/message';
+import { Text } from '../components/text';
+import { useContentWidth } from '../theme/layout';
 
 function todayIso(): string {
   const now = new Date();
@@ -28,6 +31,7 @@ function errorMessage(error: unknown): string {
 }
 
 export default function ClubSchedulePage() {
+  const uiStyles = useUiStyles();
   const { serviceId, clubId } = useLocalSearchParams<{ serviceId?: string | string[]; clubId?: string | string[] }>();
   const library = useLibraryService();
   const [refreshError, setRefreshError] = useState('');
@@ -46,7 +50,7 @@ export default function ClubSchedulePage() {
     return <ScrollView contentContainerStyle={uiStyles.page}>
       <Text accessibilityRole="header" style={uiStyles.heading}>Club schedule</Text>
       <Note>{message}</Note>
-      {refreshError ? <Text style={uiStyles.error}>{refreshError}</Text> : null}
+      {refreshError ? <Message>{refreshError}</Message> : null}
       {!target && library.error && <Action title="Try again" onPress={() => {
         setRefreshError('');
         void library.refresh().catch((error: unknown) => setRefreshError(errorMessage(error)));
@@ -59,8 +63,9 @@ export default function ClubSchedulePage() {
 }
 
 function ClubScheduleContent({ serviceId, clubId, selectedService }: { serviceId: string; clubId: string | null; selectedService: boolean }) {
+  const uiStyles = useUiStyles();
   const { person } = useSelection();
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useContentWidth();
   const pageStyle = [uiStyles.page, uiStyles.widePage, windowWidth < narrowWidth && { paddingHorizontal: 12 }];
   const [loaded, setLoaded] = useState<LoadState | null>(null);
   const [clubIndex, setClubIndex] = useState<ClubIndexState | null>(null);
@@ -112,7 +117,7 @@ function ClubScheduleContent({ serviceId, clubId, selectedService }: { serviceId
 
   const header = <Text accessibilityRole="header" style={uiStyles.heading}>Club schedule</Text>;
   const picker = <>
-    {clubsError ? <Text style={uiStyles.error}>{clubsError}</Text> : null}
+    {clubsError ? <Message>{clubsError}</Message> : null}
     {clubs === null && !clubsError ? <Note>Loading clubs…</Note> : null}
     {clubs?.length === 0 ? <Note>No clubs are available yet.</Note> : null}
     {clubs ? <ClubPicker clubs={clubs} isSelected={(club) => club.id === selectedClubId}
@@ -131,7 +136,7 @@ function ClubScheduleContent({ serviceId, clubId, selectedService }: { serviceId
     return <ScrollView contentContainerStyle={pageStyle} keyboardShouldPersistTaps="handled">
       {header}
       {picker}
-      <Text style={uiStyles.error}>{error}</Text>
+      <Message>{error}</Message>
       <Action title="Try again" onPress={refresh} />
     </ScrollView>;
   }

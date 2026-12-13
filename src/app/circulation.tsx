@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Text } from 'react-native';
 import { Action, Actions, Card, Field, Label, Note, Page } from '../components/ui';
 import { circulate } from '../domain/logic';
 import { today } from '../domain/dates';
@@ -9,6 +8,7 @@ import { useShared } from '../state/shared';
 import { useStore } from '../state/store';
 import { ScreenGate } from '../components/screen-gate';
 import { useDraftNavigationGuard } from '../components/navigation-guard';
+import { Text } from '../components/text';
 
 export default function Circulation() {
   return <ScreenGate staffOnly><CirculationContent /></ScreenGate>;

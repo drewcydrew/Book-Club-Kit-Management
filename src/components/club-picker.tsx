@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { filterClubs, sortClubs, type ClubListItem, type ClubSortOrder } from '../domain/club-list';
-import { Action, Actions, Note, styles as uiStyles } from './ui';
+import { Action, Actions, Note, useUiStyles, Input } from './ui';
+import { makeStyles } from '../theme/make-styles';
+import { Text } from './text';
+import { radius } from '../theme/tokens';
 
 export function ClubPicker<T extends ClubListItem>({ clubs, onPress, isSelected, disabled = false, order: controlledOrder, onOrderChange }: {
   clubs: readonly T[]; onPress: (club: T) => void; isSelected?: (club: T) => boolean; disabled?: boolean;
   order?: ClubSortOrder; onOrderChange?: (order: ClubSortOrder) => void;
 }) {
+  const styles = useStyles();
+  const uiStyles = useUiStyles();
   const [query, setQuery] = useState('');
   const [localOrder, setLocalOrder] = useState<ClubSortOrder>('az');
   const order = controlledOrder ?? localOrder;
@@ -15,8 +20,8 @@ export function ClubPicker<T extends ClubListItem>({ clubs, onPress, isSelected,
   const visible = useMemo(() => sortClubs(filterClubs(clubs, query), order), [clubs, query, order]);
 
   return <View style={styles.picker}>
-    <TextInput accessibilityLabel="Search clubs" placeholder="Search by club or branch" value={query} onChangeText={setQuery}
-      autoCapitalize="none" autoCorrect={false} style={uiStyles.input} />
+    <Input accessibilityLabel="Search clubs" placeholder="Search by club or branch" value={query} onChangeText={setQuery}
+      autoCapitalize="none" autoCorrect={false} />
     <Actions>
       <Action title={order === 'az' ? 'Sort Z to A' : 'Sort A to Z'} onPress={() => setOrder(order === 'az' ? 'za' : 'az')} />
       <Note>{`Showing ${visible.length} of ${clubs.length} ${clubs.length === 1 ? 'club' : 'clubs'}`}</Note>
@@ -38,15 +43,15 @@ export function ClubPicker<T extends ClubListItem>({ clubs, onPress, isSelected,
   </View>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   picker: { gap: 12 },
   list: { gap: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { backgroundColor: '#fffefa', borderWidth: 1, borderColor: '#65877b', paddingHorizontal: 12, paddingVertical: 8, maxWidth: 280, gap: 1 },
-  selectedChip: { backgroundColor: '#d6e5d8', borderColor: '#245e51', borderLeftWidth: 4 },
-  row: { backgroundColor: '#fffefa', borderWidth: 1, borderColor: '#65877b', paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, gap: 2 },
-  selectedRow: { backgroundColor: '#d6e5d8', borderColor: '#245e51', borderLeftWidth: 4 },
-  name: { color: '#244c40', fontWeight: '700', fontSize: 15 },
-  selectedName: { color: '#183a36' },
-  branch: { color: '#465c56', fontSize: 13 },
-});
+  chip: { backgroundColor: colors.surface, borderRadius: radius.control, borderWidth: 1, borderColor: colors.controlBorder, paddingHorizontal: 12, paddingVertical: 8, maxWidth: 280, gap: 1 },
+  selectedChip: { backgroundColor: colors.primarySoft, borderColor: colors.primaryText },
+  row: { backgroundColor: colors.surface, borderRadius: radius.control, borderWidth: 1, borderColor: colors.controlBorder, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, gap: 2 },
+  selectedRow: { backgroundColor: colors.primarySoft, borderColor: colors.primaryText },
+  name: { color: colors.text, fontWeight: '700', fontSize: 15 },
+  selectedName: { color: colors.primaryText },
+  branch: { color: colors.muted, fontSize: 13 },
+}));
