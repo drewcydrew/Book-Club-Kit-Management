@@ -18,3 +18,12 @@ export function validDate(day: string): boolean {
   const date = new Date(`${day}T00:00:00Z`);
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === day;
 }
+
+// How far a day is from today, in words.
+export function relativeDay(day: string, from: string): string {
+  const days = daysBetween(from, day);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  return days > 0 ? `in ${days} days` : `${-days} days ago`;
+}

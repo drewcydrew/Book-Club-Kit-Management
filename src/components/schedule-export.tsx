@@ -55,14 +55,11 @@ export function ScheduleExportActions({ schedule, disabled, staffClubCount }: Ex
 
   return <View style={{ gap: 8 }}>
     <Label>{preview.mode ? `Export ${preview.mode === 'grid' ? 'Grid' : preview.mode === 'meetings' ? 'Meetings' : 'Kits'}` : 'Export schedule'}</Label>
-    <Note>{preview.highlight
-      ? 'CSV includes all meetings for the clubs shown, including unassigned meetings.'
+    <Note>{`${preview.label}${staffClubCount === undefined ? '' : `, ${staffClubCount} ${staffClubCount === 1 ? 'club' : 'clubs'} shown`}. ${preview.highlight
+      ? `The PDF shows the ${preview.highlight.count} ${preview.highlight.count === 1 ? 'club' : 'clubs'} reading ${preview.highlight.title}; the CSV includes all clubs shown.`
       : preview.mode === 'kits'
-      ? 'PDF has one page per kit with its allocations on a calendar, plus an appendix of unassigned meetings. CSV includes assigned meetings only.'
-      : 'Exports include all meetings for the clubs shown, including unassigned meetings.'} {preview.label}.</Note>
-    {staffClubCount !== undefined && <Note>{staffClubCount} {staffClubCount === 1 ? 'club is' : 'clubs are'} selected in Clubs shown. {preview.highlight
-      ? `PDF shows ${preview.highlight.count} ${preview.highlight.count === 1 ? 'club' : 'clubs'} matching ${preview.highlight.title} on one page; CSV includes all selected clubs.`
-      : 'Title highlighting does not change the CSV selection.'}</Note>}
+      ? 'The PDF has one page per kit, plus a list of unassigned meetings. The CSV has assigned meetings only.'
+      : 'Unassigned meetings are included.'}`}</Note>
     <Actions>
       <Action title={busy ? 'Preparing export…' : 'Export CSV'} disabled={disabled || busy || !preview.hasMeetings} onPress={() => { void exportFile('csv'); }} />
       <Action title={busy ? 'Preparing export…' : 'Export PDF'} disabled={disabled || busy || !preview.hasMeetings || (!!preview.highlight && !preview.highlight.count)} onPress={() => { void exportFile('pdf'); }} />

@@ -8,11 +8,17 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { CardGrid } from "../components/card-grid";
-import { ClubFilterCard } from "../components/club-filter";
+import { Notice } from "../components/banner";
+import { ClubDetail } from "../components/clubs/club-detail";
+import { ClubGallery } from "../components/clubs/club-gallery";
+import { ClubTable, type ClubRow } from "../components/clubs/club-table";
+import { Icon } from "../components/icon";
+import { ListViewSwitch, useListView } from "../components/list-view";
+import { MenuButton, OverflowMenu } from "../components/menu";
+import { SearchInput, Toolbar, ToolButton } from "../components/toolbar";
+import { WorkspacePage, type PagePanel } from "../components/workspace-page";
 import { YearPreview } from "../components/club-year-preview";
 import { useDraftNavigationGuard } from "../components/navigation-guard";
-import { SearchPicker } from "../components/search-picker";
 import { TitleCover } from "../components/title-cover";
 import { deliver } from "../components/export-files";
 import { clubDefinitionsCsv } from "../domain/club-export";
@@ -25,12 +31,11 @@ import {
   Field,
   Label,
   Note,
-  Page,
   useUiStyles,
   Input,
 } from "../components/ui";
 import type { ArchivedClub, Club, Membership, MeetingOccurrence, MeetingWeekday, Person } from "../domain/model";
-import { ArchiveClubAction, ArchivedClubs } from "../components/club-archive";
+import { ArchiveClubAction, ArchivedClubs, type RestoredMeetings } from "../components/club-archive";
 import { id } from "../domain/logic";
 import { cadenceLabel, skipMonthsLabel } from "../domain/cadence";
 import { maxPickupOffsetDays, meetingOccurrences, meetingRuleLabel, meetingWeekdays, pickupOffsetLabel } from "../domain/meeting-rule";
@@ -284,9 +289,8 @@ function Fold({
         onPress={onToggle}
         style={modalStyles.foldHeader}
       >
-        <Text style={modalStyles.foldTitle}>
-          {open ? "▾" : "▸"} {title}
-        </Text>
+        <Icon name={open ? "chevronDown" : "chevronRight"} size={16} />
+        <Text style={modalStyles.foldTitle}>{title}</Text>
         <Text style={modalStyles.foldSummary}>{summary}</Text>
       </Pressable>
       {open ? <View style={modalStyles.foldBody}>{children}</View> : null}
@@ -383,9 +387,12 @@ function ClubsContent() {
     clubId: string;
     kitId: string;
   } | null>(null);
-  const [openClubs, setOpenClubs] = useState<Record<string, boolean>>({});
-  const [shownClubIds, setShownClubIds] = useState<string[] | null>(null);
-  const [clubFiltersOpen, setClubFiltersOpen] = useState(false);
+  const [panel, setPanel] = useState<{ kind: "club"; id: string } | { kind: "archived" } | null>(null);
+  const [clubQuery, setClubQuery] = useState("");
+  const [noLeaderOnly, setNoLeaderOnly] = useState(false);
+  // Kept here so closing the panel does not lose the offer to bring meetings back.
+  const [restoredMeetings, setRestoredMeetings] = useState<RestoredMeetings | null>(null);
+  const [clubView, setClubView] = useListView("clubs");
   const [clubSort, setClubSort] = useState<ClubSortOrder>("az");
   const [formOpen, setFormOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -789,6 +796,7 @@ function ClubsContent() {
         draftRef.current = next;
         setDraft(next);
         setStatus(idleStatus);
+        setPanel({ kind: "club", id: saved.id });
         setMessage(
           "Club created. Members and reading history can now be added.",
         );
@@ -886,10 +894,26 @@ function ClubsContent() {
           membership.personId === person?.id && membership.clubId === value.id,
       ),
   );
+  const leaderName = (value: Club) => data.people.find((p) => p.id === value.leaderId)?.name ?? null;
+  const clubSearch = clubQuery.trim().toLowerCase();
+  const searching = !!clubSearch || noLeaderOnly;
+  const noLeader = scopedClubs.filter((value) => !leaderName(value)).length;
   const shownClubs = sortClubs(
-    scopedClubs.filter((value) => shownClubIds === null || shownClubIds.includes(value.id)),
+    scopedClubs.filter((value) => (!noLeaderOnly || !leaderName(value)) &&
+      [value.name, value.branch, leaderName(value) ?? ""].some((text) => text.toLowerCase().includes(clubSearch))),
     clubSort,
   );
+  const titleById = new Map(data.titles.map((title) => [title.id, title]));
+  const clubRows: ClubRow[] = shownClubs.map((value) => ({
+    id: value.id, name: value.name, branch: value.branch, leader: leaderName(value), meets: `${cadenceLabel(value.cadence)} · ${meetingRuleLabel(value)}`,
+    members: data.memberships.filter((membership) => membership.clubId === value.id).length,
+    kits: shared.data.links.filter((link) => link.clubId === value.id).length,
+    read: value.history.flatMap((titleId) => titleById.get(titleId) ?? []),
+  }));
+  const noClubs = searching ? "No clubs match." : "No shared clubs yet. Staff can create one, or an administrator can run the explicit demo seed.";
+  const openDetails = (id: string) => setPanel({ kind: "club", id });
+  const archived = shared.data.archivedClubs ?? [];
+  const openClub = panel?.kind === "club" ? scopedClubs.find((value) => value.id === panel.id) : undefined;
 
   const query = memberQuery.trim().toLowerCase();
   const memberRows = draft
@@ -967,59 +991,62 @@ function ClubsContent() {
     }
   }
 
+  const closePanel = () => setPanel(null);
+  const pagePanel: PagePanel | null = openClub ? {
+    key: `club:${openClub.id}`, title: openClub.name, onClose: closePanel,
+    content: <ClubDetail key={openClub.id} club={openClub} data={data} staff={staff} disabled={busy}
+      kitIds={shared.data.links.filter((link) => link.clubId === openClub.id).map((link) => link.kitId)} kitOptions={staff ? unlinkedKitOptions(openClub.id) : []}
+      onAddMember={() => openMemberDialog(openClub.id, openClub.name)} onUnlink={(kitId) => setUnlinking({ clubId: openClub.id, kitId })}
+      onLink={(kitId) => {
+        void shared
+          .mutate(() => setClubKit(openClub.id, kitId, true))
+          .then(() => setMessage("Shared kit link saved."))
+          .catch((error: unknown) =>
+            setMessage(errorText(error, "Unable to link kit.")),
+          );
+      }}
+      archive={staff && <ArchiveClubAction
+        club={openClub}
+        data={data}
+        disabled={busy}
+        blockedReason={() => draftRef.current?.club.id === openClub.id && hasUnsettledWork()
+          ? "Finish saving or revert this club's edits before archiving it." : null}
+        onArchived={(text) => {
+          if (draftRef.current?.club.id === openClub.id) { draftRef.current = null; setDraft(null); }
+          setPanel(null);
+          setMessage(text);
+        }}
+      />} />,
+    footer: staff && <Action tone="primary" title="Edit club" onPress={() => edit(openClub)} />,
+  } : panel?.kind === "archived" ? {
+    key: "archived", title: "Archived clubs", onClose: closePanel,
+    content: <ArchivedClubs clubs={archived} admin={person?.role === "admin"} disabled={busy} restoredMeetings={restoredMeetings} onRestoredMeetings={setRestoredMeetings}
+      onDeletePermanently={(club) => { void beginDeletion(club); }} onMessage={setMessage} />,
+  } : null;
+
   return (
-    <Page title="Clubs" wide>
+    <WorkspacePage title="Clubs" scroll={false} panel={pagePanel}
+      context={<Text numberOfLines={1} style={pageStyles.count}>{searching ? `${shownClubs.length} of ${scopedClubs.length} clubs` : countLabel(scopedClubs.length, "club")}</Text>}
+      actions={<>
+        {staff && <Action tone="primary" title="Add club" onPress={() => edit(blankClub(data.library.branches[0] ?? ""))} />}
+        <OverflowMenu label="Club actions" items={[
+          ...(staff ? [{ title: "Create member", icon: "plus" as const, detail: "With a link so they can vote", onPress: () => openMemberDialog(null, "") }] : []),
+          { title: "Export definitions", icon: "download", detail: `CSV of the ${countLabel(shownClubs.length, "club")} shown`, disabled: !shownClubs.length, onPress: () => { void exportDefinitions(); } },
+          ...(staff ? [{ title: "Import definitions", detail: "Update meeting rules from a CSV", onPress: chooseImportFile }] : []),
+          ...(staff && (archived.length || restoredMeetings) ? [{ title: "Archived clubs", icon: "history" as const, detail: countLabel(archived.length, "club"), onPress: () => setPanel({ kind: "archived" }) }] : []),
+        ]} />
+      </>}
+      toolbar={<Toolbar>
+        <ListViewSwitch value={clubView} onChange={setClubView} />
+        <SearchInput label="Search clubs" placeholder="Search by club, branch or leader" value={clubQuery} onChangeText={setClubQuery} />
+        {(noLeader > 0 || noLeaderOnly) && <ToolButton title="No leader" count={noLeader} active={noLeaderOnly} onPress={() => setNoLeaderOnly(!noLeaderOnly)} />}
+        {clubView === "gallery" && <MenuButton title={clubSort === "az" ? "A to Z" : "Z to A"} label="Sort" items={(["az", "za"] as const).map((order) => ({
+          title: order === "az" ? "A to Z" : "Z to A", selected: clubSort === order, onPress: () => setClubSort(order) }))} />}
+      </Toolbar>}
+      banner={message && !formOpen ? <Notice onDismiss={() => setMessage("")}>{message}</Notice> : null}>
       {navigationConfirmation}
-      <Actions>
-        <Action
-          title="Refresh shared clubs and memberships"
-          onPress={() => {
-            void shared.refresh().catch(() => undefined);
-          }}
-        />
-        <Action
-          title="Export definitions"
-          onPress={() => {
-            void exportDefinitions();
-          }}
-        />
-        {staff && (
-          <Action
-            title="Import definitions"
-            onPress={chooseImportFile}
-          />
-        )}
-        {staff && (
-          <Action
-            title="Create member"
-            onPress={() => openMemberDialog(null, "")}
-          />
-        )}
-        {staff && (
-          <Action
-            tone="primary"
-            title="Add club"
-            onPress={() => edit(blankClub(data.library.branches[0] ?? ""))}
-          />
-        )}
-      </Actions>
-      <Note>
-        Manage clubs, their members, leaders, reading history and kit links.
-        Staff can also create members and share a link so they can vote right
-        away. Kit links do not mean kits are picked up. Demo members and
-        leaders can be impersonated; use fictional information only.
-      </Note>
-      <View style={pageStyles.summaryRow}>
-        <Stat label="Clubs" value={data.clubs.length} />
-        <Stat label="Members enrolled" value={new Set(data.memberships.map((membership) => membership.personId)).size} />
-        <Stat label="Linked kits" value={shared.data.links.length} />
-      </View>
-      {data.clubs.length === 0 && (
-        <Note>
-          No shared clubs yet. Staff can create one, or an administrator can run
-          the explicit demo seed.
-        </Note>
-      )}
+      {clubView === "gallery" ? <ClubGallery rows={clubRows} selectedId={openClub?.id ?? null} onSelect={openDetails} empty={noClubs} />
+        : <ClubTable rows={clubRows} selectedId={openClub?.id ?? null} descending={clubSort === "za"} onSort={() => setClubSort(clubSort === "az" ? "za" : "az")} onSelect={openDetails} empty={noClubs} />}
       {deleting && person?.role === "admin" && (
         <Modal transparent visible onRequestClose={() => { if (!deleting.loading) setDeleting(null); }} accessibilityLabel="Delete club">
           <View style={modalStyles.backdrop}><View style={modalStyles.dialog}>
@@ -1093,189 +1120,31 @@ function ClubsContent() {
         </Modal>
       )}
       {unlinking && (
-        <Card>
-          <Label>Remove this shared kit link?</Label>
-          <Actions>
-            <Action
-              tone="danger"
-              title="Confirm unlink"
-              onPress={() => {
-                void shared
-                  .mutate(() =>
-                    setClubKit(unlinking.clubId, unlinking.kitId, false),
-                  )
-                  .then(() => {
-                    setUnlinking(null);
-                    setMessage("Kit unlinked.");
-                  })
-                  .catch((error: unknown) =>
-                    setMessage(errorText(error, "Unable to unlink kit.")),
-                  );
-              }}
-            />
-            <Action title="Cancel unlink" onPress={() => setUnlinking(null)} />
-          </Actions>
-        </Card>
-      )}
-      {scopedClubs.length > 0 && (
-        <>
-          <ClubFilterCard
-            title={staff ? "Clubs shown" : "Your clubs"}
-            clubs={scopedClubs}
-            selectedIds={shownClubIds ?? scopedClubs.map((value) => value.id)}
-            onChange={setShownClubIds}
-            open={clubFiltersOpen}
-            onOpenChange={setClubFiltersOpen}
-            order={clubSort}
-            onOrderChange={setClubSort}
-          />
-          <Actions>
-            <Action
-              title={clubSort === "az" ? "Sort list Z to A" : "Sort list A to Z"}
-              onPress={() => setClubSort(clubSort === "az" ? "za" : "az")}
-            />
-            <Note>{`Showing ${shownClubs.length} of ${scopedClubs.length} ${scopedClubs.length === 1 ? "club" : "clubs"}`}</Note>
-          </Actions>
-        </>
-      )}
-      <CardGrid breakpoints={[700, 1100, 1600]} anyOpen={shownClubs.some((value) => openClubs[value.id])}>
-      {shownClubs.map((value) => {
-        const members = data.memberships.filter(
-          (membership) => membership.clubId === value.id,
-        );
-        const links = shared.data.links.filter(
-          (link) => link.clubId === value.id,
-        );
-        const leader = data.people.find((p) => p.id === value.leaderId)?.name ?? "Not assigned";
-        const expanded = !!openClubs[value.id];
-        return (
-          <Card key={value.id} grow>
-            <View style={pageStyles.clubHeader}>
-              <Text accessibilityRole="header" style={pageStyles.clubName}>{value.name}</Text>
-              <Note>
-                {value.branch} · {cadenceLabel(value.cadence)} · {meetingRuleLabel(value)} · pickup {pickupOffsetLabel(value.pickupOffsetDays)} ·{" "}
-                {value.pickup === "delivery" ? `Delivery to ${value.address || "address not set"}` : "Pickup"}
-              </Note>
-              <Text>Leader: {leader}</Text>
-              <View style={pageStyles.statRow}>
-                <Stat label="Members" value={members.length} />
-                <Stat label="Kits" value={links.length} />
-                <Stat label="Titles read" value={value.history.length} />
-              </View>
-            </View>
+        <Modal transparent visible onRequestClose={() => setUnlinking(null)} accessibilityLabel="Remove kit link">
+          <View style={modalStyles.backdrop}><View style={modalStyles.dialog}><View style={modalStyles.content}>
+            <Label>Remove this shared kit link?</Label>
             <Actions>
-              {staff && <Action tone="primary" title="Edit club" onPress={() => edit(value)} />}
-              {staff && <Action title="Add member" onPress={() => openMemberDialog(value.id, value.name)} />}
               <Action
-                title={expanded ? "Hide details" : "Show details"}
-                expanded={expanded}
-                onPress={() =>
-                  setOpenClubs((current) => ({
-                    ...current,
-                    [value.id]: !current[value.id],
-                  }))
-                }
+                tone="danger"
+                title="Confirm unlink"
+                disabled={busy}
+                onPress={() => {
+                  void shared
+                    .mutate(() =>
+                      setClubKit(unlinking.clubId, unlinking.kitId, false),
+                    )
+                    .then(() => setMessage("Kit unlinked."))
+                    .catch((error: unknown) =>
+                      setMessage(errorText(error, "Unable to unlink kit.")),
+                    )
+                    .finally(() => setUnlinking(null));
+                }}
               />
+              <Action title="Cancel unlink" disabled={busy} onPress={() => setUnlinking(null)} />
             </Actions>
-            {expanded && (
-              <>
-                <Text>
-                  Members:{" "}
-                  {members
-                    .map(
-                      (membership) =>
-                        `${data.people.find((p) => p.id === membership.personId)?.name ?? "Unavailable user"}${membership.leader ? " (leader)" : ""}`,
-                    )
-                    .join(", ") || "None"}
-                </Text>
-                <Text>
-                  Previously read:{" "}
-                  {value.history
-                    .map(
-                      (titleId) =>
-                        data.titles.find((t) => t.id === titleId)?.name ??
-                        `${titleId} (unavailable)`,
-                    )
-                    .join(", ") || "None"}
-                </Text>
-                <Label>Linked kits · {links.length}</Label>
-                {links.map((link) => {
-                  const kit = data.kits.find((item) => item.id === link.kitId);
-                  const linkedTitle = kit
-                    ? data.titles.find((title) => title.id === kit.titleId)
-                    : undefined;
-                  return (
-                    <Actions key={link.kitId}>
-                      {linkedTitle && (
-                        <TitleCover
-                          coverUrl={linkedTitle.coverUrl}
-                          isbn={linkedTitle.isbn}
-                          style={{ width: 32, height: 48, marginRight: 0 }}
-                        />
-                      )}
-                      <Text>
-                        {kit
-                          ? `${kit.barcode} · ${data.titles.find((title) => title.id === kit.titleId)?.name ?? "Title unavailable"}`
-                          : "Kit unavailable"}
-                      </Text>
-                      {staff && (
-                        <Action
-                          tone="danger"
-                          title={`Unlink ${kit?.barcode ?? link.kitId}`}
-                          onPress={() => setUnlinking(link)}
-                        />
-                      )}
-                    </Actions>
-                  );
-                })}
-                {staff && (
-                  <>
-                    <SearchPicker
-                      label="Link a kit"
-                      options={unlinkedKitOptions(value.id)}
-                      selectedId=""
-                      groups={[
-                        { value: "all", label: "All branches" },
-                        ...data.library.branches.map((branch) => ({
-                          value: branch,
-                          label: branch,
-                        })),
-                      ]}
-                      summary="Search kits to link"
-                      disabled={busy}
-                      closeOnSelect={false}
-                      onSelect={(kitId) => {
-                        void shared
-                          .mutate(() => setClubKit(value.id, kitId, true))
-                          .then(() => setMessage("Shared kit link saved."))
-                          .catch((error: unknown) =>
-                            setMessage(errorText(error, "Unable to link kit.")),
-                          );
-                      }}
-                    />
-                    <Actions>
-                      <ArchiveClubAction
-                        club={value}
-                        data={data}
-                        disabled={busy}
-                        blockedReason={() => draftRef.current?.club.id === value.id && hasUnsettledWork()
-                          ? "Finish saving or revert this club's edits before archiving it." : null}
-                        onArchived={(text) => {
-                          if (draftRef.current?.club.id === value.id) { draftRef.current = null; setDraft(null); }
-                          setMessage(text);
-                        }}
-                      />
-                    </Actions>
-                  </>
-                )}
-              </>
-            )}
-          </Card>
-        );
-      })}
-      </CardGrid>
-      {staff && <ArchivedClubs clubs={shared.data.archivedClubs ?? []} admin={person?.role === "admin"} disabled={busy}
-        onDeletePermanently={(club) => { void beginDeletion(club); }} onMessage={setMessage} />}
+          </View></View></View>
+        </Modal>
+      )}
       {staff && (
         <Modal
           transparent
@@ -1383,7 +1252,7 @@ function ClubsContent() {
                         onPress={() => changeDetails({ pickupOffsetDays: Math.min(maxPickupOffsetDays, draft.club.pickupOffsetDays + 1) })}
                       />
                     </Actions>
-                    <Note>Pickup is {pickupOffsetLabel(draft.club.pickupOffsetDays)} the previous meeting, up to {maxPickupOffsetDays} days either side. The first meeting of a cycle has no previous meeting, so it uses the month-before rule. Return is seven days after the meeting. Changing this alone does not move dated assignments.</Note>
+                    <Note>{pickupOffsetLabel(draft.club.pickupOffsetDays)}, up to {maxPickupOffsetDays} days either side. The first meeting of a cycle has no previous meeting, so it uses the month-before rule. Return is seven days after the meeting. Changing this alone does not move dated assignments.</Note>
                     <Label>Skipped months</Label>
                     <Actions>
                       {monthNames.map((name, index) => {
@@ -1629,37 +1498,12 @@ function ClubsContent() {
           </View>
         </Modal>
       )}
-      {message && !formOpen ? <Text>{message}</Text> : null}
-    </Page>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  const pageStyles = usePageStyles();
-  return (
-    <View style={pageStyles.stat}>
-      <Text style={pageStyles.statValue}>{value}</Text>
-      <Text style={pageStyles.statLabel}>{label}</Text>
-    </View>
+    </WorkspacePage>
   );
 }
 
 const usePageStyles = makeStyles((colors) => ({
-  summaryRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  clubHeader: { gap: 4, flexGrow: 1 },
-  clubName: { fontSize: 20, fontWeight: "700", color: colors.text },
-  statRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
-  stat: {
-    minWidth: 96,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: 6,
-    backgroundColor: colors.sunken,
-  },
-  statValue: { fontSize: 18, fontWeight: "700", color: colors.text },
-  statLabel: { fontSize: 12, color: colors.muted },
+  count: { color: colors.muted },
 }));
 
 const useModalStyles = makeStyles((colors) => ({
@@ -1705,7 +1549,7 @@ const useModalStyles = makeStyles((colors) => ({
     gap: 8,
   },
   foldTitle: { fontWeight: "600" },
-  foldSummary: { color: colors.muted },
+  foldSummary: { flex: 1, minWidth: 160, fontSize: 13, lineHeight: 18, color: colors.muted },
   foldBody: { padding: 10, paddingTop: 0, gap: 8 },
   ruleBlock: { gap: 8 },
   ruleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },

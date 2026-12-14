@@ -204,7 +204,7 @@ export function LibraryServiceSetup() {
             <Note>{cycleName}: {startMonth} to {endMonth}, voting through {deadline}.</Note>
             <Note>{titles.length} title{titles.length === 1 ? '' : 's'} and placeholder kit{titles.length === 1 ? '' : 's'}.</Note>
             <Note>{clubName.trim() ? `Club: ${clubName}.` : 'No club yet.'} {memberName.trim() ? `Demo member: ${memberName}.` : 'No member yet.'}</Note>
-            <Note>Members choose their library and demo user on Home, then vote on Preferences. This does not create a direct voting link.</Note>
+            <Note>Members choose their library and demo user in Account settings, then vote on Preferences. This does not create a direct voting link.</Note>
             {uncertain && <Note>The previous request may have succeeded. Retry with the same details or check its result; do not start a new setup yet.</Note>}
           </>}
           {message ? <Message accessibilityLiveRegion="polite">{message}</Message> : null}

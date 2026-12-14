@@ -15,6 +15,7 @@ type SearchPickerProps = {
   summary?: string;
   feedback?: string;
   closeOnSelect?: boolean;
+  placeholder?: string;
   onSelect: (id: string) => void;
 };
 
@@ -36,7 +37,7 @@ export function SearchPicker({ label, options, selectedId, groups, disabled, sum
   </View>;
 }
 
-export function SearchPickerPanel({ label, options, selectedId, groups, disabled, feedback, closeOnSelect = true, onSelect, onClose, closeLabel = 'Close' }: SearchPickerProps & { onClose: () => void; closeLabel?: string }) {
+export function SearchPickerPanel({ label, options, selectedId, groups, disabled, feedback, closeOnSelect = true, placeholder = 'Search by name or role', onSelect, onClose, closeLabel = 'Close' }: SearchPickerProps & { onClose: () => void; closeLabel?: string }) {
   const styles = useStyles();
   const uiStyles = useUiStyles();
   const [query, setQuery] = useState('');
@@ -44,8 +45,8 @@ export function SearchPickerPanel({ label, options, selectedId, groups, disabled
   const matches = useMemo(() => filterOptions(options, query, group), [options, query, group]);
   return <View style={styles.panel}>
           <Label>{label}</Label>
-          <Input autoFocus accessibilityLabel={`Search ${label.toLowerCase()}`} placeholder="Search by name or role" value={query} onChangeText={setQuery} />
-          <Actions>{groups.map((item) => <Action key={item.value} selected={group === item.value} title={item.label} onPress={() => setGroup(item.value)} />)}</Actions>
+          <Input autoFocus accessibilityLabel={`Search ${label.toLowerCase()}`} placeholder={placeholder} value={query} onChangeText={setQuery} />
+          {groups.length > 1 && <Actions>{groups.map((item) => <Action key={item.value} selected={group === item.value} title={item.label} onPress={() => setGroup(item.value)} />)}</Actions>}
           <Note>{matches.length} of {options.length} shown</Note>
           {feedback ? <Text accessibilityLiveRegion="polite">{feedback}</Text> : null}
           <FlatList data={matches} keyExtractor={(option) => option.id} keyboardShouldPersistTaps="handled" style={styles.list}

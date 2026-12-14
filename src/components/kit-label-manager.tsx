@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import type { KitLabel } from '../domain/model';
+import type { KitLabel, Title } from '../domain/model';
 import { deleteKitLabel, previewKitLabelDeletion, saveKitLabel, type KitLabelDeletionPreview } from '../state/api';
 import { useShared } from '../state/shared';
-import { Action, Actions, Card, Field, Label, Note } from './ui';
+import { Text } from './text';
+import { Segmented } from './toolbar';
+import { Action, Actions, Field, IconButton, Note } from './ui';
 import { Message } from './message';
 
-export function KitLabelManager({ labels }: { labels: KitLabel[] }) {
+// The shared lists of genres and vibes that titles choose from.
+export function KitLabelManager({ labels, titles }: { labels: KitLabel[]; titles: readonly Title[] }) {
   const shared = useShared();
   const [category, setCategory] = useState<KitLabel['category']>('genre');
   const [name, setName] = useState('');
@@ -46,26 +49,31 @@ export function KitLabelManager({ labels }: { labels: KitLabel[] }) {
     } finally { setBusy(false); }
   }
 
-  return <Card>
-    <Note>Keep these shared title labels concise. ISBNdb source genres are separate.</Note>
-    <Actions>{(['genre', 'vibe'] as const).map((value) =>
-      <Action key={value} title={value === 'genre' ? 'Genres' : 'Book-club vibes'} selected={category === value} disabled={busy || shared.saving}
-        onPress={() => { setCategory(value); setEditing(null); setName(''); setPreview(null); setError(''); }} />)}</Actions>
-    <Field label={editing ? 'Rename label' : 'New label'} value={name} onChangeText={setName} editable={!busy && !shared.saving} />
+  const own = labels.filter((label) => label.category === category).sort((a, b) => a.name.localeCompare(b.name));
+  const count = (label: KitLabel) => titles.filter((title) => title.labelIds.includes(label.id)).length;
+
+  return <View style={{ gap: 14 }}>
+    <Note>Shared by every title. Keep them short. ISBNdb source genres are separate.</Note>
+    <View style={{ flexDirection: 'row' }}><Segmented label="Label list" disabled={busy || shared.saving} value={category}
+      options={[{ value: 'genre', title: 'Genres' }, { value: 'vibe', title: 'Book-club vibes' }]}
+      onChange={(value) => { setCategory(value); setEditing(null); setName(''); setPreview(null); setError(''); }} /></View>
+    <Field label={editing ? `Rename ${editing.name}` : `New ${category}`} value={name} onChangeText={setName} editable={!busy && !shared.saving} />
     <Actions><Action title={editing ? 'Save label name' : 'Add label'} disabled={busy || shared.saving} onPress={() => { void save(); }} />
       {editing && <Action title="Cancel label edit" disabled={busy || shared.saving} onPress={() => { setEditing(null); setName(''); setError(''); }} />}</Actions>
-    {labels.filter((label) => label.category === category).length === 0 && <Note>No labels in this list yet.</Note>}
-    {labels.filter((label) => label.category === category).map((label) => <View key={label.id} style={{ gap: 4 }}>
-      <Label>{label.name}</Label>
-      <Actions><Action title={`Rename ${label.name}`} disabled={busy || shared.saving}
-        onPress={() => { setEditing(label); setName(label.name); setPreview(null); setError(''); }} />
-      <Action tone="danger" title={`Delete ${label.name}`} disabled={busy || shared.saving} onPress={() => { void requestDelete(label); }} /></Actions>
-    </View>)}
-    {preview && <Card>
+    {error ? <Message accessibilityRole="alert">{error}</Message> : null}
+    {own.length === 0 && <Note>No labels in this list yet.</Note>}
+    <View>{own.map((label) => <View key={label.id}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Text style={{ flex: 1 }}>{label.name}</Text>
+        <Note>{count(label)}</Note>
+        <IconButton icon="edit" size={16} label={`Rename ${label.name}`} disabled={busy || shared.saving} onPress={() => { setEditing(label); setName(label.name); setPreview(null); setError(''); }} />
+        <IconButton icon="trash" size={16} label={`Delete ${label.name}`} disabled={busy || shared.saving} onPress={() => { void requestDelete(label); }} />
+      </View>
+    {preview?.label.id === label.id && <View style={{ gap: 8, paddingBottom: 12 }}>
       <Note>Delete “{preview.label.name}” and remove it from {preview.titleCount} {preview.titleCount === 1 ? 'title' : 'titles'}? Titles, kits and schedules will not be deleted.</Note>
       <Actions><Action tone="danger" title="Confirm label deletion" disabled={busy || shared.saving} onPress={() => { void confirmDelete(); }} />
         <Action title="Keep label" disabled={busy || shared.saving} onPress={() => setPreview(null)} /></Actions>
-    </Card>}
-    {error ? <Message accessibilityRole="alert">{error}</Message> : null}
-  </Card>;
+    </View>}
+    </View>)}</View>
+  </View>;
 }

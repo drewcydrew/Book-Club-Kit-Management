@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { Platform, View } from 'react-native';
 import { NavigationGuardProvider } from '../components/navigation-guard';
+import { AccountPanelProvider } from '../components/shell/account-panel-state';
 import { AppShell, LoadingScreen } from '../components/shell/app-shell';
 import { navItems } from '../components/shell/nav-items';
 import { fontFiles } from '../theme/fonts';
@@ -43,7 +44,9 @@ function SelectedShell() {
 function Shell() {
   const { person } = useSelection();
   const pathname = usePathname();
-  const scope = person?.role === 'member' && staffOnlyRoutes.includes(pathname) ? 'preferences' : scopes[pathname] ?? 'home';
+  const member = person?.role === 'member';
+  // A member's Home shows their next meetings and loans, which come with the schedule.
+  const scope = member && staffOnlyRoutes.includes(pathname) ? 'preferences' : member && pathname === '/' ? 'schedule' : scopes[pathname] ?? 'home';
   return <SharedProvider key={`${person?.id ?? ''}:${person?.role ?? ''}`} personId={person?.id ?? ''} scope={scope}
     enabled={!(pathname === '/' && person && person.role !== 'member')}>
     <SelectedShell />
@@ -65,7 +68,7 @@ function ThemedApp() {
   if (Platform.OS !== 'web' && !loaded && !fontError) return null;
   return <>
     <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-    <AuthProvider><LibraryServiceProvider><AuthenticatedLayout /></LibraryServiceProvider></AuthProvider>
+    <AccountPanelProvider><AuthProvider><LibraryServiceProvider><AuthenticatedLayout /></LibraryServiceProvider></AuthProvider></AccountPanelProvider>
   </>;
 }
 

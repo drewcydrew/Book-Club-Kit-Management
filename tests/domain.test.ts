@@ -12,7 +12,7 @@ import { reconcileBallot, saveStagedBallots, stageBallot, type StagedBallots } f
 import { memberCycleStatus, preferenceStatus, votingStatus } from '../src/domain/voting';
 import { BallotSync, type SyncStatus } from '../src/state/ballot-sync';
 import type { Assignment, Ballot, Cycle, Data } from '../src/domain/model';
-import { clubPriorities, clubStatuses, groupSlotsByMonth, highlightedGrid, memberMeetingCalendar, memberScheduleMeetings, memberVotes, monthsInRange, priorityMatrix, scheduleByKit, scheduleGrid, scheduleHasChanges, sortPriorityMatrix, titleDemand } from '../src/domain/cycle-overview';
+import { clubPriorities, clubStatuses, groupSlotsByMonth, highlightedGrid, memberBallot, memberMeetingCalendar, memberScheduleMeetings, memberVotes, monthsInRange, priorityMatrix, scheduleByKit, scheduleGrid, scheduleHasChanges, sortPriorityMatrix, titleDemand } from '../src/domain/cycle-overview';
 
 test('voting status explains whether member voting is open and why it is not', () => {
   const collecting = { status: 'collecting' as const, deadline: '2026-11-20' };
@@ -75,6 +75,19 @@ test('member votes count only members of the club and report current preferences
     { personId: 'p1', voted: true, ranking: ['t1'], selected: ['t1'], marks: { selected: 1, read: 0, wont: 1 } },
     { personId: 'p2', voted: false, ranking: [], selected: [], marks: { selected: 0, read: 0, wont: 0 } },
   ]);
+});
+
+test('a member ballot keeps ranking order, sorts the other marks by name and skips removed titles', () => {
+  const data = {
+    titles: [{ id: 't1', name: 'Zebra' }, { id: 't2', name: 'Apple' }, { id: 't3', name: 'Middle' }, { id: 't4', name: 'Beta' }, { id: 't5', name: 'Old' }],
+    memberships: [{ clubId: 'c', personId: 'p1' }, { clubId: 'c', personId: 'p2' }],
+    ballots: [
+      { cycleId: 'cy', clubId: 'c', personId: 'p1', marks: { t1: 'selected', t2: 'selected', t3: 'wont', t4: 'wont', t5: 'read', gone: 'wont', lost: 'selected' }, ranking: ['t1', 'lost', 't2'], revision: 1 },
+      { cycleId: 'other', clubId: 'c', personId: 'p2', marks: { t1: 'selected' }, ranking: ['t1'], revision: 1 },
+    ],
+  } as unknown as Data;
+  assert.deepEqual(memberBallot(data, 'cy', 'c', 'p1'), { voted: true, ranking: ['t1', 't2'], wont: ['t4', 't3'], read: ['t5'] });
+  assert.deepEqual(memberBallot(data, 'cy', 'c', 'p2'), { voted: false, ranking: [], wont: [], read: [] });
 });
 
 test('club priorities score selected titles by ranking position and flag previously read titles', () => {

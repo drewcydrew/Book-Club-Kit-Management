@@ -5,6 +5,7 @@ import { TitleCover } from './title-cover';
 import { calendarDateLabel, calendarMonthLabel } from '../domain/member-calendar';
 import type { KitCalendar, KitDayMark } from '../domain/kit-calendar';
 import { useTheme } from '../theme/theme-provider';
+import { Icon } from './icon';
 import { Text } from './text';
 import { radius } from '../theme/tokens';
 
@@ -61,7 +62,7 @@ function KitEntry({ entry, colour, clubNameFor, today, wide }: { entry: KitCalen
         <Text style={{ fontWeight: '700', color: colors.text }}>{entry.title}</Text>
         <Text style={{ color: colors.muted }}>{entry.barcode} · {summary?.assignments.length ?? 0} {summary?.assignments.length === 1 ? 'loan' : 'loans'}</Text>
       </View>
-      <Text style={{ color: colors.primaryText, fontSize: 16 }}>{expanded ? '▾' : '▸'}</Text>
+      <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} color={colors.primaryText} />
     </Pressable>
     {expanded && <View style={{ gap: 12, paddingTop: 8 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>

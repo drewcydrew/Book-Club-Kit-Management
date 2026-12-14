@@ -16,9 +16,11 @@ export function useScheduleConfirmation(editor: ScheduleEditor, modalOpen: boole
   const hadDialogConfirmation = useRef(false);
   const discardPending = editor.pendingAction?.kind === 'discard';
   const regeneratePending = editor.pendingAction?.kind === 'regenerate';
-  const dialogPending = discardPending || regeneratePending;
-  const dialogTitle = regeneratePending ? 'Confirm regeneration' : 'Confirm discard';
-  const cancelLabel = regeneratePending ? 'Keep editing instead of regenerating' : 'Keep editing instead of discarding';
+  // With the meeting editor closed there is nowhere in place to ask, so every question is a dialog.
+  const dialogPending = discardPending || regeneratePending || (!!editor.pendingAction && !modalOpen);
+  const dialogTitle = regeneratePending ? 'Confirm regeneration' : discardPending ? 'Confirm discard' : 'Confirm change';
+  const cancelLabel = regeneratePending ? 'Keep editing instead of regenerating' : discardPending ? 'Keep editing instead of discarding' : 'Keep editing without this change';
+  const closeLabel = regeneratePending ? 'Cancel regeneration' : discardPending ? 'Cancel discard' : 'Cancel change';
   const pendingConfirmation = editor.pendingAction && !dialogPending && <Card>
     <Note>{editor.pendingAction.description}</Note>
     <Actions><Action tone="danger" title={editor.pendingAction.confirmLabel} onPress={editor.confirmAction} />
@@ -35,7 +37,7 @@ export function useScheduleConfirmation(editor: ScheduleEditor, modalOpen: boole
   </>;
   const dialogConfirmation = dialogPending && !modalOpen && <Modal transparent visible onRequestClose={editor.cancelAction} accessibilityLabel={dialogTitle}>
     <View style={scheduleStyles.modalBackdrop}>
-      <Pressable accessibilityRole="button" accessibilityLabel={regeneratePending ? 'Cancel regeneration' : 'Cancel discard'} onPress={editor.cancelAction} style={StyleSheet.absoluteFill} />
+      <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={editor.cancelAction} style={StyleSheet.absoluteFill} />
       <View accessibilityViewIsModal style={[scheduleStyles.modalDialog, { maxHeight: Math.max(100, height - insets.top - insets.bottom - 32) }]}>
         {dialogContent}
       </View>
@@ -83,5 +85,5 @@ export function useScheduleConfirmation(editor: ScheduleEditor, modalOpen: boole
     editor.requestDiscard();
   }
 
-  return { dialogPending, dialogTitle, regeneratePending, pendingConfirmation, dialogContent, dialogConfirmation, rememberTrigger, requestDiscard };
+  return { dialogPending, dialogTitle, closeLabel, pendingConfirmation, dialogContent, dialogConfirmation, rememberTrigger, requestDiscard };
 }

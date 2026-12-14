@@ -1,11 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
 import { ApiError, loadView } from './api';
 import type { SharedData, ViewScope } from './api';
 import { useSelection } from './selection';
-import { Spinner } from '../components/spinner';
-import { Message } from '../components/message';
-import { Action } from '../components/ui';
 
 type SharedState = {
   data: SharedData;
@@ -68,7 +64,8 @@ export function SharedProvider({ children, personId, scope, enabled = true }: { 
       if (active.current && generation === sequence.current && !controller.signal.aborted) {
         setErrors((current) => ({ ...current, [target]: message }));
         stale.current.add(target);
-        if (reason instanceof ApiError && (reason.status === 404 || reason.status === 409) && scopeRef.current === 'home') {
+        if (reason instanceof ApiError && (reason.status === 404 || reason.status === 409)
+            && (scopeRef.current === 'home' || (scopeRef.current === 'schedule' && expectedRole === 'member'))) {
           void refreshUsers().catch(() => undefined);
         }
       }
@@ -153,13 +150,11 @@ export function useSharedStatus() {
   return { saving: context.saving };
 }
 
-export function SharedGate({ children }: { children: React.ReactNode }) {
-  const shared = useContext(Context);
-  if (!shared) throw new Error('SharedProvider is missing.');
-  if (!shared.data) return <View style={{ padding: 30, gap: 12 }}>
-    {shared.error ? <><Message>Unable to load this page: {shared.error}</Message><View style={{ alignItems: 'flex-start' }}><Action title="Retry" onPress={() => { void shared.refresh().catch(() => undefined); }} /></View></> : <Spinner />}
-  </View>;
-  return <>{children}</>;
+// For the loading gate, which runs before the data has arrived. Screens use useShared.
+export function useSharedLoad(): { loaded: boolean; error: string | null; refresh: () => Promise<SharedData> } {
+  const context = useContext(Context);
+  if (!context) throw new Error('SharedProvider is missing.');
+  return { loaded: !!context.data, error: context.error, refresh: context.refresh };
 }
 
 export function useShared(): SharedState {

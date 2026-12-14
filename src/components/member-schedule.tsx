@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { Action, Actions, Card, Label, Note, narrowWidth } from './ui';
 import { MemberOverview } from './member-overview';
-import { OverviewExport } from './overview-export';
 import { TitleCover } from './title-cover';
 import { TitleDetails } from './title-details';
 import type { MemberScheduleMeeting } from '../domain/cycle-overview';
@@ -12,18 +11,20 @@ import { useTheme } from '../theme/theme-provider';
 import { Text } from './text';
 
 export type MemberView = 'overview' | 'meetings' | 'books';
+export const memberViews: { value: MemberView; title: string }[] = [
+  { value: 'overview', title: 'Overview' }, { value: 'meetings', title: 'Meetings' }, { value: 'books', title: 'Books' },
+];
 
 type Props = {
   view: MemberView;
-  onViewChange: (view: MemberView) => void;
   meetings: MemberScheduleMeeting[];
   today: string;
   emptyMessage: string;
-  labels: KitLabel[];
+  // Omitted where the page's data has no genres and vibes.
+  labels?: KitLabel[];
   titleFor: (assignment: Assignment) => Title | undefined;
   titleIdFor: (assignment: Assignment) => string | undefined;
   clubNameFor: (clubId: string) => string;
-  exportClub?: { name: string; details: string; priorities?: Record<string, Record<string, number>> };
 };
 
 function meetingDate(meeting: MemberScheduleMeeting): string {
@@ -84,7 +85,7 @@ function ScheduledMeetings({ meetings, clubNameFor }: { meetings: MemberSchedule
   </View>;
 }
 
-export function MemberSchedule({ view, onViewChange, meetings, today, emptyMessage, labels, titleFor, titleIdFor, clubNameFor, exportClub }: Props) {
+export function MemberSchedule({ view, meetings, today, emptyMessage, labels, titleFor, titleIdFor, clubNameFor }: Props) {
   const { colors } = useTheme();
   const [selectedMeeting, setSelectedMeeting] = useState<string | null>(null);
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
@@ -147,23 +148,12 @@ export function MemberSchedule({ view, onViewChange, meetings, today, emptyMessa
     {detailTitle && <TitleDetails title={detailTitle} labels={labels} onClose={() => setDetail(null)}>
       <ScheduledMeetings meetings={detailMeetings} clubNameFor={clubNameFor} />
     </TitleDetails>}
-    <Card>
-      <Actions>
-        <Action selected={view === 'overview'} title="Overview" onPress={() => onViewChange('overview')} />
-        <Action selected={view === 'meetings'} title="Meetings" onPress={() => onViewChange('meetings')} />
-        <Action selected={view === 'books'} title="Books" onPress={() => onViewChange('books')} />
-      </Actions>
-    </Card>
     {view === 'overview' && <MemberOverview months={overviewMonths} today={today}
       emptyMessage={emptyMessage} hasPast={hasPast} pastCount={pastCount} showPast={showPast}
       onTogglePast={() => { setShowPast(!showPast); setSelectedDay(null); setSelectedUndatedMonth(null); setSelectedMeeting(null); setDetail(null); }}
       titleFor={titleFor} clubNameFor={clubNameFor}
       onOpenMeeting={(meeting) => setDetail({ kind: 'meeting', key: meeting.key })} />}
-    {view === 'overview' && exportClub && <Card>
-      <OverviewExport club={exportClub.name} details={exportClub.details} months={overviewMonths} titleFor={titleFor} priorities={exportClub.priorities} />
-    </Card>}
     {view === 'meetings' && <Card>
-      <Label>Meetings</Label>
       {hasPast && <Actions><Action title={showPast ? 'Hide past months and meetings' : `Show past months and meetings (${pastCount})`}
         onPress={() => { setShowPast(!showPast); setSelectedDay(null); setSelectedUndatedMonth(null); setSelectedMeeting(null); setDetail(null); }} /></Actions>}
       {meetings.length === 0 ? <Note>{emptyMessage}</Note>
@@ -203,7 +193,6 @@ export function MemberSchedule({ view, onViewChange, meetings, today, emptyMessa
       </View>
     </Card>}
     {view === 'books' && <Card>
-      <Label>Books</Label>
       {bookList.length === 0 && <Note>{meetings.length === 0 ? emptyMessage : 'No books have been assigned to these meetings yet.'}</Note>}
       {bookList.map(([key, book]) => {
         const expanded = selectedBook === key;

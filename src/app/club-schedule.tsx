@@ -1,11 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView } from 'react-native';
+import { Platform, ScrollView, type TextStyle } from 'react-native';
 import { ClubPicker } from '../components/club-picker';
-import { MemberSchedule, type MemberView } from '../components/member-schedule';
-import { Action, Actions, Card, Label, Note, narrowWidth, useUiStyles } from '../components/ui';
+import { MemberSchedule, memberViews, type MemberView } from '../components/member-schedule';
+import { OverviewExport } from '../components/overview-export';
+import { Segmented, Toolbar, ToolButton } from '../components/toolbar';
+import { Action, Note, useUiStyles } from '../components/ui';
+import { WorkspacePage, type PagePanel } from '../components/workspace-page';
 import { cadenceLabel } from '../domain/cadence';
 import { memberScheduleMeetings } from '../domain/cycle-overview';
+import { memberOverviewMonths } from '../domain/member-calendar';
 import { overviewClubDetails } from '../domain/club-overview-pdf';
 import { meetingRuleLabel } from '../domain/meeting-rule';
 import { loadClubIndex, loadClubSchedule, type ClubIndexItem, type ClubSchedule } from '../state/api';
@@ -13,7 +17,6 @@ import { useSelection } from '../state/selection';
 import { useLibraryService } from '../state/library-service';
 import { Message } from '../components/message';
 import { Text } from '../components/text';
-import { useContentWidth } from '../theme/layout';
 
 function todayIso(): string {
   const now = new Date();
@@ -63,15 +66,13 @@ export default function ClubSchedulePage() {
 }
 
 function ClubScheduleContent({ serviceId, clubId, selectedService }: { serviceId: string; clubId: string | null; selectedService: boolean }) {
-  const uiStyles = useUiStyles();
   const { person } = useSelection();
-  const windowWidth = useContentWidth();
-  const pageStyle = [uiStyles.page, uiStyles.widePage, windowWidth < narrowWidth && { paddingHorizontal: 12 }];
   const [loaded, setLoaded] = useState<LoadState | null>(null);
   const [clubIndex, setClubIndex] = useState<ClubIndexState | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [view, setView] = useState<MemberView>('overview');
   const [copied, setCopied] = useState(false);
+  const [panel, setPanel] = useState<'clubs' | 'export' | 'share' | null>(null);
   const selectedClubId = clubId;
   const requestKey = JSON.stringify([serviceId, selectedClubId, reloadKey]);
   const current = loaded?.key === requestKey ? loaded : null;
@@ -115,61 +116,45 @@ function ClubScheduleContent({ serviceId, clubId, selectedService }: { serviceId
     void navigator.clipboard?.writeText(shareUrl).then(() => setCopied(true), () => setCopied(false));
   }
 
-  const header = <Text accessibilityRole="header" style={uiStyles.heading}>Club schedule</Text>;
   const picker = <>
     {clubsError ? <Message>{clubsError}</Message> : null}
     {clubs === null && !clubsError ? <Note>Loading clubs…</Note> : null}
     {clubs?.length === 0 ? <Note>No clubs are available yet.</Note> : null}
     {clubs ? <ClubPicker clubs={clubs} isSelected={(club) => club.id === selectedClubId}
-      onPress={(club) => router.setParams({ serviceId, clubId: club.id })} /> : null}
+      onPress={(club) => { setPanel(null); setCopied(false); router.setParams({ serviceId, clubId: club.id }); }} /> : null}
   </>;
 
-  if (!selectedClubId) {
-    return <ScrollView contentContainerStyle={pageStyle} keyboardShouldPersistTaps="handled">
-      {header}
-      {picker}
-      <Note>Choose a club to see its complete planning schedule.</Note>
-    </ScrollView>;
-  }
-
-  if (error) {
-    return <ScrollView contentContainerStyle={pageStyle} keyboardShouldPersistTaps="handled">
-      {header}
-      {picker}
-      <Message>{error}</Message>
-      <Action title="Try again" onPress={refresh} />
-    </ScrollView>;
-  }
-
-  if (!schedule) {
-    return <ScrollView contentContainerStyle={pageStyle} keyboardShouldPersistTaps="handled">{header}{picker}<Note>Loading club schedule…</Note></ScrollView>;
-  }
-
-  const { club } = schedule;
-  const titleFor = (assignment: { kitId: string }) => titleById.get(kitById.get(assignment.kitId)?.titleId ?? '');
-  const titleIdFor = (assignment: { kitId: string }) => kitById.get(assignment.kitId)?.titleId;
-
-  return <ScrollView contentContainerStyle={pageStyle} keyboardShouldPersistTaps="handled">
-    {header}
+  if (!selectedClubId) return <WorkspacePage title="Club schedule" onRefresh={refresh}>
+    <Note>Choose a club to see its complete planning schedule.</Note>
     {picker}
-    <Card>
-      <Text accessibilityRole="header" style={[uiStyles.heading, { fontSize: 24 }]}>{club.name}</Text>
-      <Note>{club.branch} · {meetingRuleLabel(club)} · {cadenceLabel(club.cadence)}</Note>
-    </Card>
-    {staff && selectedClubId && <Card soft>
-      <Label>Share with club members</Label>
-      <Note>{shareUrl}</Note>
-      {Platform.OS === 'web'
-        ? <Actions><Action title={copied ? 'Link copied' : 'Copy link'} onPress={copyLink} /></Actions>
-        : null}
-    </Card>}
-    <MemberSchedule view={view} onViewChange={setView} meetings={meetings} today={todayIso()}
-      emptyMessage="No meetings are scheduled for this club yet."
-      labels={schedule.kitLabels} titleFor={titleFor} titleIdFor={titleIdFor}
-      clubNameFor={() => club.name}
-      exportClub={{ name: club.name, details: overviewClubDetails(club), priorities: schedule.priorities }} />
-    <Actions>
-      <Action title="Refresh" onPress={refresh} />
-    </Actions>
-  </ScrollView>;
+  </WorkspacePage>;
+
+  const club = schedule?.club;
+  const name = club?.name ?? clubs?.find((item) => item.id === selectedClubId)?.name ?? 'Choose a club';
+  const titleFor = (assignment: { kitId: string }) => titleById.get(kitById.get(assignment.kitId)?.titleId ?? '');
+  const toggle = (next: 'clubs' | 'export' | 'share') => setPanel(panel === next ? null : next);
+  const onClose = () => setPanel(null);
+  const pagePanel: PagePanel | null = panel === 'clubs' ? { key: 'clubs', title: 'Choose a club', onClose, content: picker }
+    : panel === 'export' && club ? { key: 'export', title: 'Print overview', onClose,
+      content: <OverviewExport club={club.name} details={overviewClubDetails(club)} months={memberOverviewMonths(meetings, todayIso(), true)} titleFor={titleFor} priorities={schedule.priorities} /> }
+      : panel === 'share' && staff ? { key: 'share', title: 'Share with club members', onClose, content: <>
+        <Text selectable style={{ overflowWrap: 'anywhere' } as TextStyle}>{shareUrl}</Text>
+        {Platform.OS === 'web' ? <Action tone="primary" title={copied ? 'Link copied' : 'Copy link'} onPress={copyLink} /> : null}
+      </> } : null;
+
+  return <WorkspacePage title="Club schedule" onRefresh={refresh} panel={pagePanel}
+    toolbar={<Toolbar>
+      <ToolButton title={name} icon="clubs" label={`Club: ${name}. Change club`} open={panel === 'clubs'} onPress={() => toggle('clubs')} />
+      <Segmented label="Schedule view" options={memberViews} value={view} onChange={setView} />
+      {schedule && <ToolButton title="Print" icon="download" open={panel === 'export'} onPress={() => toggle('export')} />}
+      {staff && <ToolButton title="Share" icon="share" open={panel === 'share'} onPress={() => toggle('share')} />}
+    </Toolbar>}>
+    {error ? <><Message>{error}</Message><Action title="Try again" onPress={refresh} /></>
+      : !schedule || !club ? <Note>Loading club schedule…</Note>
+        : <>
+          <Note>{club.branch} · {meetingRuleLabel(club)} · {cadenceLabel(club.cadence)}</Note>
+          <MemberSchedule key={club.id} view={view} meetings={meetings} today={todayIso()} emptyMessage="No meetings are scheduled for this club yet."
+            labels={schedule.kitLabels} titleFor={titleFor} titleIdFor={(assignment) => kitById.get(assignment.kitId)?.titleId} clubNameFor={() => club.name} />
+        </>}
+  </WorkspacePage>;
 }

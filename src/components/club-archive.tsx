@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Action, Actions, Card, Label, Note } from './ui';
+import { Action, Actions, Label, Note } from './ui';
 import type { ArchivedClub, Club, Data } from '../domain/model';
 import { clubArchiveSummary } from '../domain/archive';
 import { archiveClub, previewRestore, restoreCheckpoint, restoreClub, type ArchivedMeetings, type RestorePreview } from '../state/api';
@@ -58,23 +58,24 @@ const droppedReason: Record<string, string> = {
   idInUse: 'it is now used elsewhere', meetingNotRestored: 'its meeting could not come back', kitMissing: 'the kit no longer exists',
 };
 
+export type RestoredMeetings = { clubId: string; clubName: string; items: ArchivedMeetings[] };
+
 // Lists archived clubs with Restore and, for administrators, permanent deletion. Restoring a
 // club offers to load its archived meetings into each cycle's working draft for review.
-export function ArchivedClubs({ clubs, admin, disabled, onDeletePermanently, onMessage }: {
+export function ArchivedClubs({ clubs, admin, disabled, restoredMeetings, onRestoredMeetings: setRestoredMeetings, onDeletePermanently, onMessage }: {
+  restoredMeetings: RestoredMeetings | null; onRestoredMeetings: (value: RestoredMeetings | null) => void;
   clubs: ArchivedClub[]; admin: boolean; disabled: boolean; onDeletePermanently: (club: ArchivedClub) => void; onMessage: (message: string) => void;
 }) {
   const shared = useShared();
-  const [restoredMeetings, setRestoredMeetings] = useState<{ clubId: string; clubName: string; items: ArchivedMeetings[] } | null>(null);
   const [preview, setPreview] = useState<{ item: ArchivedMeetings; value: RestorePreview } | null>(null);
   const [error, setError] = useState('');
-  if (!clubs.length && !restoredMeetings) return null;
 
   async function restore(club: ArchivedClub) {
     setError('');
     try {
       const items = await shared.mutate(() => restoreClub(club.id, club.revision));
       setRestoredMeetings(items.length ? { clubId: club.id, clubName: club.name, items } : null);
-      onMessage(items.length ? `${club.name} restored. Choose below whether to bring back its archived meetings.` : `${club.name} restored.`);
+      onMessage(items.length ? `${club.name} restored. Choose whether to bring back its archived meetings.` : `${club.name} restored.`);
     } catch (reason: unknown) { setError(errorText(reason, 'Unable to restore the club.')); }
   }
 
@@ -96,8 +97,8 @@ export function ArchivedClubs({ clubs, admin, disabled, onDeletePermanently, onM
     } catch (reason: unknown) { setError(errorText(reason, 'Unable to restore the meetings.')); }
   }
 
-  return <Card>
-    <Label>Archived clubs</Label>
+  return <>
+    {!clubs.length && !restoredMeetings && <Note>No archived clubs.</Note>}
     {restoredMeetings && <View style={{ gap: 8 }}>
       <Note>{`Bring back ${restoredMeetings.clubName}'s meetings from when it was archived? Each cycle's meetings go into that cycle's draft, so you can check them before publishing.`}</Note>
       {restoredMeetings.items.map((item) => <View key={item.checkpointId} style={{ gap: 6 }}>
@@ -125,5 +126,5 @@ export function ArchivedClubs({ clubs, admin, disabled, onDeletePermanently, onM
       </Actions>
     </View>)}
     {error ? <Message accessibilityRole="alert">{error}</Message> : null}
-  </Card>;
+  </>;
 }

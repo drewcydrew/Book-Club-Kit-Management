@@ -122,6 +122,23 @@ export function memberVotes(memberships: Membership[], ballots: Ballot[], cycleI
     });
 }
 
+export interface MemberBallot {
+  voted: boolean;
+  ranking: string[];
+  wont: string[];
+  read: string[];
+}
+
+// One member's choices for a club in a cycle. Titles that are no longer in the catalog are left out.
+export function memberBallot(data: Pick<Data, 'ballots' | 'memberships' | 'titles'>, cycleId: string, clubId: string, personId: string): MemberBallot {
+  const names = new Map(data.titles.map((title) => [title.id, title.name]));
+  const vote = memberVotes(data.memberships, data.ballots, cycleId, clubId).find((item) => item.personId === personId);
+  const marks = data.ballots.find((item) => item.cycleId === cycleId && item.clubId === clubId && item.personId === personId)?.marks ?? {};
+  const marked = (mark: Mark) => Object.keys(marks).filter((id) => marks[id] === mark && names.has(id))
+    .sort((a, b) => (names.get(a) ?? '').localeCompare(names.get(b) ?? ''));
+  return { voted: vote?.voted ?? false, ranking: (vote?.selected ?? []).filter((id) => names.has(id)), wont: marked('wont'), read: marked('read') };
+}
+
 export interface ClubStatus {
   clubId: string;
   hasPreferences: boolean;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Action, Actions, Card, Field, Label, Note } from './ui';
+import { Action, Actions, Field, Note } from './ui';
 import type { Cycle } from '../domain/model';
 import { checkpointReason } from '../domain/checkpoint-reason';
 import { describeChange } from '../domain/schedule-diff';
@@ -24,7 +24,6 @@ export function ScheduleHistory({ cycle, canRestore, disabled, draftOpen, clubNa
 }) {
   const { colors } = useTheme();
   const shared = useShared();
-  const [open, setOpen] = useState(false);
   const [checkpoints, setCheckpoints] = useState<CheckpointSummary[] | null>(null);
   const [compare, setCompare] = useState<{ checkpoint: CheckpointSummary; preview: RestorePreview } | null>(null);
   const [label, setLabel] = useState('');
@@ -36,16 +35,15 @@ export function ScheduleHistory({ cycle, canRestore, disabled, draftOpen, clubNa
     try { setCheckpoints(await listCheckpoints(cycle.id)); setError(''); }
     catch (reason: unknown) { setError(errorText(reason, 'Unable to load the history.')); }
   }
-  // Reload when opened, and whenever the live schedule changes (each change may add a checkpoint).
+  // Reload whenever the live schedule changes (each change may add a checkpoint).
   // The parent remounts this panel per cycle, so comparisons never carry over between cycles.
   useEffect(() => {
-    if (!open) return;
     let cancelled = false;
     listCheckpoints(cycle.id).then(
       (list) => { if (!cancelled) { setCheckpoints(list); setError(''); } },
       (reason: unknown) => { if (!cancelled) setError(errorText(reason, 'Unable to load the history.')); });
     return () => { cancelled = true; };
-  }, [open, cycle.id, cycle.revision]);
+  }, [cycle.id, cycle.revision]);
 
   async function run(action: () => Promise<void>) {
     setWorking(true); setError(''); setMessage('');
@@ -54,11 +52,9 @@ export function ScheduleHistory({ cycle, canRestore, disabled, draftOpen, clubNa
   }
   const busy = disabled || working;
 
-  return <Card>
-    <Label>History</Label>
-    <Note>A checkpoint of the published schedule is saved automatically before every publish, clear, archive or other change that could lose work. Restoring one loads it into the draft, so you can check it before publishing.</Note>
-    <Action title={open ? 'Hide history' : 'Show history'} expanded={open} onPress={() => setOpen(!open)} />
-    {open && <>
+  return <View style={{ gap: 12 }}>
+    <Note>The published schedule is saved here before every change that could lose work. Restoring a checkpoint loads it into the draft.</Note>
+    <>
       <View style={{ gap: 6 }}>
         <Field label="Name a checkpoint of the published schedule" value={label} onChangeText={setLabel} placeholder="For example: Before term 2 changes" editable={!busy} />
         <Actions><Action title="Save checkpoint" disabled={busy || !label.trim()} onPress={() => { void run(async () => {
@@ -100,8 +96,8 @@ export function ScheduleHistory({ cycle, canRestore, disabled, draftOpen, clubNa
         </View> : <Action title="Compare" accessibilityLabel={`Compare ${checkpointReason(checkpoint)} with the published schedule`} disabled={busy}
           onPress={() => { void run(async () => { setCompare({ checkpoint, preview: await previewRestore(checkpoint.id) }); }); }} />}
       </View>)}
-    </>}
+    </>
     {message ? <Text>{message}</Text> : null}
     {error ? <Message accessibilityRole="alert">{error}</Message> : null}
-  </Card>;
+  </View>;
 }

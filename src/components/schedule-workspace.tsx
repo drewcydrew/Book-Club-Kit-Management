@@ -2,6 +2,7 @@ import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { assignmentProblems, draftAsync, exclusionUnlockIds, generationClubScope, id, loanOverrun, meetingFor, prepareDraftExclusions, previousMeetingFor, restoreExclusions, windowFor, type DraftMode, type DraftScope } from '../domain/logic';
+import { formatDay } from '../domain/assignment-issue';
 import { reconcileCadence } from '../domain/cadence';
 import { preserveUnassignedMeetingDates } from '../domain/meeting-rule';
 import { dateRegeneratedSlots, prepareFullRegeneration, regenerationUnlockIds } from '../domain/schedule-regeneration';
@@ -17,7 +18,7 @@ import { useNavigationGuard } from './navigation-guard';
 import { SearchPickerPanel } from './search-picker';
 import { ScheduleTitlePicker } from './schedule-title-picker';
 import { TitleCover } from './title-cover';
-import { Action, Card, Field, Label, Note, useUiStyles } from './ui';
+import { Action, Actions, Field, Label, Note, useUiStyles } from './ui';
 import { Message } from './message';
 import { useTheme } from '../theme/theme-provider';
 import { Text } from './text';
@@ -29,6 +30,9 @@ function AssignmentCover({ title }: { title: Title | undefined }) {
     <Text style={{ color: colors.muted, fontSize: 10 }}>No cover</Text>
   </View>;
 }
+
+// Three dates share a row where there is room.
+const dateField = { flexGrow: 1, flexBasis: 150 } as const;
 
 type Workspace = {
   base: Data;
@@ -462,7 +466,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
         const after = unassignedInScope(dated.cycle, generated, scope);
         const name = source.base.clubs.find((club) => club.id === scope.clubId)?.name ?? 'this club';
         const text = before === 0 ? `No unassigned meetings for ${name}.`
-          : `Assigned ${before - after} of ${before} unassigned meetings for ${name}.${after ? ' See the reasons below.' : ''}`;
+          : `Assigned ${before - after} of ${before} unassigned meetings for ${name}.${after ? ' See the reasons in Generate.' : ''}`;
         setMessage('');
         setClubResult({ clubId: scope.clubId, text, problems: problems.filter((problem) => problem.startsWith(`${name} in `)) });
       } else { setMessage(''); setClubResult(null); }
@@ -639,7 +643,6 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     if (!slot) return null;
     const selectedSlot = slot;
     const selected = assignments.find((item) => item.slotId === selectedSlotId);
-    const club = base.clubs.find((item) => item.id === slot.clubId);
     const allAssignments = [...base.assignments.filter((a) => a.cycleId !== cycle.id), ...assignments];
     const currentKit = base.kits.find((kit) => kit.id === selected?.kitId);
     const currentTitle = base.titles.find((title) => title.id === currentKit?.titleId);
@@ -656,7 +659,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
       options={swapOptions} onSelect={setSwapId} onClose={() => setActivePicker(null)} closeLabel="Close picker" />;
     function setKit() {
       if (!pendingKit || !pendingTitle) { setMessage('Select an available title and kit first.'); return; }
-      if (selected?.locked) { setMessage('Unlock this assignment locally before changing it.'); return; }
+      if (selected?.locked) { setMessage('Unlock this assignment before changing it.'); return; }
       if (!validDate(meeting) || !meeting.startsWith(`${selectedSlot.month}-`) || meeting <= cycle.deadline || (selectedSlot.meeting && meeting !== selectedSlot.meeting)) {
         setMessage('The meeting must be in the slot month, after the deadline, and match the configured meeting date.'); return;
       }
@@ -686,40 +689,38 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
       if (result.problems.length) setPendingAction({ description: [...result.problems, 'Move this meeting anyway?'].join('\n'), confirmLabel: 'Move anyway', run: apply });
       else apply();
     };
-    return <Card>
-      <Label>{club?.name ?? 'Unavailable club'} · {slot.month}</Label>
-      <Note>Save selection adds the choice to the draft, which is saved automatically. Members see it only after you publish.</Note>
+    return <View style={{ gap: 14 }}>
       {stale && <Message>The live schedule changed. Close this editor and choose whether to keep your draft.</Message>}
       {message ? <Text>{message}</Text> : null}
-      <Label>Current assignment</Label>
       {selected ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <AssignmentCover title={currentTitle} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text>{currentTitle?.name ?? 'Unavailable title'}</Text>
-          <Note>{currentKit ? `${currentKit.barcode} · ${currentKit.branch} · ${currentKit.status}` : 'Kit unavailable'} · {selected.locked ? 'Locked' : 'Unlocked'}</Note>
-          <Note>{selected.ready} to {selected.due}</Note>
+          <Note>{currentKit ? `${currentKit.barcode} · ${currentKit.branch} · ${currentKit.status}` : 'Kit unavailable'}{selected.locked ? ' · Locked' : ''}</Note>
+          <Note>{`Out ${formatDay(selected.ready)} to ${formatDay(selected.due)}`}</Note>
         </View>
-        <Action title="Clear" disabled={busy || selected.locked} onPress={() => {
+        <Actions>
+        {selected.locked ? <Action title="Unlock" disabled={busy} onPress={() => {
+          const unlockIds = base.assignments.some((item) => item.id === selected.id && item.locked) && !workspace.unlockIds.includes(selected.id)
+            ? [...workspace.unlockIds, selected.id] : workspace.unlockIds;
+          change(assignments.map((item) => item.id === selected.id ? { ...item, locked: false } : item), unlockIds);
+        }} /> : <Action title="Lock" description="Generating keeps a locked meeting as it is" disabled={busy || hasPending} onPress={() => {
+          change(assignments.map((item) => item.id === selected.id ? { ...item, locked: true } : item));
+          setKitId(selected.kitId); setMeeting(selected.meeting);
+        }} />}
+        <Action title="Clear" accessibilityLabel="Clear this book" disabled={busy || selected.locked} onPress={() => {
           const clear = () => { change(assignments.filter((item) => item.id !== selected.id)); setInitialMeeting(meeting); setKitId(''); setSwapId(''); };
-          if (hasPending) setPendingAction({ description: 'Discard the unapplied selection and clear this assignment locally?', confirmLabel: 'Clear assignment', run: clear });
+          if (hasPending) setPendingAction({ description: 'Discard the unapplied selection and clear this assignment?', confirmLabel: 'Clear assignment', run: clear });
           else clear();
         }} />
-      </View> : <View style={{ gap: 8 }}>
-        <Note>No title assigned.</Note>
+        </Actions>
+      </View> : <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Note>No book chosen yet.</Note>
         <Action title="Remove meeting" disabled={busy || hasPending} onPress={() => toggleSlot(slot.clubId, slot.month)} />
       </View>}
       {selected && assignmentProblems(base, selected, allAssignments).map((problem) => <Message key={problem}>{problem}</Message>)}
       {selected && loanOverrun(base, selected) && <Message tone="warning">{loanOverrun(base, selected)}</Message>}
-      {selected?.locked && <Action title="Unlock locally" disabled={busy} onPress={() => {
-        const unlockIds = base.assignments.some((item) => item.id === selected.id && item.locked) && !workspace.unlockIds.includes(selected.id)
-          ? [...workspace.unlockIds, selected.id] : workspace.unlockIds;
-        change(assignments.map((item) => item.id === selected.id ? { ...item, locked: false } : item), unlockIds);
-      }} />}
-      {selected && !selected.locked && <Action title="Lock locally" disabled={busy || hasPending} onPress={() => {
-        change(assignments.map((item) => item.id === selected.id ? { ...item, locked: true } : item));
-        setKitId(selected.kitId); setMeeting(selected.meeting);
-      }} />}
-      <View style={{ gap: 5 }}><Label>Choose a title and kit</Label>
+      <View style={{ gap: 5 }}><Label>Book and kit</Label>
         <Pressable accessibilityRole="button" accessibilityLabel="Choose a title and kit" disabled={busy || !!selected?.locked}
           onPress={() => openPicker('title')} style={({ pressed }) => [uiStyles.input, pressed && uiStyles.pressed, (busy || !!selected?.locked) && uiStyles.disabled]}>
           <Text>{pendingKit ? `${pendingTitle?.name ?? 'Unavailable title'} · ${pendingKit.barcode}` : 'Select a title and kit'}</Text>
@@ -729,11 +730,15 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
         <AssignmentCover title={pendingTitle} />
         <View style={{ flex: 1 }}><Label>Pending selection</Label><Text>{pendingTitle?.name ?? 'Unavailable title'} · {pendingKit.barcode}</Text></View>
       </View>}
+      {selectionChanged && <Action title="Save selection" tone="primary" disabled={busy || !!selected?.locked} onPress={setKit} />}
       {!slot.meeting && <Field label="Meeting date (YYYY-MM-DD)" value={meeting} onChangeText={setMeeting} editable={!busy && !selected?.locked} />}
-      {slot.meeting && <View style={{ gap: 5 }}>
-        <Field label="Move meeting to (YYYY-MM-DD)" value={moveDate} onChangeText={(value) => { setMoveDate(value); setMovePickup(''); setMoveReturn(''); }} editable={!busy && !selected?.locked} />
-        <Field label="Pickup date (YYYY-MM-DD, blank for automatic)" value={movePickup} onChangeText={setMovePickup} editable={!busy && !selected?.locked && !!selected} />
-        <Field label="Return date (YYYY-MM-DD, blank for automatic)" value={moveReturn} onChangeText={setMoveReturn} editable={!busy && !selected?.locked && !!selected} />
+      {slot.meeting && <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <View style={dateField}><Field label="Meeting date" placeholder="YYYY-MM-DD" value={moveDate} onChangeText={(value) => { setMoveDate(value); setMovePickup(''); setMoveReturn(''); }} editable={!busy && !selected?.locked} /></View>
+        <View style={dateField}><Field label="Pickup date" placeholder="Automatic" value={movePickup} onChangeText={setMovePickup} editable={!busy && !selected?.locked && !!selected} /></View>
+        <View style={dateField}><Field label="Return date" placeholder="Automatic" value={moveReturn} onChangeText={setMoveReturn} editable={!busy && !selected?.locked && !!selected} /></View>
+        </View>
+        <Note>Enter dates as YYYY-MM-DD. Leave pickup and return blank to work them out from the meeting.</Note>
         {movePreview && !('error' in movePreview) && movePreview.assignments.find((item) => item.slotId === selectedSlot.id) && <Note>
           Pickup {movePreview.assignments.find((item) => item.slotId === selectedSlot.id)?.ready}, return {movePreview.assignments.find((item) => item.slotId === selectedSlot.id)?.due}
         </Note>}
@@ -741,22 +746,23 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
         {movePreview && !('error' in movePreview) && movePreview.problems.map((problem) => <Message key={problem} tone="warning">{problem}</Message>)}
         <Action title="Move meeting" tone="primary" disabled={busy || hasPending || !movePreview || 'error' in movePreview || !moveChanged} onPress={requestMove} />
       </View>}
-      {selectionChanged && <Action title="Save selection" tone="primary" disabled={busy || !!selected?.locked} onPress={setKit} />}
       {selected && !selected.locked && <View style={{ gap: 8 }}>
+        <Label>Swap with another meeting</Label>
         <Pressable accessibilityRole="button" accessibilityLabel="Swap with meeting" disabled={busy}
           onPress={() => openPicker('swap')} style={({ pressed }) => [uiStyles.input, pressed && uiStyles.pressed, busy && uiStyles.disabled]}>
           <Text>{swapOptions.find((option) => option.id === swapId)?.label ?? 'Select a meeting'}</Text>
         </Pressable>
         {pending.selection && <Note>Save or revert the title and date selection before swapping or locking.</Note>}
         {!pending.selection && pending.swap && <Note>Complete the swap or close the editor before locking.</Note>}
-        <Action title="Swap kits locally" disabled={busy || !swapId || pending.selection} onPress={() => {
+        <Action title="Swap books" disabled={busy || !swapId || pending.selection} onPress={() => {
           const other = assignments.find((item) => item.id === swapId);
           if (!other || other.locked) { setMessage('Choose another unlocked assignment.'); return; }
           change(assignments.map((item) => item.id === selected.id ? { ...item, kitId: other.kitId } : item.id === other.id ? { ...item, kitId: selected.kitId } : item));
           setKitId(other.kitId); setSwapId('');
         }} />
       </View>}
-    </Card>;
+      <Note>Changes are saved to the draft automatically. Members see them after you publish.</Note>
+    </View>;
   }
 
   return {
@@ -766,6 +772,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     selectSlot, closeSlot, requestCloseSlot, requestDiscard, requestCycleChange, requestGenerate, requestGenerateClub, toggleSlot, validate, reconcile, renderSelectedSlot,
     preparePublication, publish, keepDraft, loadLatestDraft, keepMyDraft, retrySave,
     cancelValidation: () => setValidation(null),
+    clearMessage: () => { setMessage(''); setClubResult(null); },
     confirmAction: () => { const action = pendingAction; setPendingAction(null); action?.run(); },
     confirmAlternative: () => { const action = pendingAction; setPendingAction(null); action?.alternative?.run(); },
     cancelAction: () => setPendingAction(null),

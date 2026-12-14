@@ -1,5 +1,5 @@
 import { usePathname } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { railWidth, useHasRail } from '../../theme/layout';
@@ -10,6 +10,9 @@ import { BrandMark } from '../brand-mark';
 import { Icon } from '../icon';
 import { Spinner } from '../spinner';
 import { Text } from '../text';
+import { IconButton, type ViewRef } from '../ui';
+import { AccountPanel } from './account-panel';
+import { useAccountPanel } from './account-panel-state';
 import { splitTabs, type NavItem } from './nav-items';
 import { NavLink } from './nav-link';
 import { ThemeControl } from './theme-control';
@@ -20,6 +23,17 @@ export function AppShell({ items, library, person, saving, children }: ShellProp
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const hasRail = useHasRail();
+  const account = useAccountPanel();
+  const rail = useRef<ViewRef>(null);
+  const main = useRef<ViewRef>(null);
+  // Nothing behind the account panel can be reached by keyboard or screen reader.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !account.open) return;
+    const behind = [rail.current, main.current].map((view) => view as unknown as HTMLElement | null);
+    behind.forEach((element) => element?.setAttribute('inert', ''));
+    return () => behind.forEach((element) => element?.removeAttribute('inert'));
+  }, [account.open, hasRail]);
+  const hidden = { accessibilityElementsHidden: account.open, importantForAccessibility: account.open ? 'no-hide-descendants' as const : 'auto' as const };
   const context = <View style={styles.context}>
     <Text numberOfLines={hasRail ? 1 : 2} style={styles.library}>{library}</Text>
     <Text numberOfLines={2} style={styles.person}>{person} · Demo members are public</Text>
@@ -30,7 +44,7 @@ export function AppShell({ items, library, person, saving, children }: ShellProp
   </View>;
   // The page keeps one position in the tree, so crossing the breakpoint never remounts it and loses unsaved work.
   return <View style={[styles.shell, hasRail && styles.shellWide, { paddingTop: hasRail ? insets.top : 0, paddingLeft: insets.left, paddingRight: insets.right }]}>
-    {hasRail && <View key="rail" style={[styles.rail, { paddingBottom: 12 + insets.bottom }]}>
+    {hasRail && <View key="rail" ref={rail} {...hidden} style={[styles.rail, { paddingBottom: 12 + insets.bottom }]}>
       <View style={styles.brand}>
         <BrandMark size={36} />
         <Text style={styles.brandName}>Book Club Paradise</Text>
@@ -40,16 +54,18 @@ export function AppShell({ items, library, person, saving, children }: ShellProp
       </ScrollView>
       <ThemeControl />
     </View>}
-    <View key="main" style={styles.main}>
+    <View key="main" ref={main} {...hidden} style={styles.main}>
       <View style={[styles.topBar, !hasRail && { paddingTop: 8 + insets.top }]}>
         {!hasRail && <BrandMark size={34} />}
         {context}
         {!hasRail && <ThemeControl compact />}
+        <IconButton icon="user" label="Account settings" size={22} expanded={account.open} onPress={account.show} />
       </View>
       {status}
       <View style={styles.page}>{children}</View>
       {!hasRail && <BottomTabs items={items} disabled={saving} bottomInset={insets.bottom} />}
     </View>
+    {account.open && <AccountPanel key="account" />}
   </View>;
 }
 

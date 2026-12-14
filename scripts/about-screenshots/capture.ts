@@ -11,13 +11,17 @@ import { crossfadeGraph, promoFps, zoomGraph } from './marketing-post';
 import { clearRecording, pdfDir, planScenes, promoDir, sourceDir, timelineFile, timelineFor, writeTimeline, type Card, type Device } from './scene-timeline';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import type { Ballot } from '../../src/domain/model';
 import { build, buildClubShareShowcase, buildHighlightShowcase, buildPreferenceDemoShowcase, clubSchedule, discussionNotesFor, featuredKit, serviceId, services, snapshot, viewFor, admin } from './fixtures';
 
 const root = path.resolve(__dirname, '..', '..');
 const work = path.join(root, '.expo', 'about-screenshots');
-const dist = path.join(work, 'dist');
+// Builds, browser profiles and recording frames are created and deleted in bulk, so they stay outside the project:
+// a running Expo server watches the project folder and falls far behind on the deletions.
+const temp = path.join(os.tmpdir(), 'book-club-about-screenshots');
+const dist = path.join(temp, 'dist');
 const output = process.argv.includes('--discover') ? path.join(work, 'discover') : path.join(root, 'assets', 'about');
 const port = 8098;
 const debugPort = 9333;
@@ -36,11 +40,11 @@ const preferenceShowcase = record === 'preferences' ? buildPreferenceDemoShowcas
 // The promo runs through every area in one session, so it uses the highlight showcase's data (published, with a flagged loan).
 const marketingPromo = record === 'promo-marketing';
 const promoShowcase = record === 'promo' || marketingPromo ? buildHighlightShowcase() : null;
-const built = showcase?.built ?? shareShowcase?.built ?? preferenceShowcase?.built ?? promoShowcase?.built ?? build();
+const built = showcase?.built ?? shareShowcase?.built ?? preferenceShowcase?.built ?? promoShowcase?.built ?? build(true);
 const featured = featuredKit(built);
 const coverDir = path.join(work, 'covers');
 const coverHost = 'covers.harbour.example';
-const recordDir = path.join(work, 'share-recording');
+const recordDir = path.join(temp, 'share-recording');
 const unhandled = new Set<string>();
 const missingCovers = new Set<string>();
 const mutations: string[] = [];
@@ -107,6 +111,8 @@ function handleApi(request: http.IncomingMessage, response: http.ServerResponse,
     return schedule ? json(response, 200, schedule) : json(response, 404, { error: 'Club not found.' });
   }
   if (parts[1] === 'covers') return json(response, 200, { imageUrl: null });
+  // Nobody has a working draft, so staff see the published schedule.
+  if (parts[1] === 'cycles' && parts[3] === 'draft' && parts.length === 4) return json(response, 200, null);
   if (parts[1] === 'titles' && parts[3] === 'discussion-notes') {
     const notes = discussionNotesFor(decodeURIComponent(parts[2]));
     return notes === null ? json(response, 404, { error: 'Title not found.' }) : json(response, 200, { notes, revision: 1 });
@@ -201,6 +207,8 @@ async function connect() {
     send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => undefined);
   });
   await send('Page.enable');
+  // The app follows the system theme, so this keeps images the same on a computer set to dark.
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   await send('Runtime.enable');
   await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
   return { send, blocked, close: () => socket.close(), onScreencastFrame: (handler: (frame: ScreencastFrame) => void) => { onFrame = handler; } };
@@ -267,14 +275,14 @@ const clickButtonIncluding = (text: string) => `[...document.querySelectorAll('[
 const member = built.members.find((item) => item.id === 'm1-2')!;
 // File names are the About page's media; the app screens are captured exactly as members and staff see them.
 const shots: Shot[] = [
-  { name: 'schedule-grid', who: 'admin', url: '/schedule', ready: "document.body.innerText.includes('Harbour Readers')", width: 1440, height: 900, scrollTo: 'Cover badges show club priority' },
-  { name: 'preference-comparison', who: 'admin', url: '/preferences', ready: "document.body.innerText.includes('Export preferences')", width: 1440, height: 900, scrollTo: 'Select an arrow to sort' },
+  { name: 'schedule-grid', who: 'admin', url: '/schedule', ready: "document.body.innerText.includes('Harbour Readers')", width: 1440, height: 900 },
+  { name: 'preference-comparison', who: 'admin', url: '/preferences', ready: "document.body.innerText.includes('Harbour Readers')", width: 1440, height: 900 },
   {
     name: 'kit-calendar', who: 'admin', url: '/schedule', ready: "document.body.innerText.includes('Harbour Readers')", width: 1440, height: 900, extraWait: 1500, scrollTo: `${featured.title}\n${featured.barcode}`,
     prepare: `(async () => { ${clickButton('Kits')}; await new Promise((resolve) => setTimeout(resolve, 700)); ${clickButtonIncluding(featured.barcode)}; })()`,
   },
-  { name: 'member-ranking', who: 'member', url: `/preferences?serviceId=${serviceId}&personId=${member.id}`, ready: "document.body.innerText.includes('Your ranked choices')", width: 390, height: 844, scale: 2, scrollTo: 'Your ranked choices' },
-  { name: 'club-calendar', who: 'public', url: `/club-schedule?serviceId=${serviceId}&clubId=c1`, ready: "document.body.innerText.includes('Overview')", width: 1280, height: 800, scrollTo: 'Overview\n12 books' },
+  { name: 'member-ranking', who: 'member', url: `/preferences?serviceId=${serviceId}&personId=${member.id}`, ready: "document.body.innerText.includes('Ranking (')", width: 390, height: 844, scale: 2, prepare: clickButtonIncluding('Ranking (') },
+  { name: 'club-calendar', who: 'public', url: `/club-schedule?serviceId=${serviceId}&clubId=c1`, ready: "document.body.innerText.includes('Overview')", width: 1280, height: 800 },
 ];
 
 async function capture(client: Client, shot: Shot) {
@@ -1271,7 +1279,7 @@ async function main() {
     if (showcase) console.log(`SHOWCASE ${JSON.stringify(showcase.showcase)}`);
     await new Promise<void>(() => undefined);
   }
-  const profile = path.join(work, 'profile');
+  const profile = path.join(temp, 'profile');
   fs.rmSync(profile, { recursive: true, force: true });
   const chrome = spawn(chromePath(), ['--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', 'about:blank'], { stdio: 'ignore' });
   let client: Client | undefined;

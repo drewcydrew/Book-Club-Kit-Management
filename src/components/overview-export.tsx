@@ -6,7 +6,7 @@ import type { Assignment, Title } from '../domain/model';
 import { buildClubPdf, coverMissingNote } from './club-pdf-export';
 import { ClubPdfOptionsPicker, useClubPdfOptions } from './club-pdf-options';
 import { deliver } from './export-files';
-import { Action, Actions, Label, Note } from './ui';
+import { Action, Actions, Note } from './ui';
 import { Message } from './message';
 import { Text } from './text';
 
@@ -42,8 +42,7 @@ export function OverviewExport({ club, details, months, titleFor, priorities }: 
     } finally { busyRef.current = false; setBusy(false); }
   }
   return <View style={{ gap: 8 }}>
-    <Label>Print overview</Label>
-    <Note>A one-page A4 PDF with the covers, assigned books and calendars shown in this overview, for future reference. The compact PDF is a share-ready reading plan: each title&apos;s cover, author and dates, with a colour-matched calendar of the whole year. The checkboxes below apply to both PDFs.</Note>
+    <Note>The overview is one A4 page with covers, books and calendars. The compact PDF is a reading plan to share, with a colour-matched calendar of the whole year.</Note>
     <ClubPdfOptionsPicker options={options} onToggle={toggle} />
     <Actions>
       <Action title={busy ? 'Preparing PDF…' : 'Export overview PDF'} disabled={busy} onPress={() => { void exportPdf('overview'); }} />

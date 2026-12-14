@@ -84,7 +84,6 @@ export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, 
   return <View style={styles.panel}>
     <Label>Choose a title and kit</Label>
         <Input autoFocus accessibilityLabel="Search titles and kits" placeholder="Search title, author, barcode or branch" value={query} onChangeText={setQuery} />
-        <Note>Checked against the other loans and meetings in this schedule. Available titles have no conflicts. Difficult titles can still be chosen, but every kit has a conflict. Not possible titles cannot be chosen. Warnings do not block selection.</Note>
         <View accessibilityRole="tablist" style={styles.tiers}>
           {listOptions.map((option) => {
             const active = listFilter === option.value;
@@ -94,9 +93,10 @@ export function ScheduleTitlePicker({ data, cycle, slot, assignments, selected, 
             </Pressable>;
           })}
         </View>
-        <Note>{shown.length} of {groups.length} titles shown. Available first, then difficult, then not possible. Within each, least severe first: the longest gap between a return and the next pickup comes first, overlaps last.</Note>
-        <Actions><Action title={exporting ? 'Preparing export…' : 'Export CSV'} disabled={exporting || !ordered.length} onPress={() => { void exportCsv(); }} /></Actions>
-        <Note>The CSV lists the titles shown above, with their availability for this meeting, so the list can be shared with the club.</Note>
+        <View style={styles.summary}>
+          <View style={styles.summaryText}><Note>{shown.length} of {groups.length} titles, best fit first. Difficult titles can be chosen, but every kit has a conflict.</Note></View>
+          <Action title={exporting ? 'Preparing export…' : 'Export CSV'} description="Saves the titles shown and their availability for this meeting, to share with the club" disabled={exporting || !ordered.length} onPress={() => { void exportCsv(); }} />
+        </View>
         {exportError ? <Message>Unable to export titles: {exportError}</Message> : null}
         <FlatList data={ordered} keyExtractor={(item) => item.group.titleId} keyboardShouldPersistTaps="handled" style={styles.list}
           ListEmptyComponent={<Note>{query.trim() || listFilter !== 'all' ? 'Nothing matches this search and filter.' : 'No titles to choose from.'}</Note>}
@@ -158,6 +158,8 @@ function TitleGroup({ group, tier, score, previews, selected, pendingKitId, onSe
 const useStyles = makeStyles((colors) => ({
   panel: { flexShrink: 1, gap: 10 },
   list: { flexShrink: 1 },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  summaryText: { flexGrow: 1, flexShrink: 1, flexBasis: 220 },
   tiers: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tier: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.controlBorder },
   tierActive: { backgroundColor: colors.primarySoft, borderColor: colors.primaryText },

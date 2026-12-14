@@ -146,7 +146,7 @@ function AdminContent() {
   if (!canManage) return <Page title="Admin">
     <Card>
       <Label>Admin controls</Label>
-      <Note>{person ? 'Sign in on Home to manage users and lending settings.' : 'Choose a user on Home.'}</Note>
+      <Note>{person ? 'Sign in from Account settings, at the top right, to manage users and lending settings.' : 'Choose a user on Home.'}</Note>
     </Card>
     {message ? <Text>{message}</Text> : null}
   </Page>;
@@ -155,7 +155,7 @@ function AdminContent() {
     {user && <LibraryServiceSetup />}
     <Card>
       <Label>Shared users · {data.people.length} users</Label>
-      <Note>Firebase accounts are managed in Firebase. Demo roles do not grant sign-in access.</Note>
+      <Note>Demo roles do not grant sign-in access.</Note>
       <Actions><Action tone="primary" title="Add user" disabled={busy} onPress={() => openUserForm()} /></Actions>
       <SearchPicker label="Shared user" options={personOptions} selectedId={managedId} groups={roleGroups} summary="Select a user to edit or delete" disabled={busy}
         onSelect={(value) => { setManagedId(value); setDeleting(null); }} />
@@ -218,7 +218,7 @@ function LibraryServiceDeletion({ serviceId }: { serviceId: string }) {
   }
 
   return <Card><Label>Delete this library service</Label>
-    <Note>Any signed-in administrator can permanently delete a service. Its titles, kits, clubs, members, votes, schedules and circulation history will be destroyed. Firebase accounts are not deleted. A backup is required for recovery.</Note>
+    <Note>Permanently deletes its titles, kits, clubs, members, votes, schedules and circulation history. Only a backup can recover them. Firebase accounts are kept.</Note>
     {!preview ? <Action title="Review service deletion" tone="danger" disabled={busy || saving} onPress={loadPreview} /> : <>
       <Note>Deleting {preview.service.name} can remove active loan information and is not a production-safe circulation workflow.</Note>
       {Object.entries(preview.counts).filter(([, count]) => count > 0).map(([table, count]) =>
@@ -254,7 +254,7 @@ function SharedLibrarySettings({ library }: { library: Library }) {
       .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to save settings.'));
   }
   return <Card><Label>Shared library and lending settings</Label>
-    <Note>The server rejects turnaround buffers that conflict with existing assignments. Discard the schedules of the affected cycles on Cycles to clear them. Existing assignments keep their original loan dates.</Note>
+    <Note>Existing assignments keep their loan dates. If a longer buffer conflicts with them, clear the affected schedules on Cycles first.</Note>
     <Field label="Library name" value={name} onChangeText={setName} />
     <Field label="Branches (comma separated)" value={branches} onChangeText={setBranches} />
     <Field label="Loan length in days" value={loan} onChangeText={setLoan} />

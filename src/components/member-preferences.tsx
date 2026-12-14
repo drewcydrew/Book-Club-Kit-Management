@@ -1,47 +1,31 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePreventRemove } from "expo-router";
-import { Animated, Modal, Platform, Pressable, View } from "react-native";
-import { Action, Actions, Card, Label, Note } from "./ui";
+import { Modal, Platform, ScrollView, View } from "react-native";
+import { Banner, Notice, Toast } from "./banner";
+import { LabelFilter } from "./catalog/label-filter";
+import { MenuButton, OverflowMenu } from "./menu";
+import { leaderReviewPanel } from "./preferences/leader-review";
+import { Segmented, StatusChip, Toolbar, type ChipTone } from "./toolbar";
+import { Action, Actions, Label, Note } from "./ui";
+import { PanelSection, WorkspacePage, type PagePanel } from "./workspace-page";
 import { RankingList } from "./ranking-list";
 import { TitleDetails } from "./title-details";
-import { TitleGallery } from "./title-gallery";
+import { TitleGallery, type GalleryTab } from "./title-gallery";
 import { galleryColumns } from "./gallery-columns";
 import { ballotKey, emptyBallot, moveInRanking, setMark, undoDismissal } from "../domain/ballot-draft";
 import { titleLabelSummary } from "../domain/kit-label-search";
-import { rankings } from "../domain/logic";
 import type { Ballot, Club, Cycle, Data, Mark, Person } from "../domain/model";
-import { finalizeRanking, loadLeaderReview, saveBallot } from "../state/api";
+import { loadLeaderReview, saveBallot } from "../state/api";
 import { useBallotSync } from "../state/ballot-sync";
 import { reconcileBallot, saveStagedBallots, stageBallot, type StagedBallot } from "../state/staged-ballots";
 import { useShared } from "../state/shared";
 import { useNavigationGuard } from "./navigation-guard";
+import { useHasRail } from "../theme/layout";
 import { makeStyles } from "../theme/make-styles";
 import { Text } from "./text";
 import { dialogPanel } from "../theme/dialog";
 
-function moved(list: string[], index: number, direction: -1 | 1): string[] {
-  const target = index + direction;
-  if (target < 0 || target >= list.length) return list;
-  const next = [...list];
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
-}
-
-// Compact notice that fades in; used for undoable removals.
-function Toast({ children }: { children: ReactNode }) {
-  const styles = useStyles();
-  const [opacity] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: Platform.OS !== "web" }).start();
-  }, [opacity]);
-  return <Animated.View style={[styles.toast, { opacity }]}>{children}</Animated.View>;
-}
-
-export const syncMessages = {
-  idle: "Choices apply immediately on this device and sync in the background.",
-  saving: "Saving in the background…",
-  saved: "All choices are saved.",
-};
+export type MemberController = ReturnType<typeof useMemberPreferences>;
 
 export function useMemberPreferences({ data, shared, person, cycle, club, isMember, isLeader, editable }: {
   data: Data; shared: ReturnType<typeof useShared>; person: Person | undefined;
@@ -359,255 +343,202 @@ export function useMemberPreferences({ data, shared, person, cycle, club, isMemb
     pendingNavigation, setPendingNavigation, setAllowLeaving, navigationMessage, setNavigationMessage, activeUndo, undoLastDismissal,
     lastRemovedId, setLastRemovedId, detailTitle, setDetailTitleId, labelById,
     clubRead, selectedCount, changeBallot, saveChoices, refreshChoices, mark, removeSelection, resetContext,
-    mode, stagedCount, currentDraft: staged[currentKey], draftSaving, draftMessage, draftAction, setDraftAction,
+    mode, stagedCount, currentDraft: staged[currentKey], draftSaving, draftMessage, setDraftMessage, draftAction, setDraftAction,
     requestMode, saveStaged, reconcileDraft, discardStaged, stagedKeys: () => Object.keys(stagedRef.current),
     leaderFinalizing, setLeaderFinalizing, leaderFinalizingRef,
   };
 }
 
-export function MemberPreferences({ controller, wide }: { controller: ReturnType<typeof useMemberPreferences>; wide: boolean }) {
+// A member ranks the titles they want, beside the titles still to choose from. On a phone the two take turns.
+export function MemberPreferences({ controller, wide, clubs, status, onCycle, onClub }: {
+  controller: MemberController; wide: boolean; clubs: Club[];
+  // `deadline` is set only while votes are being collected.
+  status: { label: string; detail: string; editable: boolean; deadline: string | null };
+  onCycle: (cycleId: string) => void; onClub: (clubId: string) => void;
+}) {
   const styles = useStyles();
+  const hasRail = useHasRail();
+  const [tab, setTab] = useState<GalleryTab | "ranking">("browse");
+  const [panel, setPanel] = useState<"filter" | "help" | null>(null);
+  const [labelIds, setLabelIds] = useState<string[]>([]);
   const [rankingWidth, setRankingWidth] = useState(0);
   const [paletteWidth, setPaletteWidth] = useState(0);
   const {
-    data, shared, cycle, club, isMember, isLeader, editable, ballot, currentKey, reviewKey, reviewRanking, setReview,
-    sync, syncRefreshing, syncRefreshError, leaderOpen, setLeaderOpen, leaderReady, leaderError, setLeaderRetry, reviewData,
+    data, shared, cycle, club, isMember, isLeader, editable, ballot, currentKey,
+    sync, syncRefreshing, syncRefreshError, leaderOpen, setLeaderOpen,
     pendingNavigation, setPendingNavigation, setAllowLeaving, navigationMessage, setNavigationMessage, activeUndo, undoLastDismissal,
     lastRemovedId, setLastRemovedId, detailTitle, setDetailTitleId, labelById,
     clubRead, selectedCount, changeBallot, saveChoices, refreshChoices, mark, removeSelection,
-    mode, stagedCount, currentDraft, draftSaving, draftMessage, draftAction, setDraftAction,
-    requestMode, saveStaged, reconcileDraft, discardStaged,
-    leaderFinalizing, setLeaderFinalizing, leaderFinalizingRef,
+    mode, stagedCount, currentDraft, draftSaving, draftMessage, setDraftMessage, draftAction, setDraftAction,
+    requestMode, saveStaged, reconcileDraft, discardStaged, leaderFinalizing,
   } = controller;
   if (!club || !cycle) return null;
+
   const editingDisabled = !editable || !isMember || draftSaving || leaderFinalizing || !!currentDraft?.issue;
-  const rankingPanel = <View key="ranking" style={wide ? styles.column : undefined} onLayout={(event) => setRankingWidth(event.nativeEvent.layout.width)}>
-    <Card soft>
-      <Label>Your ranked choices · {selectedCount}</Label>
-      <Note>{Platform.OS === "web"
-        ? "Drag a cover, or use the ← → buttons, to rank your choices. Your first choice is top-left."
-        : "Tap a cover to select it, then use ← → to rank your choices. Your first choice is top-left."}</Note>
-      <Note>Labels describe titles. Details show the synopsis and title labels.</Note>
-      {activeUndo && (
-        <Toast>
-          <Note>Moved “{data.titles.find((title) => title.id === activeUndo.titleId)?.name ?? "title"}” to {activeUndo.dismissedAs === "read" ? "Already read" : "Won’t read"}.</Note>
-          <Action title="Undo" accessibilityLabel="Undo dismissal" disabled={editingDisabled} onPress={undoLastDismissal} />
-        </Toast>
-      )}
-      {lastRemovedId && ballot?.marks[lastRemovedId] === undefined && (
-        <Toast>
-          <Note>Removed “{data.titles.find((t) => t.id === lastRemovedId)?.name ?? "title"}”.</Note>
-          <Action title="Undo" accessibilityLabel="Undo removal" disabled={editingDisabled}
-            onPress={() => { setLastRemovedId(null); mark(lastRemovedId, "selected"); }} />
-        </Toast>
-      )}
-      <RankingList key={currentKey} columns={wide && rankingWidth ? galleryColumns(rankingWidth) : undefined}
-        items={(ballot?.ranking ?? []).map((titleId) => {
-          const title = data.titles.find((t) => t.id === titleId);
-          return {
-            id: titleId, label: title?.name ?? "Unavailable title", author: title?.author ?? "",
-            coverUrl: title?.coverUrl ?? null, isbn: title?.isbn ?? "",
-            kitLabels: title ? titleLabelSummary(title, labelById) : "Title unavailable.",
-            clubRead: club.history.includes(titleId),
-          };
-        })}
-        disabled={editingDisabled}
-        onReorder={(from, to) => changeBallot((current) => moveInRanking(current, from, to))}
-        onRemove={removeSelection} onShowDetails={setDetailTitleId} />
-      {(ballot?.ranking.length ?? 0) === 0 && (
-        <View style={styles.empty}>
+  const syncFailed = mode === "auto" && (sync.status.state === "error" || !!syncRefreshError);
+  const modeLocked = shared.saving || sync.status.state === "saving" || syncRefreshing || sync.status.state === "error" || !!syncRefreshError;
+  const activeLabels = labelIds.filter((id) => labelById.has(id));
+  const titleName = (id: string) => data.titles.find((title) => title.id === id)?.name ?? "title";
+  const [saveText, saveTone]: [string, ChipTone] = mode === "draft"
+    ? draftSaving ? ["Saving draft…", "warning"] : currentDraft?.issue ? ["Draft needs attention", "danger"] : stagedCount ? ["Not saved yet", "warning"] : ["Draft mode", "neutral"]
+    : syncFailed ? ["Not saved", "danger"] : sync.status.state === "saving" ? ["Saving…", "warning"] : sync.status.state === "saved" ? ["Saved", "success"] : ["Saves automatically", "neutral"];
+
+  const show = (next: "filter" | "help" | null) => { setLeaderOpen(false); setPanel(next); };
+  const onClose = () => show(null);
+  const filterOpen = panel === "filter" && !leaderOpen;
+  const pagePanel: PagePanel | null = leaderOpen && isLeader ? leaderReviewPanel(controller, onClose)
+    : panel === "filter" ? { key: "filter", title: "Filter titles", onClose, content: <LabelFilter labels={data.kitLabels} selectedIds={activeLabels} onChange={setLabelIds}
+      titles={data.titles.filter((title) => !club.history.includes(title.id) && !ballot?.marks[title.id])} /> }
+      : panel === "help" ? { key: "help", title: "How this works", onClose, content: <>
+        <PanelSection title="Voting"><Note>{`${status.label}. ${status.detail}`}</Note></PanelSection>
+        <PanelSection title="Choosing titles">
+          <Note>{Platform.OS === "web" ? "Hover a cover, or use the buttons with it, to add a title or set it aside." : "Tap + to add a title, or tap a cover for more actions."}</Note>
+          <Note>{Platform.OS === "web" ? "Drag a cover, or use its ← → buttons, to change your order. Your first choice is top left." : "Tap a cover in your ranking, then use ← → to change your order. Your first choice is top left."}</Note>
+          <Note>Titles you won&apos;t read or have already read move to their own tabs, where you can restore them.</Note>
+        </PanelSection>
+        <PanelSection title="Saving">
+          <Note>Choices save automatically. To try out an order first, choose Save when I&apos;m ready from the ⋯ menu. Nothing is shared until you save.</Note>
+        </PanelSection>
+      </> } : null;
+
+  const undo = activeUndo
+    ? <Toast><Note>{`Moved “${titleName(activeUndo.titleId)}” to ${activeUndo.dismissedAs === "read" ? "Already read" : "Won’t read"}.`}</Note>
+      <Action title="Undo" accessibilityLabel="Undo dismissal" disabled={editingDisabled} onPress={undoLastDismissal} /></Toast>
+    : lastRemovedId && ballot?.marks[lastRemovedId] === undefined
+      ? <Toast><Note>{`Removed “${titleName(lastRemovedId)}”.`}</Note>
+        <Action title="Undo" accessibilityLabel="Undo removal" disabled={editingDisabled} onPress={() => { setLastRemovedId(null); mark(lastRemovedId, "selected"); }} /></Toast>
+      : null;
+  const draftBar = mode === "draft" && stagedCount > 0 ? <View style={styles.draftBar}>
+    <View style={styles.draftText}><Note>{!currentDraft ? `${stagedCount} unsaved ${stagedCount === 1 ? "draft" : "drafts"} for other clubs or cycles.`
+      : stagedCount > 1 ? `Unsaved changes here and in ${stagedCount - 1} other ${stagedCount === 2 ? "ballot" : "ballots"}.` : "Unsaved changes."}</Note></View>
+    {currentDraft && <>
+      <Action tone="primary" title="Save current draft" disabled={draftSaving || !!currentDraft.issue || !editable || !isMember} onPress={saveChoices} />
+      <Action title="Discard current draft" disabled={draftSaving} onPress={() => setDraftAction("discard")} />
+    </>}
+  </View> : null;
+
+  const banner = <>
+    {syncFailed && <Banner tone="danger" actions={<>
+      {sync.status.state === "error" && <Action title="Retry saving" disabled={syncRefreshing} onPress={saveChoices} />}
+      <Action title="Refresh" disabled={syncRefreshing} onPress={refreshChoices} />
+    </>}>{syncRefreshError ? `Unable to refresh choices: ${syncRefreshError}` : sync.status.message ?? "Unable to save choices."}</Banner>}
+    {currentDraft?.issue && <Banner actions={<Action title="Refresh to reconcile" disabled={draftSaving} onPress={() => { void reconcileDraft(); }} />}>{currentDraft.issue}</Banner>}
+    {!editable && <Banner>{status.detail}</Banner>}
+    {!isMember && <Banner>Only a user assigned to this club can submit preferences for it.</Banner>}
+    {draftMessage && draftMessage !== currentDraft?.issue ? <Notice onDismiss={() => setDraftMessage("")}>{draftMessage}</Notice> : null}
+    {navigationMessage ? <Notice onDismiss={() => setNavigationMessage("")}>{navigationMessage}</Notice> : null}
+  </>;
+
+  const ranking = <View key="ranking" style={[styles.column, wide ? styles.ranking : tab !== "ranking" && styles.hidden]}>
+    {wide && <Text accessibilityRole="header" style={styles.heading}>{`Your ranking (${selectedCount})`}</Text>}
+    <ScrollView style={styles.column} contentContainerStyle={styles.rankingContent} keyboardShouldPersistTaps="handled">
+      <View onLayout={(event) => setRankingWidth(event.nativeEvent.layout.width)}>
+        {(ballot?.ranking.length ?? 0) === 0 ? <View style={styles.empty}>
           <Text style={styles.emptyTitle}>No choices yet</Text>
-          <Note>{wide ? "Add titles on the left to start your ranking." : "Add titles below to start your ranking."}</Note>
-        </View>
-      )}
-      {!isMember && <Note>Only a user assigned to this club can submit preferences for it.</Note>}
-    </Card>
-  </View>;
-  const palettePanel = <View key="palette" style={wide ? styles.column : undefined} onLayout={(event) => setPaletteWidth(event.nativeEvent.layout.width)}>
-    <Card soft>
-      {data.titles.length === 0 ? <Note>No shared titles are available. Staff can add titles in the Catalog.</Note> :
-        <TitleGallery titles={data.titles.filter((title) => !club.history.includes(title.id))}
-          labels={data.kitLabels} marks={ballot?.marks ?? {}} disabled={editingDisabled}
-          columns={wide && paletteWidth ? galleryColumns(paletteWidth) : undefined}
-          onMark={mark} onShowDetails={setDetailTitleId} />}
-      {clubRead.length > 0 && <Note>{clubRead.length} {clubRead.length === 1 ? "title" : "titles"} already read by this club {clubRead.length === 1 ? "is" : "are"} hidden from the palette.</Note>}
-      {clubRead.filter((title) => ballot?.marks[title.id]).map((title) => <Actions key={title.id}>
-        <Text>{title.name}: existing mark {ballot?.marks[title.id]}</Text>
-        <Action title="Clear existing mark" disabled={editingDisabled} onPress={() => mark(title.id, null)} />
-      </Actions>)}
-    </Card>
-  </View>;
-  return (
-    <>
-      {navigationMessage ? <Text accessibilityLiveRegion="polite" onPress={() => setNavigationMessage("")}>{navigationMessage}</Text> : null}
-      <Modal transparent visible={!!pendingNavigation} onRequestClose={() => setPendingNavigation(null)} accessibilityLabel="Discard unsaved choices">
-        <View style={styles.backdrop}><View style={styles.dialog}>
-          <Label>Discard unsaved changes?</Label>
-          <Note>Unsaved choices or ranking changes will be lost. Changes already saved on the server remain.</Note>
-          <Actions><Action tone="danger" title="Discard and leave" onPress={() => { const next = pendingNavigation; setAllowLeaving(true); setPendingNavigation(null); next?.(); }} />
-            <Action title="Keep editing" onPress={() => setPendingNavigation(null)} /></Actions>
-        </View></View>
-      </Modal>
-      <Modal transparent visible={!!draftAction} onRequestClose={() => setDraftAction(null)} accessibilityLabel="Resolve draft changes">
-        <View style={styles.backdrop}><View style={styles.dialog}>
-          <Label>{draftAction === 'autosave' ? 'Switch to autosave?' : 'Discard this draft?'}</Label>
-          <Note>{draftAction === 'autosave'
-            ? `${stagedCount} unsaved ${stagedCount === 1 ? 'draft' : 'drafts'} across your clubs and cycles. Save all or discard all before switching.`
-            : 'Your local changes for this club and cycle will be lost.'}</Note>
-          <Actions>
-            {draftAction === 'autosave' && <Action title="Save all" tone="primary" onPress={() => {
-              setDraftAction(null); void saveStaged(controller.stagedKeys(), true);
-            }} />}
-            <Action tone="danger" title={draftAction === 'autosave' ? 'Discard all' : 'Discard draft'} onPress={() => {
-              const all = draftAction === 'autosave';
-              setDraftAction(null); void discardStaged(all ? controller.stagedKeys() : [currentKey], all);
-            }} />
-            <Action title="Cancel" onPress={() => setDraftAction(null)} />
-          </Actions>
-        </View></View>
-      </Modal>
-      {detailTitle && (
-        <TitleDetails title={detailTitle} labels={data.kitLabels} onClose={() => setDetailTitleId(null)} />
-      )}
-      <Card soft>
-        <Label>Save mode</Label>
-        <Actions>
-          <Action title="Autosave" selected={mode === 'auto'} disabled={shared.saving || sync.status.state === 'saving' || syncRefreshing || sync.status.state === 'error' || !!syncRefreshError} onPress={() => requestMode('auto')} />
-          <Action title="Draft" selected={mode === 'draft'} disabled={shared.saving || sync.status.state === 'saving' || syncRefreshing || sync.status.state === 'error' || !!syncRefreshError} onPress={() => requestMode('draft')} />
-        </Actions>
-        <Note>{mode === 'auto' ? 'Changes save automatically.' : `Changes remain on this device until saved. ${stagedCount} unsaved ${stagedCount === 1 ? 'draft' : 'drafts'} across clubs and cycles.`}</Note>
-        {draftMessage ? <Text accessibilityLiveRegion="polite">{draftMessage}</Text> : null}
-      </Card>
-      <View style={wide ? styles.columns : styles.stacked}>
-        {wide ? [palettePanel, rankingPanel] : [rankingPanel, palettePanel]}
+          <Note>{wide ? "Add titles on the left to start your ranking." : "Add titles to start your ranking."}</Note>
+        </View> : <RankingList key={currentKey} columns={wide && rankingWidth ? galleryColumns(rankingWidth) : undefined}
+          items={(ballot?.ranking ?? []).map((titleId) => {
+            const title = data.titles.find((t) => t.id === titleId);
+            return {
+              id: titleId, label: title?.name ?? "Unavailable title", author: title?.author ?? "",
+              coverUrl: title?.coverUrl ?? null, isbn: title?.isbn ?? "",
+              kitLabels: title ? titleLabelSummary(title, labelById) : "Title unavailable.",
+              clubRead: club.history.includes(titleId),
+            };
+          })}
+          disabled={editingDisabled}
+          onReorder={(from, to) => changeBallot((current) => moveInRanking(current, from, to))}
+          onRemove={removeSelection} onShowDetails={setDetailTitleId} />}
       </View>
-      <Card soft>
-        <Label>Save choices</Label>
-        {(syncRefreshError || sync.status.state === "error") && (
-          <Note>
-            {syncRefreshError ? `Unable to refresh choices: ${syncRefreshError}` : sync.status.state === "error" ? sync.status.message : ""}
-          </Note>
-        )}
+    </ScrollView>
+  </View>;
+  const markedRead = clubRead.filter((title) => ballot?.marks[title.id]);
+  const palette = <View key="palette" style={[styles.column, !wide && tab === "ranking" && styles.hidden]} onLayout={(event) => setPaletteWidth(event.nativeEvent.layout.width)}>
+    {data.titles.length === 0 ? <Note>No shared titles are available. Staff can add titles in the Catalog.</Note> :
+      <TitleGallery titles={data.titles.filter((title) => !club.history.includes(title.id))}
+        labels={data.kitLabels} marks={ballot?.marks ?? {}} disabled={editingDisabled}
+        columns={wide && paletteWidth ? galleryColumns(paletteWidth) : undefined}
+        tab={tab === "ranking" ? "browse" : tab} onTab={wide ? setTab : undefined}
+        labelIds={activeLabels} filterOpen={filterOpen} onFilter={() => show(filterOpen ? null : "filter")}
+        onMark={mark} onShowDetails={setDetailTitleId}
+        footer={clubRead.length > 0 && <>
+          <Note>{`${clubRead.length} ${clubRead.length === 1 ? "title your club has already read is" : "titles your club has already read are"} not shown.`}</Note>
+          {markedRead.map((title) => <Actions key={title.id}>
+            <Text>{title.name}: existing mark {ballot?.marks[title.id]}</Text>
+            <Action title="Clear existing mark" disabled={editingDisabled} onPress={() => mark(title.id, null)} />
+          </Actions>)}
+        </>} />}
+  </View>;
+
+  const votingChip = <StatusChip tone={status.editable ? "info" : "warning"}>{status.deadline ?? status.label}</StatusChip>;
+  const markCount = (value: Mark) => data.titles.filter((title) => !club.history.includes(title.id) && ballot?.marks[title.id] === value).length;
+  return <WorkspacePage title="Preferences" scroll={false} panel={pagePanel} banner={banner}
+    context={<>
+      <MenuButton title={cycle.name} label="Cycle" disabled={draftSaving} items={data.cycles.map((item) => ({ title: item.name, selected: item.id === cycle.id, onPress: () => onCycle(item.id) }))} />
+      {clubs.length > 1 ? <MenuButton title={club.name} label="Club" disabled={draftSaving} items={clubs.map((item) => ({ title: item.name, selected: item.id === club.id, onPress: () => onClub(item.id) }))} />
+        : <Text numberOfLines={1} style={styles.clubName}>{club.name}</Text>}
+      {(hasRail || saveTone !== "neutral") && <StatusChip tone={saveTone} live>{saveText}</StatusChip>}
+      {wide && !pagePanel && votingChip}
+    </>}
+    actions={<>
+      {isLeader && hasRail && <Action title="Leader review" expanded={leaderOpen} onPress={() => { setPanel(null); setLeaderOpen(!leaderOpen); }} />}
+      <OverflowMenu label="Preferences actions" items={[
+        ...(isLeader && !hasRail ? [{ title: "Leader review", onPress: () => { setPanel(null); setLeaderOpen(true); } }] : []),
+        { title: "Save automatically", selected: mode === "auto", disabled: modeLocked, onPress: () => requestMode("auto") },
+        { title: "Save when I’m ready", detail: "Keeps changes on this device until you save", selected: mode === "draft", disabled: modeLocked, onPress: () => requestMode("draft") },
+        { title: "How this works", icon: "help", onPress: () => show("help") },
+      ]} />
+    </>}
+    toolbar={wide ? undefined : <Toolbar>
+      <Segmented label="Preferences view" value={tab} onChange={setTab} options={[{ value: "browse", title: "Add titles" }, { value: "ranking", title: `Ranking (${selectedCount})` },
+        { value: "wont", title: `Won’t read (${markCount("wont")})` }, { value: "read", title: `Already read (${markCount("read")})` }]} />
+      {votingChip}
+    </Toolbar>}
+    footer={undo || draftBar ? <View style={styles.footer}>{undo}{draftBar}</View> : undefined}>
+    <Modal transparent visible={!!pendingNavigation} onRequestClose={() => setPendingNavigation(null)} accessibilityLabel="Discard unsaved choices">
+      <View style={styles.backdrop}><View style={styles.dialog}>
+        <Label>Discard unsaved changes?</Label>
+        <Note>Unsaved choices or ranking changes will be lost. Changes already saved on the server remain.</Note>
+        <Actions><Action tone="danger" title="Discard and leave" onPress={() => { const next = pendingNavigation; setAllowLeaving(true); setPendingNavigation(null); next?.(); }} />
+          <Action title="Keep editing" onPress={() => setPendingNavigation(null)} /></Actions>
+      </View></View>
+    </Modal>
+    <Modal transparent visible={!!draftAction} onRequestClose={() => setDraftAction(null)} accessibilityLabel="Resolve draft changes">
+      <View style={styles.backdrop}><View style={styles.dialog}>
+        <Label>{draftAction === "autosave" ? "Switch to autosave?" : "Discard this draft?"}</Label>
+        <Note>{draftAction === "autosave"
+          ? `${stagedCount} unsaved ${stagedCount === 1 ? "draft" : "drafts"} across your clubs and cycles. Save all or discard all before switching.`
+          : "Your local changes for this club and cycle will be lost."}</Note>
         <Actions>
-          <Action
-            tone="primary"
-            title={mode === 'draft' ? 'Save current draft' : sync.status.state === "error" ? "Retry saving" : "Save choices now"}
-            disabled={
-              draftSaving || sync.status.state === "saving" || syncRefreshing ||
-              (mode === 'draft' ? !currentDraft || !!currentDraft.issue || !editable || !isMember :
-                sync.status.state !== "error" && (!editable || !isMember))
-            }
-            onPress={saveChoices}
-          />
-          {mode === 'draft' && currentDraft && <Action title="Discard current draft" disabled={draftSaving} onPress={() => setDraftAction('discard')} />}
-          {mode === 'draft' && currentDraft?.issue && <Action title="Refresh to reconcile" disabled={draftSaving} onPress={() => { void reconcileDraft(); }} />}
-          {mode === 'auto' && (sync.status.state === "error" || syncRefreshError) && (
-            <Action
-              title="Refresh"
-              disabled={syncRefreshing}
-              onPress={refreshChoices}
-            />
-          )}
+          {draftAction === "autosave" && <Action title="Save all" tone="primary" onPress={() => {
+            setDraftAction(null); void saveStaged(controller.stagedKeys(), true);
+          }} />}
+          <Action tone="danger" title={draftAction === "autosave" ? "Discard all" : "Discard draft"} onPress={() => {
+            const all = draftAction === "autosave";
+            setDraftAction(null); void discardStaged(all ? controller.stagedKeys() : [currentKey], all);
+          }} />
+          <Action title="Cancel" onPress={() => setDraftAction(null)} />
         </Actions>
-        {mode === 'draft' && currentDraft?.issue && <Note>{currentDraft.issue}</Note>}
-      </Card>
-      {isLeader && (
-        <Card soft>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: leaderOpen }} onPress={() => setLeaderOpen(!leaderOpen)} style={styles.panelHeader}>
-            <Label>{leaderOpen ? "▾" : "▸"} Leader review · {club.name}</Label>
-            <Note>{Object.prototype.hasOwnProperty.call(cycle.finalized, club.id) ? "Finalized" : "Not finalized"}</Note>
-          </Pressable>
-          {leaderOpen && <>
-          {leaderError ? <><Text>{leaderError}</Text><Action title="Retry club rankings" onPress={() => setLeaderRetry((value) => value + 1)} /></> :
-          !leaderReady ? <Note>Loading club rankings...</Note> : <>
-          <Note>
-            Member rankings are combined using points for each ranked
-            position. Ties are resolved by title ID. Finalizing saves a
-            shared club ordering; any ballot change invalidates it.
-          </Note>
-          {(
-            reviewRanking ??
-            cycle.finalized[club.id] ??
-            rankings(reviewData, cycle, club.id)
-          ).map((titleId, index, list) => (
-            <Actions key={titleId}>
-              <Text>
-                {index + 1}.{" "}
-                {data.titles.find((t) => t.id === titleId)?.name ??
-                  "Unavailable title"}
-              </Text>
-              <Action
-                title="↑"
-                accessibilityLabel={`Move ${data.titles.find((t) => t.id === titleId)?.name ?? "unavailable title"} up`}
-                disabled={!editable || shared.saving || index === 0}
-                onPress={() =>
-                  setReview({
-                    key: reviewKey,
-                    ranking: moved(list, index, -1),
-                  })
-                }
-              />
-              <Action
-                title="↓"
-                accessibilityLabel={`Move ${data.titles.find((t) => t.id === titleId)?.name ?? "unavailable title"} down`}
-                disabled={
-                  !editable || shared.saving || index === list.length - 1
-                }
-                onPress={() =>
-                  setReview({
-                    key: reviewKey,
-                    ranking: moved(list, index, 1),
-                  })
-                }
-              />
-            </Actions>
-          ))}
-          <Action
-            tone="primary"
-            title="Finalize club ranking"
-            disabled={!editable || shared.saving || syncRefreshing || !!syncRefreshError || sync.status.state === "saving" || sync.status.state === "error" || !!shared.error || !!currentDraft || draftSaving}
-            onPress={() => {
-              if (leaderFinalizingRef.current) return;
-              leaderFinalizingRef.current = true;
-              setLeaderFinalizing(true);
-              const order =
-                reviewRanking ??
-                cycle.finalized[club.id] ??
-                rankings(reviewData, cycle, club.id);
-              void shared
-                .mutate(() =>
-                  finalizeRanking(cycle.id, club.id, order, cycle.revision, data.selectedPersonId),
-                )
-                .then(() => setReview(null))
-                .catch(() => undefined)
-                .finally(() => { leaderFinalizingRef.current = false; setLeaderFinalizing(false); });
-            }}
-          />
-          {!editable && (
-            <Note>
-              Leader review is available only while preferences are open.
-            </Note>
-          )}
-          {editable && (syncRefreshing || syncRefreshError || sync.status.state === "saving" || sync.status.state === "error") && (
-            <Note>Save all choices and refresh successfully before finalizing.</Note>
-          )}
-          {editable && currentDraft && <Note>Save or discard this club and cycle&apos;s draft before finalizing.</Note>}
-          </>}
-          </>}
-        </Card>
-      )}
-    </>
-  );
+      </View></View>
+    </Modal>
+    {detailTitle && <TitleDetails title={detailTitle} labels={data.kitLabels} onClose={() => setDetailTitleId(null)} />}
+    <View style={wide ? styles.columns : styles.column}>{palette}{ranking}</View>
+  </WorkspacePage>;
 }
 
 const useStyles = makeStyles((colors) => ({
-  columns: { flexDirection: "row", alignItems: "flex-start", gap: 18 },
-  stacked: { gap: 18 },
-  column: { flex: 1, minWidth: 0 },
+  columns: { flex: 1, minHeight: 0, flexDirection: "row", gap: 20 },
+  column: { flex: 1, minWidth: 0, minHeight: 0 },
+  ranking: { borderLeftWidth: 1, borderLeftColor: colors.border, paddingLeft: 20 },
+  rankingContent: { paddingTop: 4, paddingHorizontal: 4, paddingBottom: 32 },
+  hidden: { display: "none" },
+  heading: { fontSize: 16, lineHeight: 22, fontWeight: "700", paddingVertical: 7 },
+  clubName: { flexShrink: 1, fontWeight: "600" },
+  footer: { gap: 8, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
+  draftBar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  draftText: { flexGrow: 1 },
   backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: "center", padding: 20 },
   dialog: { ...dialogPanel(colors), padding: 20, gap: 12, maxWidth: 600, width: "100%", alignSelf: "center" },
-  panelHeader: { gap: 4 },
-  toast: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, padding: 10, borderRadius: 8, backgroundColor: colors.sunken },
   empty: { alignItems: "center", gap: 4, padding: 24, borderWidth: 1, borderStyle: "dashed", borderColor: colors.controlBorder, borderRadius: 10, backgroundColor: colors.sunken },
   emptyTitle: { fontWeight: "700", color: colors.text, fontSize: 16 },
 }));

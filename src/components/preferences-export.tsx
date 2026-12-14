@@ -6,7 +6,7 @@ import { makePreferencesHtml } from '../domain/preferences-html';
 import type { PriorityMatrix } from '../domain/cycle-overview';
 import type { Cycle, Data } from '../domain/model';
 import { deliver, fontData, loadCovers } from './export-files';
-import { Action, Actions, Label, Note } from './ui';
+import { Action, Actions, Note } from './ui';
 import { Message } from './message';
 import { Text } from './text';
 
@@ -45,8 +45,7 @@ export function PreferencesExportActions({ data, cycle, matrix }: { data: Data; 
   }
   const disabled = busy || !matrix.clubIds.length || !matrix.rows.length;
   return <View style={{ gap: 8 }}>
-    <Label>Export preferences</Label>
-    <Note>{cycle.name} · {matrix.clubIds.length} shown clubs · {matrix.rows.length} visible titles. Exports show club rankings, with blank cells for unranked titles. Hidden titles are excluded; reviewing one club does not limit the export.</Note>
+    <Note>{`${cycle.name}: ${matrix.clubIds.length} clubs and ${matrix.rows.length} titles, as shown in All clubs. Hidden clubs and titles are left out.`}</Note>
     <Actions>
       <Action title={busy ? 'Preparing export…' : 'Export CSV'} disabled={disabled} onPress={() => { void exportFile('csv'); }} />
       <Action title={busy ? 'Preparing export…' : 'Export PDF'} disabled={disabled} onPress={() => { void exportFile('pdf'); }} />

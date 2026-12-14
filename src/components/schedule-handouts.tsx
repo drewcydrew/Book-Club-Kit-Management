@@ -39,19 +39,19 @@ export function ScheduleHandouts({ data, cycle, clubIds, unsaved, pending, disab
     } finally { busyRef.current = false; setBusy(false); }
   }
   return <View style={{ gap: 8 }}>
-    <Label>Generate handouts</Label>
-    <Note>One page per shown club for {cycle.name}, regardless of the selected view or title highlight. Unassigned meetings are included.     Choose the Overview or Compact layout, then choose what each page includes and a combined PDF or a ZIP of separate PDFs.</Note>
+    <Label>Club handouts</Label>
+    <Note>One page for each of the {clubIds.length} clubs shown in {cycle.name}, including unassigned meetings.</Note>
     <Actions>
       {formats.map((value) => <Action key={value} selected={value === format} title={`${formatLabels[value]} layout`} disabled={busy} onPress={() => setFormat(value)} />)}
     </Actions>
-        <ClubPdfOptionsPicker options={options} onToggle={toggle} />
+    <ClubPdfOptionsPicker options={options} onToggle={toggle} />
     {unsaved && <Note>These handouts include unsaved local schedule changes. Check them before sharing.</Note>}
     {pending && <Note>Unapplied editor selections are not included. Apply them first if needed.</Note>}
     <Actions>
       <Action title={busy ? 'Preparing handouts…' : 'Combined PDF'} disabled={disabled || busy || !clubIds.length} onPress={() => { void generate('pdf'); }} />
       <Action title={busy ? 'Preparing handouts…' : 'Separate PDFs (ZIP)'} disabled={disabled || busy || !clubIds.length} onPress={() => { void generate('zip'); }} />
     </Actions>
-    {!clubIds.length && <Note>Select clubs in Clubs shown to generate handouts.</Note>}
+    {!clubIds.length && <Note>Select clubs in Clubs to generate handouts.</Note>}
     {message ? <Text>{message}</Text> : null}
     {error ? <Message>Unable to generate handouts: {error}</Message> : null}
   </View>;
