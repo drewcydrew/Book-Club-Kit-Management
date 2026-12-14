@@ -89,10 +89,10 @@ function scheduleChanges(before, after) {
 async function restorePlan(c, checkpointId, { clubId = null } = {}) {
   const checkpoint = (await c.query('SELECT id,cycle_id AS "cycleId",payload FROM schedule_checkpoints WHERE id=$1', [checkpointId])).rows[0];
   if (!checkpoint) throw new HttpError(404, 'Checkpoint not found.');
-  const cycle = (await c.query(`SELECT id,name,status,revision,to_char(deadline,'YYYY-MM-DD') AS deadline,
+  const cycle = (await c.query(`SELECT id,name,is_active AS active,revision,
     to_char(starts_on,'YYYY-MM') AS "startMonth",to_char(ends_on,'YYYY-MM') AS "endMonth",archived_at IS NOT NULL AS archived FROM cycles WHERE id=$1 FOR UPDATE`, [checkpoint.cycleId])).rows[0];
-  if (!cycle) throw new HttpError(409, 'The cycle this checkpoint belongs to has been deleted, so it cannot be restored here.');
-  if (cycle.archived) throw new HttpError(409, 'This cycle is archived. Restore the cycle before restoring its schedule.');
+  if (!cycle) throw new HttpError(409, 'The plan this checkpoint belongs to has been deleted, so it cannot be restored here.');
+  if (cycle.archived) throw new HttpError(409, 'This plan is archived. Restore the plan before restoring its schedule.');
   delete cycle.archived;
   const current = await readSchedule(c, cycle.id);
   const ofClub = (row) => clubId === null || row.clubId === clubId;
@@ -120,16 +120,13 @@ async function restorePlan(c, checkpointId, { clubId = null } = {}) {
     if (reason) dropped.push({ kind: 'assignment', id: a.id, clubId: a.clubId, slotId: a.slotId, kitId: a.kitId, reason });
     return !reason;
   });
-  if (!['collecting', 'drafted', 'published'].includes(cycle.status)) {
-    throw new HttpError(409, 'Start collecting preferences on this cycle before restoring a schedule into it.');
-  }
   // For a single club, the other clubs' live meetings and assignments are part of the target.
   const others = { slots: current.slots.filter((s) => !ofClub(s)), assignments: current.assignments.filter((a) => !ofClub(a)) };
   const proposal = draftProposal(current, [...others.slots, ...restoredSlots], `${checkpointId}:${clubId ?? ''}:${cycle.revision}`,
     [...others.assignments, ...restoredAssignments].map((a) => ({ ...a, cycleId: cycle.id })));
   const draft = (await c.query('SELECT revision,updated_at AS "updatedAt" FROM cycle_working_drafts WHERE cycle_id=$1 FOR UPDATE', [cycle.id])).rows[0] ?? null;
   const settings = (await c.query('SELECT loan_days,buffer_days FROM lending_settings WHERE singleton=true')).rows[0];
-  const { warnings, inputs } = await scheduleWarnings(c, { cycleId: cycle.id, cycleStatus: cycle.status, assignments: proposal.assignments, settings });
+  const { warnings, inputs } = await scheduleWarnings(c, { cycleId: cycle.id, active: cycle.active, assignments: proposal.assignments, settings });
   const changes = scheduleChanges(current, proposal.after);
   const token = hash({ checkpointId, clubId, cycle, current, proposal, dropped, draft, settings, warnings, inputs });
   return { checkpointId, clubId, cycle, proposal, draft, dropped, warnings, changes, token };

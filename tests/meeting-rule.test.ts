@@ -118,7 +118,6 @@ test('moving a dated meeting validates against its new date and supports a manua
   assert.ok(!('error' in manual));
   assert.equal(manual.assignments[0].ready, '2027-01-04');
   assert.ok('error' in moveSlotDate({ base: data, cycle, assignments: generated.assignments }, 'jan', '2027-01-11', '2027-01-12'));
-  assert.ok('error' in moveSlotDate({ base: data, cycle, assignments: generated.assignments }, 'jan', '2027-01-11', '2026-11-30'));
 
   const reset = moveSlotDate({ base: data, cycle: manual.cycle, assignments: manual.assignments }, 'jan', '2027-01-18');
   assert.ok(!('error' in reset));
@@ -147,7 +146,7 @@ test('reconcile re-dates a meeting to the current rule and recalculates its loan
   assert.equal(moved.ready, pickupDate('2027-01-21', data.clubs[0]));
 });
 
-test('reconcile leaves locked assignments and meetings that would fall on or before the deadline unchanged', () => {
+test('reconcile ignores the voting deadline and leaves locked assignments unchanged', () => {
   const data = seed();
   data.clubs = [{ ...data.clubs[0], history: [], meetingWeekday: 4 as const, meetingOccurrence: 3 as const }];
   data.kits = data.kits.filter((kit) => kit.id === 'k1');
@@ -158,10 +157,7 @@ test('reconcile leaves locked assignments and meetings that would fall on or bef
   data.cycles = [cycle];
   const assignment: Assignment = { id: 'a', cycleId: cycle.id, slotId: 'jan', clubId: 'c1', kitId: 'k1',
     ready: '2026-12-21', meeting: '2027-01-11', due: '2027-01-18', locked: false };
-  const deadlineBlocked = reconcileSchedule({ base: data, cycle, assignments: [assignment] });
-  assert.deepEqual(deadlineBlocked.changes, []);
-  assert.equal(deadlineBlocked.cycle.slots[0].meeting, '2027-01-11');
-  assert.equal(deadlineBlocked.skipped.length, 1);
+  assert.equal(reconcileSchedule({ base: data, cycle, assignments: [assignment] }).cycle.slots[0].meeting, '2027-01-21');
 
   const lockedCycle = { ...cycle, deadline: '2026-12-01' };
   data.cycles = [lockedCycle];
@@ -234,7 +230,7 @@ test('staff calendar kind filter hides pickup and return markers but keeps meeti
   assert.deepEqual(january.undated.map((meeting) => meeting.slotId), ['undated']);
 });
 
-test('both generation modes respect rule dates, deadline, staged dates and actual loan overlap', () => {
+test('both generation modes respect rule dates, staged dates and actual loan overlap', () => {
   const data = seed();
   data.clubs = data.clubs.map((club) => ({ ...club, history: [], meetingWeekday: 1, meetingOccurrence: 1 }));
   data.kits = data.kits.filter((kit) => kit.id === 'k1');
@@ -259,10 +255,5 @@ test('both generation modes respect rule dates, deadline, staged dates and actua
     const staged = { ...first, meeting: '2027-01-11', ready: '2026-12-21', due: '2027-01-18' };
     const regenerated = draft({ ...data, assignments: [staged] }, cycle, false, undefined, mode);
     assert.equal(regenerated.assignments.find((a) => a.slotId === 'jan')?.meeting, '2027-01-11');
-    const blockedCycle = { ...cycle, deadline: '2026-12-24' };
-    const blocked = draft({ ...data, cycles: [blockedCycle] }, blockedCycle, false, undefined, mode);
-    assert.ok(!blocked.assignments.some((a) => a.slotId === 'jan'));
-    assert.ok(blocked.problems.some((problem) => problem.includes('the pickup date 2026-12-07 must be after the preference deadline')));
-    data.clubs[1].meetingOccurrence = 4;
   }
 });

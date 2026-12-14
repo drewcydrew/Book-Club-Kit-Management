@@ -74,10 +74,6 @@ export function dateRegeneratedSlots(data: Data, cycle: Cycle, excludedClubIds: 
       problems.push(`${club.name} in ${slot.month}: the club meeting rule is invalid. Check the club details.`);
       return slot;
     }
-    if (date <= cycle.deadline) {
-      problems.push(`${club.name} in ${slot.month}: the meeting date ${date} must be after the preference deadline. Adjust the meeting date or deadline.`);
-      return slot;
-    }
     return { ...slot, meeting: date };
   });
   return { cycle: { ...cycle, slots }, problems };

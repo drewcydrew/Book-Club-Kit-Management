@@ -12,6 +12,8 @@ const UNSHARED_TABLES = new Set(['library_services', 'schema_migrations', 'sched
 const IMPLIED_FOREIGN_KEYS = [
   { child_table: 'kit_label_assignments', child_column: 'kit_id', parent_table: 'kits', parent_column: 'id' },
   { child_table: 'kit_label_assignments', child_column: 'label_id', parent_table: 'kit_labels', parent_column: 'id' },
+  // Deliberately not a foreign key, because a loan outlives its assignment.
+  { child_table: 'kit_loans', child_column: 'assignment_id', parent_table: 'schedule_assignments', parent_column: 'id' },
 ];
 
 function quoteIdent(name) {

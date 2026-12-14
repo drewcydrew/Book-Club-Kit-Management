@@ -4,6 +4,8 @@ import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-n
 import { useNavigationGuard } from '../components/navigation-guard';
 import { SearchPicker } from '../components/search-picker';
 import { LibraryServiceSetup } from '../components/library-service-setup';
+import { MenuHost } from '../components/menu';
+import { PlansSection } from '../components/plans/plans-section';
 import { Action, Actions, Card, Field, Label, Note, Page, useUiStyles } from '../components/ui';
 import { id } from '../domain/logic';
 import type { Library, Person, Role } from '../domain/model';
@@ -41,7 +43,7 @@ export default function Admin() {
         <Action title="Retry" onPress={() => { void refreshUsers().catch(() => undefined); }} /></>}
     </View>
   </ScrollView>;
-  return <ScreenGate staffOnly><AdminContent /></ScreenGate>;
+  return <ScreenGate staffOnly><MenuHost><AdminContent /></MenuHost></ScreenGate>;
 }
 
 function AdminContent() {
@@ -144,14 +146,16 @@ function AdminContent() {
   }
 
   if (!canManage) return <Page title="Admin">
+    {person && <PlansSection data={data} admin={false} />}
     <Card>
-      <Label>Admin controls</Label>
-      <Note>{person ? 'Sign in from Account settings, at the top right, to manage users and lending settings.' : 'Choose a user on Home.'}</Note>
+      <Label>Users and lending settings</Label>
+      <Note>{person ? 'Only administrators can change these. Sign in from Account settings, at the top right, with an administrator account.' : 'Choose a user on Home.'}</Note>
     </Card>
     {message ? <Text>{message}</Text> : null}
   </Page>;
 
   return <Page title="Admin">
+    <PlansSection data={data} admin />
     {user && <LibraryServiceSetup />}
     <Card>
       <Label>Shared users · {data.people.length} users</Label>
@@ -254,7 +258,7 @@ function SharedLibrarySettings({ library }: { library: Library }) {
       .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to save settings.'));
   }
   return <Card><Label>Shared library and lending settings</Label>
-    <Note>Existing assignments keep their loan dates. If a longer buffer conflicts with them, clear the affected schedules on Cycles first.</Note>
+    <Note>Existing assignments keep their loan dates. If a longer buffer conflicts with the active plan, change those meetings in Schedule first.</Note>
     <Field label="Library name" value={name} onChangeText={setName} />
     <Field label="Branches (comma separated)" value={branches} onChangeText={setBranches} />
     <Field label="Loan length in days" value={loan} onChangeText={setLoan} />

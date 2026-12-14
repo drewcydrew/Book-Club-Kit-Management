@@ -8,7 +8,7 @@ const { takeCheckpoint } = require('./checkpoint-util');
 const MAX_ASSIGNMENTS = 5000;
 const found = (rows, key, label) => { const row = rows.get(key); if (!row) throw new HttpError(404, `${label} not found.`); return row; };
 
-// Validates the shape of a proposed schedule for one cycle: the full assignment list plus
+// Validates the shape of a proposed schedule for one plan: the full assignment list plus
 // meeting additions, removals and date changes relative to the live schedule. Used both by
 // direct saves and to check working drafts before they are stored.
 function parseProposal(b, cycleId) {
@@ -18,7 +18,7 @@ function parseProposal(b, cycleId) {
     object(a);
     const item = { id:id(a.id),cycleId:id(a.cycleId,'cycleId'),slotId:id(a.slotId,'slotId'),clubId:id(a.clubId,'clubId'),kitId:id(a.kitId,'kitId'),
       ready:date(a.ready,'ready'),meeting:date(a.meeting,'meeting'),due:date(a.due,'due'),locked:boolean(a.locked,'locked') };
-    if (item.cycleId !== cycleId || item.ready > item.meeting || item.meeting > item.due) throw new HttpError(400,'Assignment dates or cycle are invalid.');
+    if (item.cycleId !== cycleId || item.ready > item.meeting || item.meeting > item.due) throw new HttpError(400,'Assignment dates or plan are invalid.');
     return item;
   });
   unique(assignments.map((a) => a.id),'assignments'); unique(assignments.map((a) => a.slotId),'slots');
@@ -39,19 +39,19 @@ function parseProposal(b, cycleId) {
   return { unlockIds, assignments, newSlots, removedSlotIds, datedSlots };
 }
 
-// Validates a proposal against the live schedule inside the caller's transaction and, unless
-// validateOnly, replaces the cycle's live meetings and assignments with it after taking a
-// checkpoint. Returns { warnings, token } when validating, or { revision } when saved.
+// Validates a proposal against the plan's saved schedule inside the caller's transaction and,
+// unless validateOnly, replaces its meetings and assignments after taking a checkpoint. Only the
+// active plan must have a kit for every meeting. Returns { warnings, token, slots } when
+// validating, or { revision } when saved.
 async function applySchedule(c, cycleId, proposal, { revision: rev, publish, basis = null, validateOnly, validationToken, acknowledge, createdBy }) {
   const { unlockIds, assignments, newSlots, removedSlotIds, datedSlots } = proposal;
-  const cycle = await one(c,`SELECT revision,status,to_char(deadline,'YYYY-MM-DD') AS deadline,to_char(starts_on,'YYYY-MM') AS "startMonth",to_char(ends_on,'YYYY-MM') AS "endMonth" FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE`,[cycleId],'Cycle'); stale(cycle.revision,rev);
-  if (!['collecting','drafted','published'].includes(cycle.status)) throw new HttpError(409,'Cycle must be collecting before drafting.');
-  if (cycle.status === 'published' && !publish) throw new HttpError(409,'A published schedule cannot be reverted to a draft.');
+  const cycle = await one(c,`SELECT revision,is_active AS active,to_char(starts_on,'YYYY-MM') AS "startMonth",to_char(ends_on,'YYYY-MM') AS "endMonth" FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE`,[cycleId],'Plan'); stale(cycle.revision,rev);
+  if (cycle.active && !publish) throw new HttpError(409,'Changes to the active plan must be published.');
   const settings = await one(c,'SELECT loan_days,buffer_days FROM lending_settings WHERE singleton=true',[],'Settings');
   if (basis) {
     const sortIds = (rows) => rows.sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     const currentBasis = {
-      cycles:sortIds((await c.query('SELECT id,revision FROM cycles WHERE archived_at IS NULL ORDER BY id FOR SHARE')).rows),
+      cycles:[{ id:cycleId, revision:cycle.revision }],
       kits:sortIds((await c.query('SELECT id,revision FROM kits ORDER BY id FOR SHARE')).rows),
       clubs:sortIds((await c.query('SELECT id,revision FROM clubs WHERE archived_at IS NULL ORDER BY id FOR SHARE')).rows),
       settings:(await c.query('SELECT revision FROM lending_settings WHERE singleton=true')).rows[0].revision,
@@ -80,7 +80,7 @@ async function applySchedule(c, cycleId, proposal, { revision: rev, publish, bas
   for (const s of newSlots) {
     if (!activeClubs.has(s.clubId)) throw new HttpError(409,'A new meeting belongs to a club that is archived or no longer exists. Refresh and review the draft.');
     if (cycleSlotIds.has(s.id)) throw new HttpError(409,'A new meeting reuses an existing id. Refresh and retry.');
-    if (s.month < cycle.startMonth || s.month > cycle.endMonth) throw new HttpError(400,'The month must fall within the cycle range.');
+    if (s.month < cycle.startMonth || s.month > cycle.endMonth) throw new HttpError(400,'The month must fall within the plan.');
     if (kept.some((k) => k.clubId === s.clubId && k.month === s.month)) throw new HttpError(409,'This club already has a meeting in that month.');
   }
   const slots = [...kept, ...newSlots.map((s) => ({ id:s.id, clubId:s.clubId, month:s.month, meeting:null }))];
@@ -89,8 +89,7 @@ async function applySchedule(c, cycleId, proposal, { revision: rev, publish, bas
     const slot = found(slotById,change.id,'Slot');
     if (change.meeting === null) { slot.meeting = null; continue; }
     const month = change.meeting.slice(0,7);
-    if (month < cycle.startMonth || month > cycle.endMonth) throw new HttpError(409,'The meeting must fall within the cycle range.');
-    if (change.meeting <= cycle.deadline) throw new HttpError(409,'A meeting must fall after the voting deadline.');
+    if (month < cycle.startMonth || month > cycle.endMonth) throw new HttpError(409,'The meeting must fall within the plan.');
     if (kept.some((k) => k.id !== slot.id && k.clubId === slot.clubId && k.month === month)) throw new HttpError(409,'This club already has a meeting in that month.');
     slot.month = month;
     slot.meeting = change.meeting;
@@ -102,23 +101,23 @@ async function applySchedule(c, cycleId, proposal, { revision: rev, publish, bas
     if (slot.meeting) {
       if (slot.meeting !== a.meeting) throw new HttpError(409,'Assignment does not match the meeting slot.');
     } else {
-      if (a.meeting.slice(0,7) !== slot.month || a.meeting <= cycle.deadline) throw new HttpError(409,'Assignment meeting must fall in the slot month and after the voting deadline.');
+      if (a.meeting.slice(0,7) !== slot.month) throw new HttpError(409,'Assignment meeting must fall in the slot month.');
       dateless.push({ slotId:a.slotId, meeting:a.meeting });
     }
   }
-  const { warnings, inputs:{ kits,history,existing,active,allOther,dbToday } } = await scheduleWarnings(c,{ cycleId,cycleStatus:cycle.status,assignments,settings });
-  if (publish) {
+  const { warnings, inputs:{ kits,history,existing,loans,dbToday } } = await scheduleWarnings(c,{ cycleId,active:cycle.active,assignments,settings });
+  if (cycle.active) {
     if (!slots.length || slots.length !== assignments.length) throw new HttpError(409,'Every meeting needs an assignment before publication.');
   }
-  const token = createHash('sha256').update(JSON.stringify({ cycleId,cycle,settings,assignments,unlockIds,publish,basis,slots,newSlots,removedSlotIds,datedSlots,kits,history,existing,locked,active,allOther,dbToday,warnings })).digest('hex');
-  if (validateOnly) return { warnings, token };
+  const token = createHash('sha256').update(JSON.stringify({ cycleId,cycle,settings,assignments,unlockIds,publish,basis,slots,newSlots,removedSlotIds,datedSlots,kits,history,existing,locked,loans,dbToday,warnings })).digest('hex');
+  if (validateOnly) return { warnings, token, slots };
   if (validationToken === undefined) {
     if (unlockIds.length) throw new HttpError(409,'Validate and confirm unlocked assignments before saving.');
     if (warnings.length) throw new HttpError(409,'Validate the schedule and review its warnings before saving.');
   } else if (typeof validationToken !== 'string' || validationToken !== token || (warnings.length && acknowledge !== true)) {
     throw new HttpError(409,'Schedule validation changed or warnings were not acknowledged. Review and validate again.');
   }
-  await takeCheckpoint(c,cycleId,{ reason:publish?'before_publish':'before_save', createdBy });
+  await takeCheckpoint(c,cycleId,{ reason:cycle.active?'before_publish':'before_save', createdBy });
   await c.query('DELETE FROM schedule_assignments WHERE cycle_id=$1',[cycleId]);
   if (removedSlotIds.length) await c.query('DELETE FROM meeting_slots WHERE cycle_id=$1 AND id=ANY($2)',[cycleId,removedSlotIds]);
   for (const s of newSlots) await c.query('INSERT INTO meeting_slots(id,cycle_id,club_id,month,meeting) VALUES($1,$2,$3,$4,NULL)',[s.id,cycleId,s.clubId,s.month]);
@@ -128,7 +127,7 @@ async function applySchedule(c, cycleId, proposal, { revision: rev, publish, bas
   await c.query(`INSERT INTO schedule_assignments(id,cycle_id,slot_id,club_id,kit_id,ready,meeting,due,locked)
     SELECT * FROM unnest($1::text[],$2::text[],$3::text[],$4::text[],$5::text[],$6::date[],$7::date[],$8::date[],$9::boolean[])`,
     [column('id'),column('cycleId'),column('slotId'),column('clubId'),column('kitId'),column('ready'),column('meeting'),column('due'),column('locked')]);
-  return { revision:(await c.query('UPDATE cycles SET status=$2,revision=revision+1 WHERE id=$1 RETURNING revision',[cycleId,publish?'published':'drafted'])).rows[0].revision };
+  return { revision:(await c.query('UPDATE cycles SET revision=revision+1 WHERE id=$1 RETURNING revision',[cycleId])).rows[0].revision };
 }
 
 async function schedule(req, res, validateOnly) {
@@ -136,7 +135,8 @@ async function schedule(req, res, validateOnly) {
   const options = { revision:expected(b.revision), publish:boolean(b.publish,'publish'), basis:b.basis === undefined ? null : object(b.basis),
     validateOnly, validationToken:b.validationToken, acknowledge:b.acknowledge, createdBy:req.auth?.uid };
   const proposal = parseProposal(b, cycleId);
-  res.json(await transaction((c) => applySchedule(c, cycleId, proposal, options)));
+  const { slots, ...result } = await transaction((c) => applySchedule(c, cycleId, proposal, options));
+  res.json(result);
 }
 router.post('/cycles/:cycleId/schedule/validate', (req,res) => schedule(req,res,true));
 router.put('/cycles/:cycleId/schedule', (req,res) => schedule(req,res,false));

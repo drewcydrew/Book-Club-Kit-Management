@@ -56,7 +56,7 @@ export function previousMonth(month: string): string {
   return addDays(`${month}-01`, -1).slice(0, 7);
 }
 
-// Pickup always falls within maxPickupOffsetDays of the previous meeting in the cycle. A cycle's first meeting has no
+// Pickup always falls within maxPickupOffsetDays of the previous meeting in the plan. A plan's first meeting has no
 // previous meeting, so its pickup uses the meeting's own rule applied to the month before. Either way, pickup
 // never shares a day with its meeting.
 export function pickupDate(meeting: string, club: Pick<Club, 'meetingWeekday' | 'meetingOccurrence' | 'pickupOffsetDays'>, previousMeeting?: string): string {

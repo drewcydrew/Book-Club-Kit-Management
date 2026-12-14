@@ -30,7 +30,7 @@ router.post('/cycles/:cycleId/checkpoints', async (req, res) => {
   const b = object(req.body); const cycleId = id(req.params.cycleId);
   const label = text(b.label, 'label', true, 200);
   const created = await transaction(async (c) => {
-    await one(c, 'SELECT 1 FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE', [cycleId], 'Cycle');
+    await one(c, 'SELECT 1 FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE', [cycleId], 'Plan');
     const checkpointId = await takeCheckpoint(c, cycleId, { kind: 'manual', reason: 'manual', label, createdBy: req.auth?.uid });
     return one(c, `SELECT ${columns} FROM ${source} WHERE sc.id=$1`, [checkpointId], 'Checkpoint');
   });
@@ -38,7 +38,7 @@ router.post('/cycles/:cycleId/checkpoints', async (req, res) => {
 });
 
 const preview = ({ checkpointId, clubId, cycle, proposal, draft, dropped, warnings, changes, token }) => ({
-  checkpointId, clubId, cycleId: cycle.id, cycleRevision: cycle.revision, cycleStatus: cycle.status,
+  checkpointId, clubId, cycleId: cycle.id, cycleRevision: cycle.revision, active: cycle.active,
   restored: { slots: proposal.after.slots.length, assignments: proposal.assignments.length },
   replacesDraft: !!draft, draftUpdatedAt: draft?.updatedAt ?? null, dropped, warnings, changes, token,
 });

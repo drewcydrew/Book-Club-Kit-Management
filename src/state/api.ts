@@ -1,4 +1,4 @@
-import type { ArchivedClub, ArchivedCycle, Assignment, Ballot, Club, Cycle, Event, Kit, KitLabel, Library, Mark, Membership, Person, Title } from '../domain/model';
+import type { ArchivedClub, ArchivedCycle, Assignment, Ballot, Club, Cycle, Event, Kit, KitLabel, KitLoan, Library, Mark, Membership, Person, PlanDraft, Slot, Title } from '../domain/model';
 import type { AssignmentIssue } from '../domain/assignment-issue';
 import type { DraftPayload } from '../domain/schedule-draft';
 import type { ScheduleChange } from '../domain/schedule-diff';
@@ -24,9 +24,10 @@ export type SharedData = {
   kitLabels: KitLabel[];
   clubs: SharedClub[];
   links: ClubKit[];
-  // Staff views only: Clubs lists archived clubs, Cycles lists archived cycles.
+  // Staff views only: Clubs lists archived clubs, Admin lists archived plans and saved drafts.
   archivedClubs?: ArchivedClub[];
   archivedCycles?: ArchivedCycle[];
+  planDrafts?: PlanDraft[];
 };
 
 export class ApiError extends Error {
@@ -61,7 +62,11 @@ function isTitle(value: unknown): value is SharedTitle {
 function isKit(value: unknown): value is SharedKit {
   return isObject(value) && isString(value.id) && isString(value.titleId) && isString(value.barcode) &&
     isString(value.branch) && isNumber(value.copies) && isString(value.extras) && isStringArray(value.components) && isStringArray(value.labelIds) &&
-    ['available', 'reserved', 'out', 'inspection', 'unavailable'].includes(String(value.status)) && isNumber(value.revision);
+    ['available', 'reserved', 'out', 'inspection', 'unavailable'].includes(String(value.status)) && isNumber(value.revision) &&
+    (value.loan === undefined || value.loan === null || isLoan(value.loan));
+}
+function isLoan(value: unknown): value is KitLoan {
+  return isObject(value) && [value.clubId, value.ready, value.due, value.assignmentId].every((item) => item === null || isString(item));
 }
 function isKitLabel(value: unknown): value is KitLabel {
   return isObject(value) && isString(value.id) && (value.category === 'genre' || value.category === 'vibe') &&
@@ -102,9 +107,9 @@ function isStringMap(value: unknown): value is Record<string, string[]> {
   return isObject(value) && Object.values(value).every(isStringArray);
 }
 function isCycle(value: unknown): value is Cycle {
-  return isObject(value) && isString(value.id) && isString(value.name) && isString(value.deadline) &&
+  return isObject(value) && isString(value.id) && isString(value.name) && (value.deadline === null || isString(value.deadline)) &&
     isString(value.startsOn) && isString(value.endsOn) &&
-    ['open', 'collecting', 'drafted', 'published'].includes(String(value.status)) && isNumber(value.revision) &&
+    typeof value.active === 'boolean' && typeof value.votingOpen === 'boolean' && typeof value.wasActive === 'boolean' && isNumber(value.revision) &&
     Array.isArray(value.slots) && value.slots.every(isSlot) && isStringMap(value.finalized);
 }
 function isBallot(value: unknown): value is Ballot {
@@ -242,7 +247,8 @@ function parseShared(shared: unknown, path: string): SharedData {
       !Array.isArray(shared.clubs) || !shared.clubs.every(isClub) ||
       !Array.isArray(shared.links) || !shared.links.every(isLink) ||
       (shared.archivedClubs !== undefined && (!Array.isArray(shared.archivedClubs) || !shared.archivedClubs.every(isArchivedClub))) ||
-      (shared.archivedCycles !== undefined && (!Array.isArray(shared.archivedCycles) || !shared.archivedCycles.every(isArchivedCycle)))) {
+      (shared.archivedCycles !== undefined && (!Array.isArray(shared.archivedCycles) || !shared.archivedCycles.every(isArchivedCycle))) ||
+      (shared.planDrafts !== undefined && (!Array.isArray(shared.planDrafts) || !shared.planDrafts.every(isPlanDraft)))) {
     throw new Error(`Server returned invalid data for ${path}.`);
   }
   return {
@@ -252,6 +258,7 @@ function parseShared(shared: unknown, path: string): SharedData {
     clubs: shared.clubs, links: shared.links,
     ...(shared.archivedClubs ? { archivedClubs: shared.archivedClubs } : {}),
     ...(shared.archivedCycles ? { archivedCycles: shared.archivedCycles } : {}),
+    ...(shared.planDrafts ? { planDrafts: shared.planDrafts } : {}),
   };
 }
 
@@ -263,7 +270,10 @@ function isArchivedClub(value: unknown): value is ArchivedClub {
   return isArchived(value) && isString(value.branch);
 }
 function isArchivedCycle(value: unknown): value is ArchivedCycle {
-  return isArchived(value) && ['open', 'collecting', 'drafted', 'published'].includes(String(value.status));
+  return isArchived(value) && typeof value.wasActive === 'boolean';
+}
+function isPlanDraft(value: unknown): value is PlanDraft {
+  return isObject(value) && isString(value.cycleId) && isString(value.updatedAt) && isNumber(value.meetings) && isNumber(value.assigned);
 }
 
 export async function loadShared(): Promise<SharedData> {
@@ -276,7 +286,7 @@ export async function loadUsers(signal?: AbortSignal): Promise<Person[]> {
   return users;
 }
 
-export type ViewScope = 'home' | 'preferences' | 'schedule' | 'catalog' | 'clubs' | 'cycles' | 'circulation' | 'admin';
+export type ViewScope = 'home' | 'preferences' | 'schedule' | 'catalog' | 'clubs' | 'circulation' | 'admin';
 
 export async function loadView(personId: string, scope: ViewScope, signal?: AbortSignal): Promise<SharedData> {
   const path = `/api/users/${encodeURIComponent(personId)}/views/${scope}`;
@@ -363,7 +373,7 @@ export type ClubDeletionPreview = {
   club: { id: string; name: string; revision: number };
   counts: { memberships: number; kitLinks: number; history: number; ballots: number; ballotMarks: number;
     finalizedGroups: number; finalizedRankings: number; slots: number; assignments: number; lockedAssignments: number };
-  cycles: { id: string; name: string; status: Cycle['status']; slots: number; assignments: number; remainingSlots: number }[];
+  cycles: { id: string; name: string; active: boolean; slots: number; assignments: number; remainingSlots: number }[];
   affectedKits: { id: string; barcode: string; status: 'out' | 'reserved' }[];
 };
 
@@ -379,8 +389,7 @@ function isClubDeletionPreview(value: unknown): value is ClubDeletionPreview {
   return ['memberships', 'kitLinks', 'history', 'ballots', 'ballotMarks', 'finalizedGroups', 'finalizedRankings', 'slots', 'assignments', 'lockedAssignments']
     .every((key) => isCount(counts[key])) &&
     Array.isArray(value.cycles) && value.cycles.every((cycle) => isObject(cycle) && isString(cycle.id) && isString(cycle.name) &&
-      ['open', 'collecting', 'drafted', 'published'].includes(String(cycle.status)) &&
-      isCount(cycle.slots) && isCount(cycle.assignments) && isCount(cycle.remainingSlots)) &&
+      typeof cycle.active === 'boolean' && isCount(cycle.slots) && isCount(cycle.assignments) && isCount(cycle.remainingSlots)) &&
     Array.isArray(value.affectedKits) && value.affectedKits.every((kit) => isObject(kit) && isString(kit.id) && isString(kit.barcode) &&
       (kit.status === 'out' || kit.status === 'reserved'));
 }
@@ -497,25 +506,70 @@ export async function searchIsbns(title: string): Promise<TitleSearchResult[]> {
   return value.results;
 }
 
-export async function saveCycle(cycle: Omit<Cycle, 'revision'> & Partial<Pick<Cycle, 'revision'>>): Promise<Cycle> {
-  const exists = cycle.revision !== undefined;
-  const value = await request(`/api/cycles${exists ? `/${encodeURIComponent(cycle.id)}` : ''}`, exists ? 'PUT' : 'POST',
-    exists ? { name: cycle.name, deadline: cycle.deadline, startsOn: cycle.startsOn, endsOn: cycle.endsOn, status: cycle.status, slots: cycle.slots, revision: cycle.revision }
-      : { id: cycle.id, name: cycle.name, deadline: cycle.deadline, startsOn: cycle.startsOn, endsOn: cycle.endsOn, status: cycle.status, slots: cycle.slots });
-  if (!isCycle(value)) throw new Error('Server returned an invalid cycle; refresh before retrying.');
+function requirePlan(value: unknown): Cycle {
+  if (!isCycle(value)) throw new Error('Server returned an invalid plan; refresh before retrying.');
   return value;
 }
 
-export async function reopenCycle(id: string, revision: number): Promise<Cycle> {
-  const value = await request(`/api/cycles/${encodeURIComponent(id)}/reopen`, 'POST', { revision, acknowledge: true });
-  if (!isCycle(value)) throw new Error('Server returned an invalid cycle; refresh before retrying.');
+// Plans are stored as cycles, so their addresses keep that name.
+const planPath = (id: string) => `/api/cycles/${encodeURIComponent(id)}`;
+
+export type NewPlan = Pick<Cycle, 'id' | 'name' | 'startsOn' | 'endsOn'> & { slots: Slot[] };
+
+// A new plan is inactive and closed to voting.
+export async function createPlan({ id, name, startsOn, endsOn, slots }: NewPlan): Promise<Cycle> {
+  return requirePlan(await request('/api/cycles', 'POST', { id, name, startsOn, endsOn, slots }));
+}
+
+// Changes a plan's name and months. Its meetings are left alone.
+export async function savePlan({ id, name, startsOn, endsOn, revision }: Pick<Cycle, 'id' | 'name' | 'startsOn' | 'endsOn' | 'revision'>): Promise<Cycle> {
+  return requirePlan(await request(planPath(id), 'PUT', { name, startsOn, endsOn, revision }));
+}
+
+// Opening voting needs a deadline. replace confirms closing it on the plan that has it now.
+export async function openVoting(id: string, revision: number, deadline: string, replace: boolean): Promise<Cycle> {
+  return requirePlan(await request(`${planPath(id)}/voting`, 'POST', { revision, open: true, deadline, replace }));
+}
+
+export async function closeVoting(id: string, revision: number): Promise<Cycle> {
+  return requirePlan(await request(`${planPath(id)}/voting`, 'POST', { revision, open: false }));
+}
+
+// "same" copies the meetings and kits. "new" takes new months and meetings, and leaves kits unassigned.
+export type DuplicatePlan = { mode: 'same'; name: string } | { mode: 'new'; name: string; startsOn: string; endsOn: string; slots: { clubId: string; month: string }[] };
+
+export async function duplicatePlan(id: string, revision: number, copy: DuplicatePlan): Promise<Cycle> {
+  return requirePlan(await request(`${planPath(id)}/duplicate`, 'POST', { revision, ...copy }));
+}
+
+// What activating a plan would do now. Dates can be a month when a meeting has no date yet.
+export type ActivationPreview = {
+  planId: string; planRevision: number; meetings: number; unassigned: number; firstMeeting: string | null; upcomingMeetings: number;
+  replaces: { id: string; name: string; nextMeeting: string | null; remaining: { clubId: string; meetings: number }[] } | null;
+  // neededOn is when the plan first needs a kit that won't be back in time.
+  kitsOut: { kitId: string; barcode: string; clubId: string | null; due: string | null; neededOn: string | null }[];
+  warnings: ScheduleValidation['warnings']; hasDraft: boolean; token: string;
+};
+
+function isActivationPreview(value: unknown): value is ActivationPreview {
+  return isObject(value) && isString(value.planId) && isNumber(value.planRevision) && isString(value.token) && isNumber(value.meetings) &&
+    isNumber(value.unassigned) && isNumber(value.upcomingMeetings) && isNullableString(value.firstMeeting) && Array.isArray(value.kitsOut) &&
+    Array.isArray(value.warnings) && (value.replaces === null || (isObject(value.replaces) && isString(value.replaces.name) && Array.isArray(value.replaces.remaining)));
+}
+
+export async function previewActivation(id: string, revision: number): Promise<ActivationPreview> {
+  const value = await request(`${planPath(id)}/activate/preview`, 'POST', { revision });
+  if (!isActivationPreview(value)) throw new Error('Server returned an invalid activation preview. Refresh before retrying.');
   return value;
+}
+
+// Makes the plan active straight away, in place of any other.
+export async function activatePlan(preview: ActivationPreview): Promise<Cycle> {
+  return requirePlan(await request(`${planPath(preview.planId)}/activate`, 'POST', { revision: preview.planRevision, token: preview.token, acknowledge: true }));
 }
 
 export async function discardCycleSchedule(id: string, revision: number): Promise<Cycle> {
-  const value = await request(`/api/cycles/${encodeURIComponent(id)}/discard-schedule`, 'POST', { revision, acknowledge: true });
-  if (!isCycle(value)) throw new Error('Server returned an invalid cycle; refresh before retrying.');
-  return value;
+  return requirePlan(await request(`${planPath(id)}/discard-schedule`, 'POST', { revision, acknowledge: true }));
 }
 
 export async function deleteCycle(id: string, revision: number): Promise<void> {
@@ -538,24 +592,6 @@ export async function saveSchedule(cycleId: string, assignments: Assignment[], r
 }
 
 export type ScheduleValidation = { token: string; warnings: { slotId: string; issue: AssignmentIssue }[] };
-export type ScheduleBasis = { cycles: { id: string; revision: number }[]; kits: { id: string; revision: number }[]; clubs: { id: string; revision: number }[]; settings: number };
-export type SlotChanges = { newSlots: { id: string; clubId: string; month: string }[]; removedSlotIds: string[]; datedSlots: { id: string; meeting: string | null }[] };
-export const noSlotChanges: SlotChanges = { newSlots: [], removedSlotIds: [], datedSlots: [] };
-
-export async function validateSchedule(cycleId: string, assignments: Assignment[], revision: number, publish: boolean, unlockIds: string[], basis?: ScheduleBasis, slotChanges: SlotChanges = noSlotChanges): Promise<ScheduleValidation> {
-  const value = await request(`/api/cycles/${encodeURIComponent(cycleId)}/schedule/validate`, 'POST', { assignments, revision, publish, unlockIds, ...slotChanges, ...(basis ? { basis } : {}) });
-  if (!isObject(value) || !isString(value.token) || !Array.isArray(value.warnings) ||
-      !value.warnings.every((warning: unknown) => isObject(warning) && isString(warning.slotId) && isObject(warning.issue) && isString(warning.issue.kind))) {
-    throw new Error('Server returned invalid schedule validation; refresh before retrying.');
-  }
-  return { token: value.token, warnings: value.warnings };
-}
-
-export async function saveValidatedSchedule(cycleId: string, assignments: Assignment[], revision: number, publish: boolean, unlockIds: string[], token: string, basis?: ScheduleBasis, slotChanges: SlotChanges = noSlotChanges): Promise<number> {
-  return requireRevision(await request(`/api/cycles/${encodeURIComponent(cycleId)}/schedule`, 'PUT',
-    { assignments, revision, publish, unlockIds, ...slotChanges, validationToken: token, acknowledge: true, ...(basis ? { basis } : {}) }));
-}
-
 export type WorkingDraft = { cycleId: string; baseRevision: number; revision: number; payload: DraftPayload; updatedBy: string | null; updatedAt: string };
 
 function isSlotChange(value: unknown): boolean {
@@ -574,7 +610,7 @@ function requireDraft(value: unknown): WorkingDraft {
 }
 const draftPath = (cycleId: string) => `/api/cycles/${encodeURIComponent(cycleId)}/draft`;
 
-// The cycle's working draft, or null when there is none.
+// The plan's working draft, or null when there is none.
 export async function loadDraft(cycleId: string, signal?: AbortSignal): Promise<WorkingDraft | null> {
   const value = await request(draftPath(cycleId), 'GET', undefined, undefined, signal);
   return value === null ? null : requireDraft(value);
@@ -605,7 +641,7 @@ export async function publishDraft(cycleId: string, revision: number, token: str
 }
 
 // Archiving: the server checkpoints affected schedules first, and refuses while a kit is out
-// on the club's or cycle's current loan.
+// on the club's current loan, or the plan is in use.
 export type ClubArchiveResult = { club: { id: string; revision: number }; removed: { cycles: number; slots: number; assignments: number } };
 export type ArchivedMeetings = { checkpointId: string; cycleId: string; cycleName: string; meetings: number; assignments: number };
 
@@ -615,7 +651,7 @@ export async function archiveClub(id: string, revision: number): Promise<ClubArc
   return value as ClubArchiveResult;
 }
 
-// Returns the checkpoints holding the club's meetings from when it was archived, per cycle.
+// Returns the checkpoints holding the club's meetings from when it was archived, per plan.
 export async function restoreClub(id: string, revision: number): Promise<ArchivedMeetings[]> {
   const value = await request(`/api/clubs/${encodeURIComponent(id)}/restore`, 'POST', { revision });
   if (!isObject(value) || !Array.isArray(value.checkpoints) || !value.checkpoints.every((item) =>
@@ -629,7 +665,7 @@ export async function archiveCycle(id: string, revision: number): Promise<void> 
   await request(`/api/cycles/${encodeURIComponent(id)}/archive`, 'POST', { revision });
 }
 
-// Returns the names of clubs, archived meanwhile, whose meetings were taken out of the cycle.
+// Returns the names of clubs, archived meanwhile, whose meetings were taken out of the plan.
 export async function restoreCycle(id: string, revision: number): Promise<string[]> {
   const value = await request(`/api/cycles/${encodeURIComponent(id)}/restore`, 'POST', { revision });
   return isObject(value) && isStringArray(value.removedClubs) ? value.removedClubs : [];
@@ -646,7 +682,7 @@ export async function listCheckpoints(cycleId: string): Promise<CheckpointSummar
   return value as CheckpointSummary[];
 }
 
-// Saves the cycle's published (live) schedule as a named checkpoint. Draft changes are not included.
+// Saves the plan's published (live) schedule as a named checkpoint. Draft changes are not included.
 export async function createCheckpoint(cycleId: string, label: string): Promise<CheckpointSummary> {
   const value = await request(`/api/cycles/${encodeURIComponent(cycleId)}/checkpoints`, 'POST', { label });
   if (!isObject(value) || !isString(value.id) || !isString(value.createdAt)) throw new Error('Server returned an invalid checkpoint.');
@@ -660,7 +696,7 @@ export type RestorePreview = {
   dropped: RestoreDropped[]; warnings: ScheduleValidation['warnings']; changes: ScheduleChange[]; token: string;
 };
 
-// Previews loading a checkpoint (or, with clubId, one club's part of it) into the cycle's draft.
+// Previews loading a checkpoint (or, with clubId, one club's part of it) into the plan's draft.
 export async function previewRestore(checkpointId: string, clubId?: string): Promise<RestorePreview> {
   const value = await request(`/api/checkpoints/${encodeURIComponent(checkpointId)}/restore/preview`, 'POST', clubId ? { clubId } : {});
   if (!isObject(value) || !isString(value.token) || !isString(value.cycleId) || !Array.isArray(value.dropped) || !Array.isArray(value.warnings) || !Array.isArray(value.changes)) {

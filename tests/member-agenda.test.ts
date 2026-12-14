@@ -14,7 +14,7 @@ const loans = [
 function agenda(today: string, statuses: Record<string, KitStatus> = {}, assignments = loans, slots: object[] = [], clubIds = ['c1']) {
   const data = {
     library: { bufferDays: 14 },
-    cycles: [{ id: 'cy', status: 'published', slots }, { id: 'draft', status: 'drafted', slots: [] }],
+    cycles: [{ id: 'cy', active: true, slots }, { id: 'draft', active: false, slots: [] }],
     assignments, kits: assignments.map((item) => ({ id: item.kitId, titleId: `t-${item.id}`, status: statuses[item.id] ?? 'available' })),
   } as unknown as Data;
   return memberAgenda(data, clubIds, today).map((item) => ({

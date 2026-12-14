@@ -16,7 +16,7 @@ test('club archive summary counts meetings per cycle, upcoming meetings and kits
   const assignment = (id: string, slotId: string, kitId: string, ready: string, meeting: string) =>
     ({ id, cycleId: 'cy', slotId, clubId: 'c1', kitId, ready, meeting, due: shift(30), locked: false });
   data.cycles = [cycle, { ...data.cycles[0], id: 'empty', slots: [] }];
-  data.kits = data.kits.map((kit) => kit.id === 'k1' ? { ...kit, status: 'out' } : kit);
+  data.kits = data.kits.map((kit) => kit.id === 'k1' ? { ...kit, status: 'out', loan: { clubId: 'c1', ready: shift(-2), due: shift(30), assignmentId: 'a2' } } : kit);
   data.assignments = [assignment('a1', 'past', 'k2', shift(-30), shift(-10)), assignment('a2', 'soon', 'k1', shift(-2), shift(5))];
   const summary = clubArchiveSummary(data, 'c1');
   assert.deepEqual(summary.cycles.map((item) => [item.cycle.id, item.meetings, item.assignments.length]), [['cy', 2, 2]]);

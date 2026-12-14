@@ -24,7 +24,7 @@ const asElement = (view: ViewRef | null) => view as unknown as HTMLElement | nul
 // `scroll={false}` is for content that scrolls itself, such as a grid or a virtualised list.
 export function WorkspacePage({ title, context, actions, toolbar, banner, panel, footer, scroll = true, onRefresh, children }: {
   title: string;
-  // Shown beside the title: which cycle or club this is, and its status.
+  // Shown beside the title: which plan or club this is, and its status.
   context?: React.ReactNode;
   actions?: React.ReactNode; toolbar?: React.ReactNode; banner?: React.ReactNode;
   // For a page that loads its own data instead of the app's shared data.

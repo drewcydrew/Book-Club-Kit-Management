@@ -4,11 +4,11 @@ import type { Cycle, Data } from '../../domain/model';
 import { MemberSchedule, type MemberView } from '../member-schedule';
 import { Note } from '../ui';
 
-// What one member sees of a cycle. It reads the published schedule only, never the draft.
+// What one member sees of a plan. It reads the published schedule only, never the draft.
 export function StaffMemberSchedule({ data, cycle, personId, view }: { data: Data; cycle: Cycle; personId: string | null; view: MemberView }) {
   const person = data.people.find((item) => item.id === personId);
   if (!person) return <Note>Choose a member to see their schedule as they see it.</Note>;
-  if (!memberVisibleCycle(cycle)) return <Note>{`${cycle.name} isn't published yet, so ${person.name} can't see a schedule for it.`}</Note>;
+  if (!memberVisibleCycle(cycle)) return <Note>{`${cycle.name} isn't the active plan, so ${person.name} can't see it.`}</Note>;
   const clubIds = data.memberships.filter((membership) => membership.personId === person.id).map((membership) => membership.clubId);
   const kits = new Map(data.kits.map((kit) => [kit.id, kit]));
   const titles = new Map(data.titles.map((title) => [title.id, title]));

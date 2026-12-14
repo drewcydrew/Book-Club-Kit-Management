@@ -2,12 +2,13 @@ const express = require('express');
 const { withTransaction } = require('../db');
 const { HttpError } = require('../http');
 const { id, one } = require('./workflow-util');
-const { titleColumns, clubColumns, kitSelect, linksSelect } = require('./shared-selects');
+const { titleColumns, clubColumns, cycleColumns, kitSelect, linksSelect } = require('./shared-selects');
 
 const router = express.Router();
-const views = new Set(['home', 'preferences', 'schedule', 'catalog', 'clubs', 'cycles', 'circulation', 'admin']);
+const views = new Set(['home', 'preferences', 'schedule', 'catalog', 'clubs', 'circulation', 'admin']);
 const memberViews = new Set(['home', 'preferences', 'schedule']);
-// Archived clubs and cycles are left out of every view; staff see them listed separately.
+// Archived clubs and plans are left out of every view; staff see them listed separately.
+// Members get one plan at a time: the one open for voting in Preferences, the active one elsewhere.
 const ACTIVE_CLUBS = '(SELECT id FROM clubs WHERE archived_at IS NULL)';
 const ACTIVE_CYCLES = '(SELECT id FROM cycles WHERE archived_at IS NULL)';
 
@@ -40,13 +41,14 @@ async function loadView(c, personId, view) {
   const scopeClubs = member;
   const clubsWhere = scopeClubs ? ' WHERE id=ANY($1::text[]) AND archived_at IS NULL' : ' WHERE archived_at IS NULL';
   const clubParams = scopeClubs ? [memberClubs] : [];
-  const needsClubs = member || ['clubs', 'cycles', 'preferences', 'schedule'].includes(view);
-  const needsMemberships = member || ['clubs', 'cycles', 'preferences', 'schedule'].includes(view);
-  const needsCycles = ['cycles', 'preferences', 'schedule', 'circulation'].includes(view);
-  const needsBallots = ['cycles', 'preferences', 'schedule'].includes(view) && (!member || view === 'preferences');
-  const needsAssignments = ['catalog', 'cycles', 'preferences', 'schedule', 'circulation'].includes(view) && (!member || view === 'schedule');
-  const needsCatalog = ['catalog', 'clubs', 'cycles', 'preferences', 'schedule', 'circulation'].includes(view);
-  const needsHistory = ['clubs', 'cycles', 'preferences', 'schedule'].includes(view) && (!member || view === 'preferences');
+  const needsClubs = member || ['clubs', 'admin', 'preferences', 'schedule', 'circulation'].includes(view);
+  const needsMemberships = member || ['clubs', 'admin', 'preferences', 'schedule'].includes(view);
+  const needsCycles = ['admin', 'preferences', 'schedule'].includes(view);
+  const needsBallots = ['admin', 'preferences', 'schedule'].includes(view) && (!member || view === 'preferences');
+  const needsAssignments = ['catalog', 'admin', 'preferences', 'schedule'].includes(view) && (!member || view === 'schedule');
+  const needsCatalog = ['catalog', 'clubs', 'admin', 'preferences', 'schedule', 'circulation'].includes(view);
+  const needsHistory = ['clubs', 'admin', 'preferences', 'schedule'].includes(view) && (!member || view === 'preferences');
+  const memberPlan = view === 'preferences' ? 'voting_open' : 'is_active';
   const data = {
     people: [person], memberships: [], membershipRevisions: [], cycles: [], ballots: [], assignments: [],
     library: await one(c, 'SELECT name,branches,loan_days AS "loanDays",buffer_days AS "bufferDays",revision FROM lending_settings WHERE singleton=true', [], 'Settings'),
@@ -63,9 +65,8 @@ async function loadView(c, personId, view) {
       member ? [personId] : [])).rows;
   }
   if (needsCycles) {
-    const cycleFilter = member && view === 'schedule' ? " WHERE archived_at IS NULL AND status='published'" : ' WHERE archived_at IS NULL';
-    data.cycles = (await c.query(`SELECT id,name,to_char(deadline,'YYYY-MM-DD') AS deadline,
-      to_char(starts_on,'YYYY-MM-DD') AS "startsOn",to_char(ends_on,'YYYY-MM-DD') AS "endsOn",status,revision
+    const cycleFilter = ` WHERE archived_at IS NULL${member ? ` AND ${memberPlan}` : ''}`;
+    data.cycles = (await c.query(`SELECT ${cycleColumns}
       FROM cycles${cycleFilter} ORDER BY id`)).rows.map((cycle) => ({ ...cycle, slots: [], finalized: {} }));
     const cycleIds = data.cycles.map((cycle) => cycle.id);
     const cycles = new Map(data.cycles.map((cycle) => [cycle.id, cycle]));
@@ -74,7 +75,7 @@ async function loadView(c, personId, view) {
     const slots = (await c.query(`SELECT cycle_id,id,club_id AS "clubId",month,to_char(meeting,'YYYY-MM-DD') AS meeting
       FROM meeting_slots WHERE cycle_id=ANY($1::text[])${clubCondition} ORDER BY month,club_id,id`, params)).rows;
     for (const { cycle_id, ...slot } of slots) cycles.get(cycle_id).slots.push(slot);
-    if (view !== 'circulation' && !(member && view === 'schedule')) {
+    if (!(member && view === 'schedule')) {
       const groups = (await c.query(`SELECT cycle_id,club_id FROM finalized_groups WHERE cycle_id=ANY($1::text[])${clubCondition}`, params)).rows;
       for (const row of groups) cycles.get(row.cycle_id).finalized[row.club_id] = [];
       const rankings = (await c.query(`SELECT cycle_id,club_id,title_id FROM finalized_rankings
@@ -83,13 +84,13 @@ async function loadView(c, personId, view) {
     }
   }
   if (needsBallots) {
-    const active = ` b.cycle_id IN ${ACTIVE_CYCLES} AND b.club_id IN ${ACTIVE_CLUBS}`;
+    const active = ` b.cycle_id IN ${member ? `(SELECT id FROM cycles WHERE ${memberPlan})` : ACTIVE_CYCLES} AND b.club_id IN ${ACTIVE_CLUBS}`;
     const condition = member ? ` WHERE${active} AND b.club_id=ANY($1::text[]) AND b.person_id=$2` : ` WHERE${active}`;
     const params = member ? [memberClubs, personId] : [];
     data.ballots = await loadBallots(c, condition, params);
   }
   if (needsAssignments) {
-    const where = member ? " WHERE club_id=ANY($1::text[]) AND cycle_id IN (SELECT id FROM cycles WHERE status='published' AND archived_at IS NULL)"
+    const where = member ? " WHERE club_id=ANY($1::text[]) AND cycle_id IN (SELECT id FROM cycles WHERE is_active)"
       : ` WHERE cycle_id IN ${ACTIVE_CYCLES}`;
     data.assignments = (await c.query(`SELECT id,cycle_id AS "cycleId",slot_id AS "slotId",club_id AS "clubId",kit_id AS "kitId",
       to_char(ready,'YYYY-MM-DD') AS ready,to_char(meeting,'YYYY-MM-DD') AS meeting,to_char(due,'YYYY-MM-DD') AS due,locked
@@ -99,6 +100,8 @@ async function loadView(c, personId, view) {
     const assignedKits = member && view === 'schedule' ? data.assignments.map((item) => item.kitId) : null;
     const kitWhere = assignedKits ? ' WHERE k.id=ANY($1::text[])' : '';
     data.kits = (await c.query(`${kitSelect}${kitWhere} ORDER BY k.id`, assignedKits ? [assignedKits] : [])).rows;
+    // Which club has a kit is for staff only.
+    if (member) for (const kit of data.kits) delete kit.loan;
     const titleIds = assignedKits ? data.kits.map((kit) => kit.titleId) : null;
     data.titles = (await c.query(`SELECT ${titleColumns} FROM titles${titleIds ? ' WHERE id=ANY($1::text[])' : ''} ORDER BY id`, titleIds ? [titleIds] : [])).rows;
     if (view === 'catalog' || (member && view === 'preferences')) {
@@ -123,8 +126,11 @@ async function loadView(c, personId, view) {
     data.archivedClubs = (await c.query(`SELECT id,name,branch,archived_at AS "archivedAt",archived_by AS "archivedBy",revision
       FROM clubs WHERE archived_at IS NOT NULL ORDER BY archived_at DESC,id`)).rows;
   }
-  if (!member && view === 'cycles') {
-    data.archivedCycles = (await c.query(`SELECT id,name,status,archived_at AS "archivedAt",archived_by AS "archivedBy",revision
+  if (!member && view === 'admin') {
+    data.planDrafts = (await c.query(`SELECT d.cycle_id AS "cycleId",d.updated_at AS "updatedAt",jsonb_array_length(d.payload->'assignments') AS assigned,
+        (SELECT count(*)::int FROM meeting_slots s WHERE s.cycle_id=d.cycle_id) + jsonb_array_length(d.payload->'newSlots') - jsonb_array_length(d.payload->'removedSlotIds') AS meetings
+      FROM cycle_working_drafts d WHERE d.cycle_id IN ${ACTIVE_CYCLES} ORDER BY d.cycle_id`)).rows;
+    data.archivedCycles = (await c.query(`SELECT id,name,first_activated_at IS NOT NULL AS "wasActive",archived_at AS "archivedAt",archived_by AS "archivedBy",revision
       FROM cycles WHERE archived_at IS NOT NULL ORDER BY archived_at DESC,id`)).rows;
   }
   if (view === 'circulation') {
@@ -166,7 +172,7 @@ router.get('/users/:personId/clubs/:clubId/cycles/:cycleId/review', async (req, 
   const ballots = await withTransaction(async (c) => {
     if (!req.auth) await require('../auth').requireDemoMember(personId, c);
     await one(c, 'SELECT 1 FROM memberships WHERE person_id=$1 AND club_id=$2 AND leader=true', [personId, clubId], 'Club leader');
-    await one(c, 'SELECT id FROM cycles WHERE id=$1 AND archived_at IS NULL', [cycleId], 'Cycle');
+    await one(c, 'SELECT id FROM cycles WHERE id=$1 AND voting_open', [cycleId], 'Plan open for voting');
     return loadBallots(c, ' WHERE b.club_id=$1 AND b.cycle_id=$2', [clubId, cycleId]);
   }, { readOnly: true });
   res.json(ballots);
@@ -197,9 +203,7 @@ router.get('/club-schedules/:clubId', async (req, res) => {
   const clubId = id(req.params.clubId, 'clubId');
   const data = await withTransaction(async (c) => {
     const club = await one(c, `SELECT ${clubColumns} FROM clubs WHERE id=$1 AND archived_at IS NULL`, [clubId], 'Club');
-    const allCycles = (await c.query(`SELECT id,name,to_char(deadline,'YYYY-MM-DD') AS deadline,
-      to_char(starts_on,'YYYY-MM-DD') AS "startsOn",to_char(ends_on,'YYYY-MM-DD') AS "endsOn",status,revision
-      FROM cycles WHERE status='published' AND archived_at IS NULL ORDER BY id`)).rows.map((cycle) => ({ ...cycle, slots: [], finalized: {} }));
+    const allCycles = (await c.query(`SELECT ${cycleColumns} FROM cycles WHERE is_active`)).rows.map((cycle) => ({ ...cycle, slots: [], finalized: {} }));
     const cycleById = new Map(allCycles.map((cycle) => [cycle.id, cycle]));
     const slots = (await c.query(`SELECT cycle_id,id,club_id AS "clubId",month,to_char(meeting,'YYYY-MM-DD') AS meeting
       FROM meeting_slots WHERE club_id=$1 AND cycle_id=ANY($2::text[]) ORDER BY month,id`, [clubId, [...cycleById.keys()]])).rows;
@@ -210,6 +214,7 @@ router.get('/club-schedules/:clubId', async (req, res) => {
       FROM schedule_assignments WHERE club_id=$1 AND cycle_id=ANY($2::text[]) ORDER BY cycle_id,slot_id`, [clubId, [...cycleById.keys()]])).rows;
     const kitIds = [...new Set(assignments.map((assignment) => assignment.kitId))];
     const kits = (await c.query(`${kitSelect} WHERE k.id=ANY($1::text[]) ORDER BY k.id`, [kitIds])).rows;
+    for (const kit of kits) delete kit.loan;
     const titleIds = [...new Set(kits.map((kit) => kit.titleId))];
     const titles = (await c.query(`SELECT ${titleColumns} FROM titles WHERE id=ANY($1::text[]) ORDER BY id`, [titleIds])).rows;
     const kitLabels = (await c.query(`SELECT id,category,name,revision FROM kit_labels

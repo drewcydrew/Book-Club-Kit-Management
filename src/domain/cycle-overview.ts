@@ -49,10 +49,6 @@ export function highlightedGrid<Row, Cell>(
   return { rows: visible, stops };
 }
 
-export interface MonthGroup {
-  month: string;
-  slots: Slot[];
-}
 
 export interface MemberVote {
   personId: string;
@@ -69,18 +65,6 @@ export interface TitlePriority {
   history: boolean;
 }
 
-export function groupSlotsByMonth(slots: Slot[], clubId = ''): MonthGroup[] {
-  const groups = new Map<string, Slot[]>();
-  const visible = [...slots]
-    .filter((slot) => !clubId || slot.clubId === clubId)
-    .sort((a, b) => a.month.localeCompare(b.month)
-      || (a.meeting ?? '9999').localeCompare(b.meeting ?? '9999')
-      || a.clubId.localeCompare(b.clubId));
-  for (const slot of visible) {
-    groups.set(slot.month, [...(groups.get(slot.month) ?? []), slot]);
-  }
-  return [...groups].map(([month, grouped]) => ({ month, slots: grouped }));
-}
 
 export function monthsInRange(startsOn: string, endsOn: string): string[] {
   const months: string[] = [];
@@ -129,7 +113,7 @@ export interface MemberBallot {
   read: string[];
 }
 
-// One member's choices for a club in a cycle. Titles that are no longer in the catalog are left out.
+// One member's choices for a club in a plan. Titles that are no longer in the catalog are left out.
 export function memberBallot(data: Pick<Data, 'ballots' | 'memberships' | 'titles'>, cycleId: string, clubId: string, personId: string): MemberBallot {
   const names = new Map(data.titles.map((title) => [title.id, title.name]));
   const vote = memberVotes(data.memberships, data.ballots, cycleId, clubId).find((item) => item.personId === personId);
@@ -137,21 +121,6 @@ export function memberBallot(data: Pick<Data, 'ballots' | 'memberships' | 'title
   const marked = (mark: Mark) => Object.keys(marks).filter((id) => marks[id] === mark && names.has(id))
     .sort((a, b) => (names.get(a) ?? '').localeCompare(names.get(b) ?? ''));
   return { voted: vote?.voted ?? false, ranking: (vote?.selected ?? []).filter((id) => names.has(id)), wont: marked('wont'), read: marked('read') };
-}
-
-export interface ClubStatus {
-  clubId: string;
-  hasPreferences: boolean;
-  meetingCount: number;
-}
-
-export function clubStatuses(data: Data, cycle: Cycle): ClubStatus[] {
-  return data.clubs.map((club) => ({
-    clubId: club.id,
-    hasPreferences: data.ballots.some((ballot) => ballot.cycleId === cycle.id && ballot.clubId === club.id
-      && Object.values(ballot.marks).includes('selected')),
-    meetingCount: cycle.slots.filter((slot) => slot.clubId === club.id).length,
-  }));
 }
 
 export function clubPriorities(data: Data, cycle: Cycle, clubId: string): TitlePriority[] {
@@ -280,9 +249,9 @@ export function titleDemand(data: Data, cycleId: string, clubIds: string[]): Map
   return new Map([...clubsByTitle].map(([titleId, clubs]) => [titleId, clubs.size]));
 }
 
-// Members see only published schedules. Staff edits live in a working draft until published.
-export function memberVisibleCycle(cycle: Pick<Cycle, 'status'>): boolean {
-  return cycle.status === 'published';
+// Members see only the active plan. Staff edits live in a working draft until published.
+export function memberVisibleCycle(cycle: Pick<Cycle, 'active'>): boolean {
+  return cycle.active;
 }
 
 export type MemberMeetingMonth = { month: string; days: { day: string; assignments: Assignment[] }[] };
@@ -321,7 +290,7 @@ export function memberScheduleMeetings(data: Pick<Data, 'cycles' | 'assignments'
   return scheduleMeetings(data.cycles.filter(memberVisibleCycle), data.assignments, clubIds);
 }
 
-// Unlike memberScheduleMeetings, this does not apply member visibility, so staff can use any cycle.
+// Unlike memberScheduleMeetings, this does not apply member visibility, so staff can use any plan.
 export function scheduleMeetings(cycles: Cycle[], assignments: Assignment[], clubIds: string[]): MemberScheduleMeeting[] {
   const clubs = new Set(clubIds);
   const cycleById = new Map(cycles.map((cycle) => [cycle.id, cycle]));
@@ -347,18 +316,6 @@ export function scheduleMeetings(cycles: Cycle[], assignments: Assignment[], clu
   }
   return meetings.sort((a, b) => (a.date ?? a.month).localeCompare(b.date ?? b.month)
     || a.clubId.localeCompare(b.clubId) || a.cycle.id.localeCompare(b.cycle.id) || a.key.localeCompare(b.key));
-}
-
-export function selectMemberScheduleCycle(cycles: readonly Cycle[], selectedId: string, day: string): Cycle | undefined {
-  const selected = cycles.find((cycle) => cycle.id === selectedId);
-  if (selected) return selected;
-  const current = cycles.filter((cycle) => cycle.startsOn <= day && cycle.endsOn >= day)
-    .sort((a, b) => b.startsOn.localeCompare(a.startsOn) || a.endsOn.localeCompare(b.endsOn) || a.id.localeCompare(b.id));
-  if (current.length) return current[0];
-  const upcoming = cycles.filter((cycle) => cycle.startsOn > day)
-    .sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.endsOn.localeCompare(b.endsOn) || a.id.localeCompare(b.id));
-  if (upcoming.length) return upcoming[0];
-  return [...cycles].sort((a, b) => b.endsOn.localeCompare(a.endsOn) || b.startsOn.localeCompare(a.startsOn) || a.id.localeCompare(b.id))[0];
 }
 
 export function scheduleByKit(data: Data, cycleId: string, clubIds: string[]): { kitId: string; assignments: Assignment[] }[] {

@@ -13,7 +13,6 @@ function fixture() {
   data.kits.find((kit) => kit.id === 'k2')!.titleId = 't2';
   const cycle = data.cycles[0];
   cycle.name = 'Reading year';
-  cycle.status = 'drafted';
   cycle.slots = [
     { id: 'later', clubId: 'c1', month: '2027-03', meeting: null },
     { id: 'first', clubId: 'c1', month: '2027-01', meeting: '2027-01-15' },
@@ -40,7 +39,6 @@ test('handout clubs show each selected club with its own months, including unass
 
 test('handout clubs include a collecting cycle that the member view would hide', () => {
   const { data, cycle } = fixture();
-  cycle.status = 'collecting';
   const { clubs } = makeHandoutClubs(data, cycle, ['c1'], '2027-01-01');
   assert.ok(clubs[0].months.some((entry) => entry.book !== undefined));
 });

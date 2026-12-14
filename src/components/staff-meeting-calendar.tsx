@@ -79,7 +79,7 @@ function DayDialog({ date, markers, titleFor, clubNameFor, canEdit, onEdit, onCl
             </View>
           </View>;
         })}
-        {!canEdit && <Note>Meetings can be edited while the cycle is collecting or drafted.</Note>}
+        {!canEdit && <Note>Meetings can’t be edited right now.</Note>}
         <Actions>
           {canEdit && meetings.map((meeting) => <Action key={meeting.slotId} title={`Edit meeting · ${clubNameFor(meeting.clubId)}`}
             accessibilityLabel={`Edit meeting for ${clubNameFor(meeting.clubId)} on ${calendarDateLabel(date)}`}

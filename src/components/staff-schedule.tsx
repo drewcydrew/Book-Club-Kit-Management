@@ -17,6 +17,7 @@ import { SCHEDULE_DESKTOP_WIDTH, type ScheduleDensity } from './schedule-layout'
 import { ConflictsPanel, type ConflictsTab } from './schedule/conflicts-panel';
 import { GeneratePanel } from './schedule/generate-panel';
 import { ScheduleHelp } from './schedule/help-panel';
+import { ActivatePlanDialog } from './plans/activate-plan';
 import { MeetingEditor } from './schedule/meeting-editor';
 import { MeetingPanel } from './schedule/meeting-panel';
 import { StaffMemberSchedule } from './schedule/member-view';
@@ -24,7 +25,7 @@ import { canShareLinks, SharePanel } from './schedule/share-panel';
 import { StaffMeetingCalendar } from './staff-meeting-calendar';
 import { Text } from './text';
 import { Segmented, StatusChip, Toolbar, ToolButton, type ChipTone } from './toolbar';
-import { Action, Note } from './ui';
+import { Action, Actions, Note } from './ui';
 import { PanelSection, usePanelBeside, WorkspacePage, type PagePanel } from './workspace-page';
 import { formatMonth } from '../domain/assignment-issue';
 import { memberVisibleCycle, monthsInRange, scheduleByKit, scheduleGrid } from '../domain/cycle-overview';
@@ -35,8 +36,9 @@ import type { Assignment, Cycle, Data } from '../domain/model';
 import { changedSlotIds, scheduleDiff } from '../domain/schedule-diff';
 import { makeMemberScheduleExport, makeScheduleExport, type StaffScheduleView } from '../domain/schedule-export';
 import { scheduleConflicts, type ScheduleConflict } from '../domain/schedule-issues';
+import { planStatusText, sortPlans } from '../domain/plans';
 import { scheduleWarning } from '../domain/schedule-warning';
-import { saveValidatedSchedule, validateSchedule, type ScheduleValidation } from '../state/api';
+import type { ScheduleValidation } from '../state/api';
 import { clubMembers } from '../state/member-link';
 import { useShared } from '../state/shared';
 import { useStore } from '../state/store';
@@ -51,9 +53,6 @@ const viewOptions: { value: ScheduleView; title: string }[] = [
   { value: 'grid', title: 'Grid' }, { value: 'meetings', title: 'Meetings' }, { value: 'kits', title: 'Kits' }, { value: 'member', title: 'Member' },
 ];
 const densities: readonly ScheduleDensity[] = ['covers', 'compact'];
-const statusText: Record<Cycle['status'], [string, ChipTone]> = {
-  open: ['Not started', 'neutral'], collecting: ['Collecting preferences', 'info'], drafted: ['Not published', 'info'], published: ['Published', 'success'],
-};
 
 // "10:42" today, and the date on any other day.
 function savedAt(value: string): string {
@@ -61,12 +60,13 @@ function savedAt(value: string): string {
   return date.toDateString() === new Date().toDateString() ? date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : date.toLocaleDateString();
 }
 
-function scheduleStatus(editor: ScheduleEditor, cycle: Cycle): [string, ChipTone] {
+// How the draft is doing, or null when there isn't one.
+function draftState(editor: ScheduleEditor): [string, ChipTone] | null {
   if (editor.draftStatus === 'loading') return ['Loading draft…', 'neutral'];
   if (editor.draftStatus === 'conflict') return ['Draft changed by someone else', 'danger'];
   if (editor.draftStatus === 'error') return ['Draft not saved', 'danger'];
   if (editor.rebase) return ['Draft needs a decision', 'warning'];
-  if (!editor.hasDraft) return statusText[cycle.status];
+  if (!editor.hasDraft) return null;
   if (editor.draftStatus === 'saving' || editor.unsaved) return ['Saving draft…', 'info'];
   return [editor.draft ? `Draft · saved ${savedAt(editor.draft.updatedAt)}` : 'Draft', 'info'];
 }
@@ -106,9 +106,9 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
   const [jumps, setJumps] = useState(0);
   const [highlightTitleId, setHighlightTitleId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
-  // A publication waiting for its warnings to be accepted: either the working draft, or the
-  // live schedule as it stands (a collecting or drafted cycle with no draft changes).
-  const [publication, setPublication] = useState<{ kind: 'draft' | 'live'; cycleId: string; revision: number; assignments: Assignment[]; validation: ScheduleValidation } | null>(null);
+  // A draft of the active plan, waiting for its warnings to be accepted before members see it.
+  const [publication, setPublication] = useState<{ cycleId: string; revision: number; validation: ScheduleValidation } | null>(null);
+  const [activating, setActivating] = useState(false);
   const [validating, setValidating] = useState(false);
   const [staffClubIds, setStaffClubIds] = useState<string[] | null>(null);
   const [memberId, setMemberId] = useState<string | null>(linkedMember);
@@ -128,19 +128,19 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
   const discardItem: MenuItem = { title: 'Discard draft', icon: 'trash', danger: true, disabled: !editor.hasDraft || editor.busy || validating, onPress: confirmation.requestDiscard };
   if (!cycle) return <WorkspacePage title="Schedule" actions={editor.hasDraft && <OverflowMenu label="Schedule actions" items={[discardItem]} />}>
     {confirmation.dialogConfirmation}
-    <Note>No shared cycle is available. Staff can create one, or an administrator can run the explicit server demo seed.</Note>
+    <Note>No plans yet. Create one in Admin to start scheduling.</Note>
+    <Actions><Action tone="primary" title="Go to Admin" onPress={() => router.navigate('/admin')} /></Actions>
   </WorkspacePage>;
 
   const shownCycle = cycle;
   const liveCycle = data.cycles.find((item) => item.id === cycle.id);
   const cycleAssignments = viewData.assignments.filter((assignment) => assignment.cycleId === cycle.id);
-  const editableStatus = ['collecting', 'drafted', 'published'].includes(cycle.status);
-  const canEditMeetings = editableStatus && !validating && !publication && !editor.stale;
+  const canEditMeetings = !validating && !publication && !editor.stale;
   const locked = editor.busy || validating || !!publication;
   const generationScope = generationClubScope(viewData, cycle, cycleAssignments, shownClubIds);
   const assignedSlots = new Set(cycleAssignments.map((assignment) => assignment.slotId));
   const unassigned = cycle.slots.filter((slot) => !assignedSlots.has(slot.id)).length;
-  // What the draft changes against the published (live) schedule.
+  // What the draft changes against the saved schedule.
   const draftChanges = liveCycle && (editor.hasDraft || editor.dirty)
     ? scheduleDiff({ slots: liveCycle.slots, assignments: data.assignments.filter((a) => a.cycleId === cycle.id) }, { slots: cycle.slots, assignments: cycleAssignments })
     : [];
@@ -200,48 +200,55 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
 
   async function publishValidated(candidate: NonNullable<typeof publication>) {
     try {
-      if (candidate.kind === 'draft') await editor.publish(candidate.cycleId, candidate.revision, candidate.validation.token);
-      else await shared.mutate(() => saveValidatedSchedule(candidate.cycleId, candidate.assignments, candidate.revision, true, [], candidate.validation.token));
+      await editor.publish(candidate.cycleId, candidate.revision, candidate.validation.token);
       setPublication(null);
-      setMessage(candidate.kind === 'draft' ? 'Changes published. Members now see the updated schedule. The previous version was saved as a checkpoint.' : 'Schedule published.');
+      const { length } = candidate.validation.warnings;
+      setMessage(shownCycle.active ? 'Changes published. Members now see the updated schedule. The previous version was saved as a checkpoint.'
+        : `Draft saved to ${shownCycle.name}.${length ? ` It has ${length} ${length === 1 ? 'warning' : 'warnings'} to look at before you activate it.` : ''}`);
     } catch (error: unknown) {
-      setPublication(null); setMessage(error instanceof Error ? error.message : 'Unable to publish schedule.');
+      setPublication(null); setMessage(error instanceof Error ? error.message : 'Unable to save the schedule.');
     }
   }
 
+  // Members see the active plan, so its warnings are reviewed first. Other plans are saved as they are.
   async function publish() {
     if (editor.busy) return;
     editor.closeSlot(); editor.clearMessage();
     setValidating(true); setMessage('');
     try {
-      const candidate = editor.hasDraft
-        ? { kind: 'draft' as const, assignments: [], ...(await editor.preparePublication()) }
-        : { kind: 'live' as const, cycleId: shownCycle.id, revision: shownCycle.revision, assignments: cycleAssignments,
-          validation: await validateSchedule(shownCycle.id, cycleAssignments, shownCycle.revision, true, []) };
-      if (candidate.validation.warnings.length) setPublication(candidate);
+      const candidate = await editor.preparePublication();
+      if (shownCycle.active && candidate.validation.warnings.length) setPublication(candidate);
       else await publishValidated(candidate);
     } catch (error: unknown) {
-      setMessage(error instanceof Error ? error.message : 'Unable to validate publication.');
-      // If the live schedule moved on, refreshing shows the choice to keep the draft.
+      setMessage(error instanceof Error ? error.message : 'Unable to check the schedule.');
+      // If the saved schedule moved on, refreshing shows the choice to keep the draft.
       void shared.refresh().catch(() => undefined);
     } finally { setValidating(false); }
   }
 
-  const canPublish = editor.hasDraft || (['collecting', 'drafted'].includes(cycle.status) && cycleAssignments.length > 0);
-  const publishBlocked = !canPublish ? '' : validating ? 'Checking…' : unassigned > 0 ? `${unassigned} ${unassigned === 1 ? 'meeting needs' : 'meetings need'} a book first` : '';
+  async function startActivation() {
+    if (editor.busy) return;
+    editor.clearMessage(); setMessage(''); setValidating(true);
+    try { await editor.prepareActivation(); setPublication(null); setActivating(true); }
+    catch (error: unknown) { setMessage(error instanceof Error ? error.message : 'Unable to save the draft.'); }
+    finally { setValidating(false); }
+  }
+
+  const canPublish = cycle.active && editor.hasDraft;
+  const canActivate = !cycle.active && cycleAssignments.length > 0;
+  const publishBlocked = !canPublish && !canActivate ? '' : validating ? 'Checking…' : unassigned > 0 ? `${unassigned} ${unassigned === 1 ? 'meeting needs' : 'meetings need'} a kit` : '';
   const publishNote = publishBlocked ? <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 13, flexShrink: 1 }}>{publishBlocked}</Text> : null;
-  const [status, statusTone] = scheduleStatus(editor, cycle);
+  const draftChip = draftState(editor);
 
   const context = <>
-    {data.cycles.length > 1
-      ? <MenuButton title={cycle.name} label="Cycle" disabled={editor.busy || validating} items={data.cycles.map((value) => ({
-        title: value.name, detail: statusText[value.status][0], selected: value.id === cycle.id,
-        onPress: () => {
-          if (value.id !== cycle.id) editor.requestCycleChange(() => { onSelectCycle(value.id); setMessage(''); setPublication(null); setTarget(null); closePanel(); });
-        },
-      }))} />
-      : <Text numberOfLines={1} style={{ fontWeight: '600', flexShrink: 1 }}>{cycle.name}</Text>}
-    <StatusChip tone={statusTone} live>{status}</StatusChip>
+    <MenuButton title={cycle.name} label="Plan" disabled={editor.busy || validating} items={[...sortPlans(data.cycles).map((value) => ({
+      title: value.name, detail: planStatusText(value), selected: value.id === cycle.id,
+      onPress: () => {
+        if (value.id !== cycle.id) editor.requestPlanChange(() => { onSelectCycle(value.id); setMessage(''); setPublication(null); setTarget(null); closePanel(); });
+      },
+    })), { title: 'Manage plans', icon: 'admin' as const, detail: 'Create, duplicate, open voting', onPress: () => router.navigate('/admin') }]} />
+    {cycle.active ? <StatusChip tone="success">Active</StatusChip> : !draftChip && <StatusChip>Not active</StatusChip>}
+    {draftChip && <StatusChip tone={draftChip[1]} live>{draftChip[0]}</StatusChip>}
     {!hasRail && publishNote}
   </>;
 
@@ -252,9 +259,11 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
   const share = (clubId: string | null) => { setShareClubId(clubId); show('share'); };
   const actions = <>
     {hasRail && publishNote}
-    {canPublish && <Action tone="primary" title={editor.hasDraft ? 'Publish changes' : 'Publish schedule'} disabled={locked || editor.stale || unassigned > 0} onPress={() => { void publish(); }} />}
-    {!canPublish && editableStatus && cycleAssignments.length === 0 && !memberMode && <Action tone="primary" title="Generate schedule" disabled={locked} onPress={() => show('generate')} />}
+    {canPublish && <Action tone="primary" title="Publish changes" disabled={locked || editor.stale || unassigned > 0} onPress={() => { void publish(); }} />}
+    {canActivate && <Action tone="primary" title="Activate plan" disabled={locked || editor.stale || unassigned > 0} onPress={() => { void startActivation(); }} />}
+    {!canPublish && !canActivate && cycleAssignments.length === 0 && !memberMode && <Action tone="primary" title="Generate schedule" disabled={locked} onPress={() => show('generate')} />}
     <OverflowMenu label="Schedule actions" items={[
+      ...(!cycle.active && editor.hasDraft ? [{ title: 'Save draft to plan', icon: 'check' as const, detail: 'Members see it only once the plan is active', disabled: locked || editor.stale, onPress: () => { void publish(); } }] : []),
       { title: 'Export and handouts', icon: 'download', onPress: () => show('export') },
       ...(canShareLinks ? [{ title: 'Share link', icon: 'share' as const, disabled: !viewedMember && !shareClub,
         detail: viewedMember?.name ?? shareClub?.name ?? (memberMode ? 'Choose a member first' : "Show one club first, or use a club's own menu"), onPress: () => share(shareClub?.id ?? null) }] : []),
@@ -284,7 +293,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
     {editor.rebase && <Banner actions={<>
       <Action tone="primary" title="Keep my draft" disabled={editor.busy} onPress={editor.keepDraft} />
       <Action title="Discard draft" disabled={editor.busy} onPress={confirmation.requestDiscard} />
-    </>}>{['The live schedule changed after this draft was started. Keep your draft on top of it, or discard the draft and start again from live.', ...(editor.draftNotice ? editor.draftNotice.split('\n') : [])].join('\n')}</Banner>}
+    </>}>{['The plan changed after this draft was started. Keep your draft on top of the changes, or discard it and start again from the plan.', ...(editor.draftNotice ? editor.draftNotice.split('\n') : [])].join('\n')}</Banner>}
     {editor.draftStatus === 'conflict' && <Banner tone="danger" actions={<>
       <Action title="Load their draft" disabled={editor.busy} onPress={() => { void editor.loadLatestDraft(); }} />
       <Action title="Keep my version" disabled={editor.busy} onPress={() => { void editor.keepMyDraft(); }} />
@@ -292,7 +301,6 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
     {editor.draftStatus === 'error' && <Banner tone="danger" actions={editor.workspace && <Action title="Retry saving" disabled={editor.busy} onPress={editor.retrySave} />}>
       {editor.draftNotice || 'The draft could not be saved.'}</Banner>}
     {!editor.rebase && editor.draftStatus !== 'conflict' && editor.draftStatus !== 'error' && editor.draftNotice ? <Banner>{editor.draftNotice}</Banner> : null}
-    {cycle.status === 'open' && !memberMode && <Banner actions={<Action title="Go to Cycles" onPress={() => router.navigate('/cycles')} />}>Start collecting preferences on Cycles before editing this schedule.</Banner>}
     {notice ? <Notice onDismiss={() => { setMessage(''); editor.clearMessage(); }}>{notice}</Notice> : null}
     {view === 'grid' && highlightTitle && <Notice dismissLabel="Clear highlight" onDismiss={() => setHighlight(null)}>
       {`Highlighting ${highlightTitle.name}, read by ${countTitleClubs(highlightTitle.id)} of the clubs shown. Other clubs are hidden until you clear it.`}</Notice>}
@@ -338,14 +346,14 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
   function panelFor(): PagePanel | null {
     if (publication) return { key: 'publish', title: 'Review and publish', onClose: () => { if (!shared.saving) setPublication(null); },
       content: <>
-        <Note>Publishing these warnings can create impossible or unsafe schedules and affect other cycles. Review every issue before confirming. The current live schedule is saved as a checkpoint first, so it can be restored.</Note>
+        <Note>Members see these changes as soon as they are published. Check every warning first. The current schedule is saved as a checkpoint, so it can be restored.</Note>
         <PanelSection title={`${publication.validation.warnings.length} ${publication.validation.warnings.length === 1 ? 'warning' : 'warnings'}`}>
           {publication.validation.warnings.map((warning, index) => <Message key={`${warning.slotId}-${index}`}>{scheduleWarning(viewData, shownCycle, warning)}</Message>)}
         </PanelSection>
       </>,
       footer: <>
         <Action tone="danger" title="Publish despite warnings" disabled={editor.busy || validating || publication.cycleId !== shownCycle.id
-          || (publication.kind === 'draft' ? editor.unsaved || editor.draft?.revision !== publication.revision : editor.hasDraft || publication.revision !== shownCycle.revision)}
+          || editor.unsaved || editor.draft?.revision !== publication.revision}
           onPress={() => { void publishValidated(publication); }} />
         <Action title="Cancel publication" disabled={shared.saving} onPress={() => setPublication(null)} />
       </> };
@@ -362,16 +370,16 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
         checked={editor.validation && editor.workspace ? editor.validation.warnings.map((warning) => scheduleWarning(editor.workspace!.base, editor.workspace!.cycle, warning)) : null} /> };
       case 'generate': return { ...base, key: 'generate', title: 'Generate schedule', content: <GeneratePanel mode={editor.generationMode} onMode={editor.setGenerationMode} locked={editor.busy || validating}
         shownCount={generationScope.shownCount} totalCount={viewData.clubs.length} onChangeClubs={() => show('clubs')} missingClubs={generationScope.missingClubIds.length > 0}
-        unassigned={unassigned} hasDraft={editor.hasDraft} provisional={shownCycle.status === 'collecting' && cycleAssignments.length > 0} problems={generationProblems}
-        generateDisabled={locked || !generationScope.shownCount || generationScope.missingClubIds.length > 0 || editor.stale || !editableStatus}
+        unassigned={unassigned} hasDraft={editor.hasDraft} problems={generationProblems}
+        generateDisabled={locked || !generationScope.shownCount || generationScope.missingClubIds.length > 0 || editor.stale}
         onGenerate={() => { confirmation.rememberTrigger(); editor.requestGenerate(shownClubIds); }}
-        reconcileDisabled={locked || editor.stale || !editableStatus} onReconcile={() => { confirmation.rememberTrigger(); editor.reconcile(); }} onHelp={() => show('help')} /> };
+        reconcileDisabled={locked || editor.stale} onReconcile={() => { confirmation.rememberTrigger(); editor.reconcile(); }} onHelp={() => show('help')} /> };
       case 'share': return { ...base, key: `share:${shareClubId ?? memberId}`, title: shareClubId ? `Share ${clubNameFor(shareClubId)}` : 'Share schedule',
         content: <SharePanel data={data} cycle={liveCycle ?? shownCycle} clubId={shareClubId} personId={memberId} onGoToClubs={() => router.navigate('/clubs')} /> };
       case 'export': {
-        // The member view shows the published schedule for that member's clubs, so its exports do too.
+        // The member view shows the active plan for that member's clubs, so its exports do too.
         if (memberMode) return { ...base, key: 'export', title: 'Export and handouts', content: !viewedMember ? <Note>Choose a member to export their schedule.</Note>
-          : !liveCycle || !memberVisibleCycle(liveCycle) ? <Note>{`${shownCycle.name} isn't published yet, so there is nothing to export for ${viewedMember.name}.`}</Note> : <>
+          : !liveCycle || !memberVisibleCycle(liveCycle) ? <Note>{`${shownCycle.name} isn't the active plan, so there is nothing to export for ${viewedMember.name}.`}</Note> : <>
             <ScheduleExportActions schedule={makeMemberScheduleExport(data, memberClubIds, liveCycle.id)} disabled={locked} />
             <ScheduleHandouts data={data} cycle={liveCycle} clubIds={memberClubIds} unsaved={false} pending={false} disabled={locked} />
           </> };
@@ -381,7 +389,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
           <ScheduleHandouts data={viewData} cycle={shownCycle} clubIds={shownClubIds} unsaved={editor.dirty} pending={editor.hasPending} disabled={locked} />
         </> };
       }
-      case 'history': return { ...base, key: 'history', title: 'History', content: <ScheduleHistory key={shownCycle.id} cycle={liveCycle ?? shownCycle} canRestore={editableStatus} disabled={locked}
+      case 'history': return { ...base, key: 'history', title: 'History', content: <ScheduleHistory key={shownCycle.id} cycle={liveCycle ?? shownCycle} disabled={locked}
         draftOpen={editor.hasDraft || editor.dirty} clubName={clubNameFor} kitName={kitName} onRestored={() => { void editor.loadLatestDraft(); }} /> };
       case 'help': return { ...base, key: 'help', title: 'How this works', content: <ScheduleHelp bufferDays={viewData.library.bufferDays} /> };
       case 'meeting': {
@@ -399,6 +407,8 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
 
   return <WorkspacePage title="Schedule" context={context} actions={actions} toolbar={toolbar} banner={banner} panel={panelFor()} scroll={view !== 'grid' || noClubs}>
     {confirmation.dialogConfirmation}
+    {activating && <ActivatePlanDialog data={viewData} plan={cycle} onClose={() => setActivating(false)}
+      onActivated={(text) => { setActivating(false); editor.reset(); setMessage(text); }} />}
     <MeetingEditor editor={editor} confirmation={confirmation} highlightFor={(titleId) => ({ count: countTitleClubs(titleId), run: () => setHighlight(titleId) })} />
     {view === 'grid' ? <View style={{ flex: 1, minHeight: 0 }}>{content}</View> : content}
   </WorkspacePage>;

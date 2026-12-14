@@ -53,7 +53,7 @@ export function SharePanel({ data, cycle, clubId, personId, onGoToClubs }: {
         {copied === 'failed' && <Note>The link could not be copied. Select it above and copy it.</Note>}
       </PanelSection>
       <Note>{`Anyone with this link can act as this member, including changing their preferences${leads ? ' and finalizing the ranking of a club they lead' : ''}.`}</Note>
-      {!memberVisibleCycle(cycle) && <Note>{`${cycle.name} isn't published yet, so it won't appear on their schedule.`}</Note>}
+      {!memberVisibleCycle(cycle) && <Note>{`Members see the active plan, so this link won't show ${cycle.name}.`}</Note>}
     </>}
   </>;
 }

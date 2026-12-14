@@ -7,7 +7,7 @@ export type ScheduleConflict = {
   key: string;
   titleId: string | null;
   title: string;
-  // The affected meetings in this cycle, earliest pickup first.
+  // The affected meetings in this plan, earliest pickup first.
   meetings: { slotId: string; clubId: string; month: string; ready: string }[];
   // A few words for a list, and the full sentence.
   summary: string;
@@ -54,7 +54,7 @@ export function summarizeIssue(data: Data, issue: AssignmentIssue, clubId: strin
   }
 }
 
-// Every problem in a cycle's schedule, sorted by title and then by date.
+// Every problem in a plan's schedule, sorted by title and then by date.
 export function scheduleConflicts(data: Data, cycle: Cycle): ScheduleConflict[] {
   const months = new Map(cycle.slots.map((slot) => [slot.id, slot.month]));
   const kits = new Map(data.kits.map((kit) => [kit.id, kit]));

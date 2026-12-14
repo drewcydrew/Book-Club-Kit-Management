@@ -52,7 +52,7 @@ export const hume = {
 export const benefits = [
   { icon: 'ranking', title: 'Ranked choices', text: 'Every club ranks the books it wants to read, so schedules start from real preferences.' },
   { icon: 'kit', title: 'Kit availability', text: 'Schedules respect copies, loan dates and turnaround, so a kit is never double-booked.' },
-  { icon: 'calendar', title: 'Meeting rules built in', text: 'Set each club’s cadence, meeting day and pickup timing once and reuse them every cycle.' },
+  { icon: 'calendar', title: 'Meeting rules built in', text: 'Set each club’s cadence, meeting day and pickup timing once and reuse them in every plan.' },
   { icon: 'share', title: 'Exports and handouts', text: 'Share schedules as CSV or PDF, and print one-page handouts for each club.' },
 ] as const;
 

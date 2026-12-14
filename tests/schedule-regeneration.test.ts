@@ -40,17 +40,14 @@ test('starting over regenerates shown clubs, reuses slot ids and leaves hidden c
     assert.deepEqual(restoreExclusions(result.assignments, input.hidden, cycle.id).find((a) => a.id === hiddenAssignment.id), hiddenAssignment);
     const dated = dateRegeneratedSlots(data, reset, ['c2', 'c3']);
     const byMonth = new Map(dated.cycle.slots.filter((slot) => slot.clubId === 'c1').map((slot) => [slot.month, slot]));
-    assert.equal(byMonth.get('2027-01')?.meeting, null);
+    assert.equal(byMonth.get('2027-01')?.meeting, '2027-01-21');
     assert.equal(byMonth.get('2027-02')?.meeting, '2027-02-18');
     assert.equal(byMonth.get('2027-04')?.meeting, '2027-04-15');
-    assert.ok(result.problems.some((problem) => problem.includes('2027-01-21') && problem.includes('deadline')));
-    assert.ok(!result.assignments.some((item) => item.slotId === byMonth.get('2027-01')?.id));
     assert.equal(dated.cycle.slots.find((slot) => slot.id === hidden.id), hidden);
     const changes = slotChanges(cycle.slots, dated.cycle.slots);
     assert.deepEqual(changes.removedSlotIds, []);
     assert.deepEqual(changes.newSlots.map((slot) => slot.month), ['2027-04']);
-    // The January date can no longer be used, so it is cleared on the server rather than kept.
-    assert.deepEqual(changes.datedSlots, [{ id: 'old-jan', meeting: null }, { id: 'old-feb', meeting: '2027-02-18' },
+    assert.deepEqual(changes.datedSlots, [{ id: 'old-jan', meeting: '2027-01-21' }, { id: 'old-feb', meeting: '2027-02-18' },
       { id: `${mode}-1`, meeting: '2027-04-15' }]);
     const again = prepareFullRegeneration(data, dated.cycle, ['c2', 'c3'], () => `again-${++counter}`, { keepLocked: false }).cycle;
     assert.deepEqual(again.slots.map((slot) => slot.id), dated.cycle.slots.map((slot) => slot.id));
@@ -142,7 +139,7 @@ test('invalid meeting rules leave replacement slots undated and explain the prob
   assert.match(dated.problems[0], /meeting rule is invalid.*club details/);
 });
 
-test('full regeneration keeps other-cycle assignments as kit availability constraints', () => {
+test('full regeneration leaves another plan unchanged and can use the same kits', () => {
   const data = seed();
   data.clubs[0] = { ...data.clubs[0], history: [], meetingWeekday: 4, meetingOccurrence: 3 };
   data.kits = data.kits.filter((kit) => kit.id === 'k1');
@@ -160,8 +157,9 @@ test('full regeneration keeps other-cycle assignments as kit availability constr
   const input = prepared.data;
   assert.deepEqual(input.assignments, [other]);
   for (const mode of ['clubs', 'utilisation'] as const) {
-    assert.ok(!draft(input, reset, false, undefined, mode).assignments.some((item) => item.cycleId === cycle.id));
-    assert.ok(draft({ ...input, assignments: [] }, reset, false, undefined, mode).assignments.some((item) => item.cycleId === cycle.id));
+    const result = draft(input, reset, false, undefined, mode).assignments;
+    assert.ok(result.some((item) => item.cycleId === cycle.id && item.kitId === 'k1'));
+    assert.deepEqual(result.find((item) => item.id === other.id), other);
   }
 });
 

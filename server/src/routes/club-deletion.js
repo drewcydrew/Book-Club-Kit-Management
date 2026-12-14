@@ -19,7 +19,7 @@ async function deletionSnapshot(c, clubId, expectedRevision) {
   const rankings = await rows('SELECT cycle_id,club_id,title_id,rank FROM finalized_rankings WHERE club_id=$1 ORDER BY cycle_id,title_id');
   const slots = await rows('SELECT id,cycle_id,club_id,month,meeting FROM meeting_slots WHERE club_id=$1 ORDER BY id');
   const assignments = await rows('SELECT id,cycle_id,slot_id,club_id,kit_id,ready,meeting,due,locked FROM schedule_assignments WHERE club_id=$1 ORDER BY id');
-  const cycles = await rows(`SELECT id,name,status,revision,
+  const cycles = await rows(`SELECT id,name,is_active AS active,revision,
     (SELECT count(*)::int FROM meeting_slots WHERE cycle_id=cycles.id AND club_id<>$1) AS remaining_slots
     FROM cycles WHERE id IN (
     SELECT cycle_id FROM meeting_slots WHERE club_id=$1 UNION SELECT cycle_id FROM schedule_assignments WHERE club_id=$1
@@ -37,7 +37,7 @@ async function deletionSnapshot(c, clubId, expectedRevision) {
     counts: { memberships: memberships.length, kitLinks: links.length, history: history.length, ballots: ballots.length,
       ballotMarks: marks.length, finalizedGroups: groups.length, finalizedRankings: rankings.length, slots: slots.length,
       assignments: assignments.length, lockedAssignments: assignments.filter((item) => item.locked).length },
-    cycles: cycles.map((cycle) => ({ id: cycle.id, name: cycle.name, status: cycle.status,
+    cycles: cycles.map((cycle) => ({ id: cycle.id, name: cycle.name, active: cycle.active,
       slots: slots.filter((slot) => slot.cycle_id === cycle.id).length,
       assignments: assignments.filter((assignment) => assignment.cycle_id === cycle.id).length,
       remainingSlots: cycle.remaining_slots })),

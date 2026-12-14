@@ -32,7 +32,7 @@ export function ArchiveClubAction({ club, data, disabled, blockedReason, onArchi
     {meetings > 0
       ? <Note>{`This removes the club's ${plural(meetings, 'meeting')} and ${plural(assignments, 'assignment')} from ${summary.cycles.map((item) => item.cycle.name).join(', ')}. ` +
         'A checkpoint of each schedule is saved first, so they can be brought back when the club is restored.'}</Note>
-      : <Note>The club has no meetings in any current cycle.</Note>}
+      : <Note>The club has no meetings in any current plan.</Note>}
     {summary.upcoming > 0 && <Note>{`${plural(summary.upcoming, 'upcoming meeting')} will disappear from members' schedules straight away.`}</Note>}
     <Note>Members, ballots, kit links and reading history are kept. The club is hidden from lists and schedule generation until it is restored.</Note>
     {summary.kitsOut.length > 0 && <Message>
@@ -44,7 +44,7 @@ export function ArchiveClubAction({ club, data, disabled, blockedReason, onArchi
         void shared.mutate(() => archiveClub(club.id, club.revision)).then((result) => {
           setOpen(false);
           onArchived(result.removed.slots
-            ? `${club.name} archived. ${plural(result.removed.slots, 'meeting')} removed from ${plural(result.removed.cycles, 'cycle')}; restore the club from Archived clubs to bring them back.`
+            ? `${club.name} archived. ${plural(result.removed.slots, 'meeting')} removed from ${plural(result.removed.cycles, 'plan')}; restore the club from Archived clubs to bring them back.`
             : `${club.name} archived. Restore it from Archived clubs at any time.`);
         }).catch((reason: unknown) => setError(errorText(reason, 'Unable to archive the club.')));
       }} />
@@ -54,14 +54,14 @@ export function ArchiveClubAction({ club, data, disabled, blockedReason, onArchi
 }
 
 const droppedReason: Record<string, string> = {
-  clubMissing: 'the club no longer exists', clubArchived: 'the club is archived', outsideCycle: 'the month is outside the cycle',
+  clubMissing: 'the club no longer exists', clubArchived: 'the club is archived', outsideCycle: 'the month is outside the plan',
   idInUse: 'it is now used elsewhere', meetingNotRestored: 'its meeting could not come back', kitMissing: 'the kit no longer exists',
 };
 
 export type RestoredMeetings = { clubId: string; clubName: string; items: ArchivedMeetings[] };
 
 // Lists archived clubs with Restore and, for administrators, permanent deletion. Restoring a
-// club offers to load its archived meetings into each cycle's working draft for review.
+// club offers to load its archived meetings into each plan's working draft for review.
 export function ArchivedClubs({ clubs, admin, disabled, restoredMeetings, onRestoredMeetings: setRestoredMeetings, onDeletePermanently, onMessage }: {
   restoredMeetings: RestoredMeetings | null; onRestoredMeetings: (value: RestoredMeetings | null) => void;
   clubs: ArchivedClub[]; admin: boolean; disabled: boolean; onDeletePermanently: (club: ArchivedClub) => void; onMessage: (message: string) => void;
@@ -93,20 +93,20 @@ export function ArchivedClubs({ clubs, admin, disabled, restoredMeetings, onRest
       const remaining = restoredMeetings.items.filter((item) => item.checkpointId !== preview.item.checkpointId);
       setRestoredMeetings(remaining.length ? { ...restoredMeetings, items: remaining } : null);
       setPreview(null);
-      onMessage(`${restoredMeetings.clubName}'s meetings are in the ${preview.item.cycleName} draft. Review and publish it on the Schedule page.`);
+      onMessage(`${restoredMeetings.clubName}'s meetings are in the ${preview.item.cycleName} draft. Review it on the Schedule page.`);
     } catch (reason: unknown) { setError(errorText(reason, 'Unable to restore the meetings.')); }
   }
 
   return <>
     {!clubs.length && !restoredMeetings && <Note>No archived clubs.</Note>}
     {restoredMeetings && <View style={{ gap: 8 }}>
-      <Note>{`Bring back ${restoredMeetings.clubName}'s meetings from when it was archived? Each cycle's meetings go into that cycle's draft, so you can check them before publishing.`}</Note>
+      <Note>{`Bring back ${restoredMeetings.clubName}'s meetings from when it was archived? Each plan's meetings go into that plan's draft, so you can check them first.`}</Note>
       {restoredMeetings.items.map((item) => <View key={item.checkpointId} style={{ gap: 6 }}>
         <Text>{`${item.cycleName}: ${plural(item.meetings, 'meeting')}, ${plural(item.assignments, 'assignment')}`}</Text>
         {preview?.item.checkpointId === item.checkpointId ? <>
           <Note>{`${plural(preview.value.changes.length, 'change')} to the schedule.` +
-            (preview.value.warnings.length ? ` ${plural(preview.value.warnings.length, 'conflict')} to review before publishing.` : '') +
-            (preview.value.replacesDraft ? ' This replaces the cycle\'s current draft, which is based on the published schedule.' : '')}</Note>
+            (preview.value.warnings.length ? ` ${plural(preview.value.warnings.length, 'conflict')} to review.` : '') +
+            (preview.value.replacesDraft ? ' This replaces the plan\'s current draft.' : '')}</Note>
           {preview.value.dropped.map((drop) => <Note key={`${drop.kind}:${drop.id}`}>
             {`Not restored: a ${drop.kind}, because ${droppedReason[drop.reason] ?? drop.reason}.`}
           </Note>)}

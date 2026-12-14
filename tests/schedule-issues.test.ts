@@ -35,15 +35,13 @@ test('overlapping and same-day loans are worded differently', () => {
   assert.match(scheduleConflicts(data, data.cycles[0])[0].summary, /same day, needs more than 14 days$/);
 });
 
-test('a clash with another cycle lists only the meeting in this one', () => {
+test('the same kit booked in another plan is not a clash', () => {
   const { data, second } = scenario();
   const other = { ...data.cycles[0], id: 'other', slots: [data.cycles[0].slots[1]] };
   data.cycles[0].slots = [data.cycles[0].slots[0]];
   data.cycles = [data.cycles[0], other];
   second.cycleId = 'other';
-  const conflicts = scheduleConflicts(data, data.cycles[0]);
-  assert.equal(conflicts.length, 1);
-  assert.deepEqual(conflicts[0].meetings.map((item) => item.slotId), ['s1']);
+  assert.deepEqual(scheduleConflicts(data, data.cycles[0]), []);
 });
 
 test('different problems on one meeting stay separate', () => {

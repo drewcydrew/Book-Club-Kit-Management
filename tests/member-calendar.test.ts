@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { selectMemberScheduleCycle, type MemberScheduleMeeting } from '../src/domain/cycle-overview';
+import type { MemberScheduleMeeting } from '../src/domain/cycle-overview';
 import { calendarDateLabel, calendarMonthLabel, calendarWeeks, memberCalendarMonths, memberOverviewMonths } from '../src/domain/member-calendar';
 import type { Assignment, Cycle } from '../src/domain/model';
 
 const cycle = (id: string, startsOn: string, endsOn: string): Cycle => ({
-  id, name: id, startsOn, endsOn, deadline: startsOn, status: 'published', slots: [], finalized: {}, revision: 1,
+  id, name: id, startsOn, endsOn, deadline: startsOn, active: true, votingOpen: false, wasActive: true, slots: [], finalized: {}, revision: 1,
 });
 const meeting = (key: string, cycleValue: Cycle, month: string, date: string | null, clubId = 'c1'): MemberScheduleMeeting =>
   ({ key, cycle: cycleValue, month, date, clubId });
@@ -81,18 +81,4 @@ test('overview months pick the first assigned book, keep skipped months, and mar
   assert.deepEqual(spilled.map((entry) => entry.month), ['2027-02', '2027-03']);
   assert.deepEqual(spilled[0].markers.get('2027-02-27')?.map((marker) => marker.kind), ['ready']);
   assert.equal(spilled[0].meetings.length, 0);
-});
-
-test('member cycle selection keeps a valid choice and falls back to current, upcoming, then past', () => {
-  const past = cycle('past', '2026-01-01', '2026-12-31');
-  const current = cycle('current', '2027-01-01', '2027-03-31');
-  const upcoming = cycle('upcoming', '2027-04-01', '2027-06-30');
-  const cycles = [upcoming, past, current];
-  assert.equal(selectMemberScheduleCycle(cycles, 'past', '2027-01-01')?.id, 'past');
-  assert.equal(selectMemberScheduleCycle(cycles, '', '2027-03-31')?.id, 'current');
-  assert.equal(selectMemberScheduleCycle([past, upcoming], 'removed', '2027-01-01')?.id, 'upcoming');
-  assert.equal(selectMemberScheduleCycle([past, current], '', '2028-01-01')?.id, 'current');
-  assert.equal(selectMemberScheduleCycle([], 'removed', '2027-01-01'), undefined);
-  const tied = [cycle('b', '2027-01-01', '2027-03-31'), cycle('a', '2027-01-01', '2027-03-31')];
-  assert.equal(selectMemberScheduleCycle(tied, '', '2027-02-01')?.id, 'a');
 });

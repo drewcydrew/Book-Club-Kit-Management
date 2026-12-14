@@ -39,7 +39,7 @@ export function KitCalendarList({ entries, clubNameFor, today, wide = false }: P
   const { colors } = useTheme();
   return <View style={{ gap: 12 }}>
     <Note>Select a kit to show its calendar. Coloured bars show when it is out, from pickup to return. Amber bars are loans longer than the loan period plus turnaround buffer.</Note>
-    {entries.length === 0 && <Note>No kits are assigned to the selected clubs in this cycle.</Note>}
+    {entries.length === 0 && <Note>No kits are assigned to the selected clubs in this plan.</Note>}
     {entries.map((entry, index) => <KitEntry key={entry.kitId} entry={entry} colour={colors[seriesTokens[index % seriesTokens.length]]}
       clubNameFor={clubNameFor} today={today} wide={wide} />)}
   </View>;

@@ -1053,7 +1053,7 @@ function ClubsContent() {
           <View style={modalStyles.backdrop}><View style={modalStyles.dialog}>
             <ScrollView contentContainerStyle={modalStyles.content}>
               <Label>Permanently delete {deleting.name}?</Label>
-              <Note>This removes the archived club and its related records for everyone, including meetings in archived cycles. It cannot be undone; checkpoints of past schedules are kept.</Note>
+              <Note>This removes the archived club and its related records for everyone, including meetings in archived plans. It cannot be undone; checkpoints of past schedules are kept.</Note>
               {deleting.loading && <Note>{deleting.preview ? "Deleting club…" : "Loading deletion details…"}</Note>}
               {deleting.error ? <Text accessibilityRole="alert" style={modalStyles.syncError}>{deleting.error}</Text> : null}
               {deleting.preview && <>
@@ -1067,10 +1067,10 @@ function ClubsContent() {
                   {" "}{countLabel(deleting.preview.counts.slots, "meeting")} and
                   {" "}{countLabel(deleting.preview.counts.assignments, "assignment")} ({deleting.preview.counts.lockedAssignments} locked).</Note>
                 {deleting.preview.cycles.map((cycle) => <Note key={cycle.id}>
-                  {cycle.name} · {cycle.status}: {countLabel(cycle.slots, "meeting")} and {countLabel(cycle.assignments, "assignment")} removed.
-                  {cycle.status === "published" && cycle.remainingSlots === 0 ? " It will remain published with no meetings." : ""}
+                  {cycle.name}{cycle.active ? " · Active" : ""}: {countLabel(cycle.slots, "meeting")} and {countLabel(cycle.assignments, "assignment")} removed.
+                  {cycle.active && cycle.remainingSlots === 0 ? " It will stay active with no meetings." : ""}
                 </Note>)}
-                <Note>People, titles, kits, kit statuses, circulation events, other clubs and cycles are retained.
+                <Note>People, titles, kits, kit statuses, circulation events, other clubs and plans are retained.
                   Published schedule information, due dates and loan associations for this club can disappear.</Note>
                 {deleting.preview.affectedKits.length > 0 && <View>
                   <Text style={modalStyles.syncError}>Reserved or picked-up kits need manual follow-up. Their status is not changed:</Text>
@@ -1230,7 +1230,7 @@ function ClubsContent() {
                       <Action title="Monthly" selected={draft.club.cadence === 1} onPress={() => changeDetails({ cadence: 1 })} />
                       <Action title="Every 6 weeks" selected={draft.club.cadence === 2} onPress={() => changeDetails({ cadence: 2 })} />
                     </Actions>
-                    {draft.club.cadence === 2 && <Note>Every 6 weeks starts on the club&apos;s meeting rule (for example, the 3rd Thursday) in the first active month of the cycle, then repeats every 42 days. Skipped months are treated as if they do not exist: a step that lands in a skipped month moves to the rule date in the next active month.</Note>}
+                    {draft.club.cadence === 2 && <Note>Every 6 weeks starts on the club&apos;s meeting rule (for example, the 3rd Thursday) in the first active month of the plan, then repeats every 42 days. Skipped months are treated as if they do not exist: a step that lands in a skipped month moves to the rule date in the next active month.</Note>}
                     <RuleEditor
                       title="Meeting"
                       summary={meetingRuleLabel(draft.club)}
@@ -1253,7 +1253,7 @@ function ClubsContent() {
                         onPress={() => changeDetails({ pickupOffsetDays: Math.min(maxPickupOffsetDays, draft.club.pickupOffsetDays + 1) })}
                       />
                     </Actions>
-                    <Note>{pickupOffsetLabel(draft.club.pickupOffsetDays)}, up to {maxPickupOffsetDays} days either side. The first meeting of a cycle has no previous meeting, so it uses the month-before rule. Return is seven days after the meeting. Changing this alone does not move dated assignments.</Note>
+                    <Note>{pickupOffsetLabel(draft.club.pickupOffsetDays)}, up to {maxPickupOffsetDays} days either side. The first meeting of a plan has no previous meeting, so it uses the month-before rule. Return is seven days after the meeting. Changing this alone does not move dated assignments.</Note>
                     <Label>Skipped months</Label>
                     <Actions>
                       {monthNames.map((name, index) => {

@@ -68,6 +68,13 @@ test('working drafts leave the published schedule alone until they are published
     assert.equal(validation.status, 200, JSON.stringify(validation.json));
     return req(`${cycleUrl}/schedule`, 'PUT', { revision, assignments, publish, unlockIds: [], validationToken: validation.json.token, acknowledge: true });
   }
+  async function activate() {
+    const { revision } = await current();
+    const preview = await req(`${cycleUrl}/activate/preview`, 'POST', { revision });
+    assert.equal(preview.status, 200, JSON.stringify(preview.json));
+    const activated = await req(`${cycleUrl}/activate`, 'POST', { revision, token: preview.json.token, acknowledge: true });
+    assert.equal(activated.status, 200, JSON.stringify(activated.json));
+  }
   async function publishDraft(revision) {
     const validation = await req(`${draftUrl}/validate`, 'POST', { revision });
     assert.equal(validation.status, 200, JSON.stringify(validation.json));
@@ -84,12 +91,12 @@ test('working drafts leave the published schedule alone until they are published
 
   // Saving straight to the live schedule as a draft no longer shows it to members.
   assert.equal((await save(cycle.revision, assignments, false)).status, 200);
-  assert.equal((await memberView()).cycles.length, 0, 'members do not see drafted cycles');
-  // A collecting cycle can be published directly; members then see it.
+  assert.equal((await memberView()).cycles.length, 0, 'members do not see plans that are not active');
+  // Members see it once it is active, and from then on changes must be published.
+  await activate();
   cycle = await current();
-  assert.equal((await save(cycle.revision, assignments, true)).status, 200);
-  cycle = await current();
-  assert.equal(cycle.status, 'published');
+  assert.equal(cycle.active, true);
+  assert.equal((await req(`${cycleUrl}/schedule/validate`, 'POST', { revision: cycle.revision, assignments, publish: false, unlockIds: [] })).status, 409);
   const member = await memberView();
   assert.deepEqual(member.cycles.map((item) => item.id), ['cycle1']);
   const liveAssignments = (await snapshot()).assignments;
@@ -118,7 +125,7 @@ test('working drafts leave the published schedule alone until they are published
   assert.equal(published.status, 200, JSON.stringify(published.json));
   let state = await snapshot();
   cycle = state.cycles.find((item) => item.id === 'cycle1');
-  assert.equal(cycle.status, 'published');
+  assert.equal(cycle.active, true);
   assert.deepEqual(cycle.slots.map((slot) => slot.id), ['s1', 's2', 's3']);
   assert.equal(state.assignments.find((item) => item.slotId === 's2').kitId, 'k2');
   assert.equal((await req(draftUrl)).json, null);
@@ -132,7 +139,7 @@ test('working drafts leave the published schedule alone until they are published
   assert.equal((await save(cycle.revision, state.assignments, true)).status, 200, 'someone publishes directly');
   const stale = await req(`${draftUrl}/validate`, 'POST', { revision: draft.json.revision });
   assert.equal(stale.status, 409);
-  assert.match(stale.json.error, /live schedule changed/);
+  assert.match(stale.json.error, /plan changed/);
   cycle = await current();
   draft = await req(draftUrl, 'PUT', { revision: draft.json.revision, baseRevision: cycle.revision, assignments: state.assignments });
   assert.equal(draft.status, 200);

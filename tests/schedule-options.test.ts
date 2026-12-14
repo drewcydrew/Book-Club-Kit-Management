@@ -42,9 +42,10 @@ test('title groups prioritize unused ranked titles, retain assigned priorities a
   assert.ok(scheduleTitleGroups(data, cycle, slot, data.assignments).some((group) => group.rank !== null));
 });
 
-test('kit previews replace the current slot and preserve its loan window when checking other cycles', () => {
+test('kit previews replace the current slot and preserve its loan window when checking other clubs', () => {
   const { data, cycle, slot, current, other } = fixture();
   data.library = { ...data.library, bufferDays: 0 };
+  Object.assign(other, { cycleId: cycle.id, slotId: 's3' });
   const kits = new Map(data.kits.map((kit) => [kit.id, kit]));
   const titles = new Map(data.titles.map((title) => [title.id, title]));
   const preview = (kitId: string, meeting = current.meeting, stale = false) =>

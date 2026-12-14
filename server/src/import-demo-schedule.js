@@ -76,7 +76,7 @@ async function importDemoSchedule(pool, meetings, { dryRun = false } = {}) {
     const [lastYear, lastMonth] = months[months.length - 1].split('-').map(Number);
     const startsOn = `${months[0]}-01`;
     const endsOn = new Date(Date.UTC(lastYear, lastMonth, 0)).toISOString().slice(0,10);
-    await client.query('INSERT INTO cycles(id,name,deadline,starts_on,ends_on,status) VALUES($1,$2,$3,$4,$5,$6)', [CYCLE_ID, CYCLE_NAME, DEADLINE, startsOn, endsOn, 'collecting']);
+    await client.query('INSERT INTO cycles(id,name,deadline,starts_on,ends_on,status,voting_open) VALUES($1,$2,$3,$4,$5,$6,NOT EXISTS(SELECT 1 FROM cycles WHERE voting_open))', [CYCLE_ID, CYCLE_NAME, DEADLINE, startsOn, endsOn, 'collecting']);
     for (const club of clubs) {
       const personId = `demo-person-${club.clubId}`;
       await client.query('INSERT INTO people(id,name,role) VALUES($1,$2,$3)', [personId, `Sample member (${clubNames.get(club.clubId)})`, 'member']);

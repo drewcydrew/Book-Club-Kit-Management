@@ -15,14 +15,14 @@ const strategies: { mode: DraftMode; title: string; text: string }[] = [
 type Props = {
   mode: DraftMode; onMode: (mode: DraftMode) => void; locked: boolean;
   shownCount: number; totalCount: number; onChangeClubs: () => void;
-  missingClubs: boolean; unassigned: number; hasDraft: boolean; provisional: boolean;
+  missingClubs: boolean; unassigned: number; hasDraft: boolean;
   problems: readonly string[];
   generateDisabled: boolean; onGenerate: () => void;
   reconcileDisabled: boolean; onReconcile: () => void;
   onHelp: () => void;
 };
 
-export function GeneratePanel({ mode, onMode, locked, shownCount, totalCount, onChangeClubs, missingClubs, unassigned, hasDraft, provisional, problems, generateDisabled, onGenerate, reconcileDisabled, onReconcile, onHelp }: Props) {
+export function GeneratePanel({ mode, onMode, locked, shownCount, totalCount, onChangeClubs, missingClubs, unassigned, hasDraft, problems, generateDisabled, onGenerate, reconcileDisabled, onReconcile, onHelp }: Props) {
   const styles = useStyles();
   return <>
     {problems.length > 0 && <PanelSection title={`Could not be assigned (${problems.length})`}>
@@ -48,8 +48,7 @@ export function GeneratePanel({ mode, onMode, locked, shownCount, totalCount, on
     </PanelSection>
     <PanelSection>
       <Action tone="primary" title={hasDraft ? 'Regenerate in draft' : 'Generate'} disabled={generateDisabled} onPress={onGenerate} />
-      <Note>{`${unassigned > 0 ? `${unassigned} ${unassigned === 1 ? 'meeting is' : 'meetings are'} unassigned now. ` : ''}Replaces the included clubs' unlocked meetings. You confirm first, and members see nothing until you publish.`}</Note>
-      {provisional && <Note>Existing assignments may be provisional. Picked-up kits or reading history can prevent drafting or publication.</Note>}
+      <Note>{`${unassigned > 0 ? `${unassigned} ${unassigned === 1 ? 'meeting is' : 'meetings are'} unassigned now. ` : ''}Replaces the included clubs' unlocked meetings. You confirm first, and the result goes into a draft that members can’t see.`}</Note>
     </PanelSection>
     <PanelSection title="Only fix the dates">
       <Action title="Reconcile to rules" disabled={reconcileDisabled} onPress={onReconcile} />

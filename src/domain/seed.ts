@@ -40,7 +40,7 @@ export function seed(): Data {
             { id: 'c2', name: 'Westside Stories', branch: 'West', leaderId: 'p5', size: 10, cadence: 1, meetingWeekday: 1, meetingOccurrence: 1, pickupOffsetDays: -7, skipMonths: 0, pickup: 'delivery', address: 'Fictional West Community Centre', history: [], revision: 1, membershipRevision: 1 },
     ],
     cycles: [{
-      id: 'cycle1', name: 'Upcoming reading cycle', deadline: addDays(now, 14), startsOn: `${addDays(now, 35).slice(0, 7)}-01`, endsOn: addDays(now, 70), status: 'collecting', finalized: {}, revision: 1,
+      id: 'cycle1', name: 'Upcoming reading plan', deadline: addDays(now, 14), startsOn: `${addDays(now, 35).slice(0, 7)}-01`, endsOn: addDays(now, 70), active: false, votingOpen: true, wasActive: false, finalized: {}, revision: 1,
       slots: [
         { id: 's1', clubId: 'c1', month: addDays(now, 35).slice(0, 7), meeting: addDays(now, 35) },
         { id: 's2', clubId: 'c2', month: addDays(now, 35).slice(0, 7), meeting: addDays(now, 35) },

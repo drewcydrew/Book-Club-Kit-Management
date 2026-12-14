@@ -38,9 +38,9 @@ export function leaderReviewPanel(controller: MemberController, onClose: () => v
     content: <LeaderReview controller={controller} order={order} onMove={(index, direction) => setReview({ key: reviewKey, ranking: moved(order, index, direction) })} />,
     footer: leaderReady && !leaderError ? <>
       <Action tone="primary" title="Finalize club ranking" disabled={!editable || shared.saving || unsynced || !!shared.error || !!currentDraft || draftSaving} onPress={finalize} />
-      {!editable ? <Note>Leader review is available only while preferences are open.</Note>
+      {!editable ? <Note>Leader review is available only while voting is open.</Note>
         : unsynced ? <Note>Save all choices and refresh successfully before finalizing.</Note>
-          : currentDraft ? <Note>Save or discard this club and cycle&apos;s draft before finalizing.</Note> : null}
+          : currentDraft ? <Note>Save or discard this club&apos;s draft before finalizing.</Note> : null}
     </> : undefined,
   };
 }

@@ -47,7 +47,7 @@ export function LibraryServiceSetup() {
   const [requestId, setRequestId] = useState(id);
   const [name, setName] = useState('');
   const [branches, setBranches] = useState('');
-  const [cycleName, setCycleName] = useState('');
+  const [planName, setPlanName] = useState('');
   const [deadline, setDeadline] = useState(addDays(today(), 30));
   const [startMonth, setStartMonth] = useState(shiftMonth(today().slice(0, 7), 1));
   const [endMonth, setEndMonth] = useState(shiftMonth(today().slice(0, 7), 12));
@@ -72,17 +72,17 @@ export function LibraryServiceSetup() {
 
   function reset() {
     setOpen(false); setStep(0); setUncertain(false); setConfirmCancel(false); setMessage('');
-    setRequestId(id()); setName(''); setBranches(''); setCycleName(''); setTitles([]);
+    setRequestId(id()); setName(''); setBranches(''); setPlanName(''); setTitles([]);
     setManualName(''); setManualAuthor(''); setManualIsbn(''); setClubName(''); setMemberName(''); setClubSize('10');
     setDeadline(addDays(today(), 30)); setStartMonth(shiftMonth(today().slice(0, 7), 1)); setEndMonth(shiftMonth(today().slice(0, 7), 12));
   }
 
   function validateStep(current: number): string {
     if (current === 0 && (!name.trim() || !branchList.length || new Set(branchList).size !== branchList.length)) return 'Enter a service name and at least one unique branch.';
-    if (current === 1 && (!cycleName.trim() || !validDate(deadline) || deadline <= today() ||
+    if (current === 1 && (!planName.trim() || !validDate(deadline) || deadline <= today() ||
       !/^\d{4}-(0[1-9]|1[0-2])$/.test(startMonth) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(endMonth) || endMonth < startMonth ||
       deadline >= lastDayOfMonth(endMonth))) {
-      return 'Enter a cycle name, a future deadline and valid months ending after the deadline.';
+      return 'Enter a plan name, a future voting deadline and valid months ending after it.';
     }
     if (current === 2 && (!titles.length || titles.some((title) => !Number.isSafeInteger(Number(title.copies)) || Number(title.copies) < 1 || Number(title.copies) > 10000))) {
       return 'Add at least one title and enter a valid copy count for every kit.';
@@ -110,7 +110,7 @@ export function LibraryServiceSetup() {
     }
     const setup: LibrarySetup = {
       requestId, name: name.trim(), branches: branchList,
-      cycle: { name: cycleName.trim(), deadline, startsOn: `${startMonth}-01`, endsOn: lastDayOfMonth(endMonth) },
+      cycle: { name: planName.trim(), deadline, startsOn: `${startMonth}-01`, endsOn: lastDayOfMonth(endMonth) },
       titles: titles.map(({ name: titleName, author, isbn, copies }) => ({ name: titleName, author, isbn, copies: Number(copies) })),
       club: clubName.trim() ? { name: clubName.trim(), branch: branchList[0], size: Number(clubSize) } : null,
       member: memberName.trim() ? { name: memberName.trim() } : null,
@@ -168,11 +168,11 @@ export function LibraryServiceSetup() {
             <Field label="Branches (comma separated)" value={branches} onChangeText={setBranches} editable={!busy} />
           </>}
           {step === 1 && <>
-            <Field label="Cycle name" value={cycleName} onChangeText={setCycleName} editable={!busy} />
+            <Field label="Plan name" value={planName} onChangeText={setPlanName} editable={!busy} />
             <MonthField label="First month" value={startMonth} onChange={setStartMonth} editable={!busy} />
             <MonthField label="Last month" value={endMonth} onChange={setEndMonth} editable={!busy} />
-            <DateField label="Preference deadline" value={deadline} onChange={setDeadline} editable={!busy} />
-            <Note>Voting opens immediately and remains open through the deadline.</Note>
+            <DateField label="Voting deadline" value={deadline} onChange={setDeadline} editable={!busy} />
+            <Note>A plan holds a period&apos;s meetings, votes and kits. Voting on this one opens immediately and stays open through the deadline.</Note>
           </>}
           {step === 2 && <>
             <Label>Choose starter books or add your own</Label>
@@ -201,7 +201,7 @@ export function LibraryServiceSetup() {
           </>}
           {step === 4 && <>
             <Note>{name} · {branchList.join(', ')}</Note>
-            <Note>{cycleName}: {startMonth} to {endMonth}, voting through {deadline}.</Note>
+            <Note>{planName}: {startMonth} to {endMonth}, voting through {deadline}.</Note>
             <Note>{titles.length} title{titles.length === 1 ? '' : 's'} and placeholder kit{titles.length === 1 ? '' : 's'}.</Note>
             <Note>{clubName.trim() ? `Club: ${clubName}.` : 'No club yet.'} {memberName.trim() ? `Demo member: ${memberName}.` : 'No member yet.'}</Note>
             <Note>Members choose their library and demo user in Account settings, then vote on Preferences. This does not create a direct voting link.</Note>

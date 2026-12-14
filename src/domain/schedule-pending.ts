@@ -52,5 +52,5 @@ export function generationConfirmation(
   const keptText = kept.length ? `\nLocked assignments are kept with their meeting dates: ${kept.map(describe).join('; ')}.` : '';
   const locks = unlocked.size ? `\nLocked assignments will be unlocked and replaced: ${[...unlocked.values()].map(describe).join('; ')}.` : '';
   const circulation = inUse.size ? `\nAffected kits in circulation: ${[...inUse.values()].join('; ')}. Replacing assignments may affect active loans; validation may block saving.` : '';
-  return `${scopeText}${removal}${keptText}${locks}${circulation}\nUnapplied selections will be discarded. Changes go into the draft; the published schedule is unchanged until you publish.`;
+  return `${scopeText}${removal}${keptText}${locks}${circulation}\nUnapplied selections will be discarded. Changes go into the draft, which members can’t see.`;
 }

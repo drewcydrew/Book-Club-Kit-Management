@@ -11,7 +11,6 @@ const fontBytes = () => readFile('node_modules/@expo-google-fonts/noto-sans/400R
 function kitFixture() {
   const data = seed();
   const cycle = data.cycles[0];
-  cycle.status = 'drafted';
   cycle.startsOn = '2027-01-01';
   cycle.endsOn = '2027-04-30';
   cycle.slots = [

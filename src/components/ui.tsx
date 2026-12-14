@@ -20,7 +20,7 @@ export function PageAlerts() {
   const shared = useShared();
   const { scope } = shared;
   const member = data.people.find((person) => person.id === data.selectedPersonId)?.role === 'member';
-  const hasClubs = ['home', 'preferences', 'schedule', 'clubs', 'cycles'].includes(scope);
+  const hasClubs = ['home', 'preferences', 'schedule', 'clubs', 'admin'].includes(scope);
   const hasLabels = scope === 'catalog' || ((scope === 'preferences' || scope === 'schedule') && member);
   const missingSharedReferences =
     (hasClubs && data.memberships.some((membership) => !data.people.some((person) => person.id === membership.personId) || !data.clubs.some((club) => club.id === membership.clubId))) ||

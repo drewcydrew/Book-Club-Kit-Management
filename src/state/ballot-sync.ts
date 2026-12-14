@@ -28,6 +28,16 @@ export class BallotSync {
     void this.drain().catch(() => undefined);
   }
 
+  // Gives up on ballots that can no longer be saved, so they don't hold up the others.
+  drop(keys: readonly string[]): void {
+    for (const key of keys) this.pending.delete(key);
+    if (this.running) return;
+    if (this.pending.size > 0) {
+      this.report({ state: 'saving', message: null });
+      void this.drain().catch(() => undefined);
+    } else this.report({ state: 'idle', message: null });
+  }
+
   flush(): Promise<void> {
     return this.drain();
   }
@@ -68,5 +78,5 @@ export function useBallotSync(save: (ballot: Ballot) => Promise<Ballot>, onIdle:
     if (next.state === 'error') onFailure();
   }));
   useEffect(() => { sync.configure(save, onIdle); });
-  return { status, enqueue: (ballot: Ballot) => sync.enqueue(ballot), flush: () => sync.flush() };
+  return { status, enqueue: (ballot: Ballot) => sync.enqueue(ballot), flush: () => sync.flush(), drop: (keys: readonly string[]) => sync.drop(keys) };
 }

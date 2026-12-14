@@ -17,7 +17,7 @@ const cardUnit = 110;
 const cardGap = 8;
 const columns = 3;
 const fixedText = ['Allocations', 'Calendar', 'Overrun', 'Overlapping allocations', 'No cover', 'Unavailable title', 'Unset', 'to',
-  'Barcode', 'copy', 'copies', 'Unassigned meetings', 'Date to be confirmed', 'Club', 'Meeting', 'Cycle', 'On loan',
+  'Barcode', 'copy', 'copies', 'Unassigned meetings', 'Date to be confirmed', 'Club', 'Meeting', 'Plan', 'On loan',
   ...Object.values(markerLabels)];
 
 function fit(font: PDFFont, value: string, size: number, maxWidth: number) {
@@ -121,7 +121,7 @@ function drawUnassignedPages(doc: import('pdf-lib').PDFDocument, font: PDFFont, 
     const headerY = top - 56;
     page.drawText('Meeting', { x: margin, y: headerY, size: 7.5, font, color: muted });
     page.drawText('Club', { x: clubX, y: headerY, size: 7.5, font, color: muted });
-    page.drawText('Cycle', { x: cycleX, y: headerY, size: 7.5, font, color: muted });
+    page.drawText('Plan', { x: cycleX, y: headerY, size: 7.5, font, color: muted });
     page.drawLine({ start: { x: margin, y: headerY - 4 }, end: { x: margin + contentWidth, y: headerY - 4 }, color: rule, thickness: 0.5 });
     rows.slice(offset, offset + perPage).forEach((row, index) => {
       const y = listTop - index * rowHeight;

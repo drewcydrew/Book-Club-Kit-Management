@@ -78,8 +78,8 @@ function unassignedInScope(cycle: Cycle, assignments: Assignment[], scope: Draft
 }
 
 // Staff edits are kept in a working draft on the server, autosaved as they change, so they
-// survive reloads, sign-outs and switching cycles. Members see only the published schedule
-// until the draft is published.
+// survive reloads, sign-outs and switching plans. Members see only the active plan, and
+// changes to it only once the draft is published.
 export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined, staff = false) {
   const uiStyles = useUiStyles();
   const shared = useShared();
@@ -202,7 +202,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     const { workspace: ws, staff: canSave, rebase: needsRebase } = latest.current;
     const session = sessionRef.current;
     if (!ws || !canSave) return draftRef.current?.revision ?? null;
-    if (needsRebase) throw new Error('The live schedule changed. Choose whether to keep your draft first.');
+    if (needsRebase) throw new Error('The plan changed. Choose whether to keep your draft first.');
     const key = draftKey(ws);
     const existing = draftRef.current;
     if (key === savedKeyRef.current) return existing?.revision ?? null;
@@ -244,7 +244,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
       markSaved(draftKey(ws)); setDraftStatus('saved'); setDraftNotice('');
     } else {
       markSaved(null); setDraftStatus('idle'); setRebase({ liveRevision: live.revision });
-      setDraftNotice(applied.dropped.length ? ['Some draft changes no longer fit the live schedule and are shown without them:', ...applied.dropped].join('\n') : '');
+      setDraftNotice(applied.dropped.length ? ['Some draft changes no longer fit the plan and were left out:', ...applied.dropped].join('\n') : '');
     }
   }
 
@@ -288,7 +288,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     const nextSnapshot = snapshot(data);
     if (nextSnapshot === ws.snapshot) return;
     const live = data.cycles.find((item) => item.id === ws.cycle.id);
-    if (!live) { setMessage('This cycle is no longer available.'); return; }
+    if (!live) { setMessage('This plan is no longer available.'); return; }
     if (live.revision === ws.baseRevision) {
       setWorkspace({ ...ws, base: data, snapshot: nextSnapshot, cycle: { ...live, slots: ws.cycle.slots } });
       return;
@@ -310,8 +310,8 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
       baseRevision: live.revision, generationProblems: [] });
     setRebase(null); setValidation(null); setFailedKey(null);
     setDraftNotice(applied.dropped.length
-      ? ['Kept your draft on top of the latest live schedule. These changes no longer fit and were left out:', ...applied.dropped].join('\n')
-      : 'Kept your draft on top of the latest live schedule. Check for conflicts before publishing.');
+      ? ['Kept your draft on top of the latest version of the plan. These changes no longer fit and were left out:', ...applied.dropped].join('\n')
+      : 'Kept your draft on top of the latest version of the plan. Check for conflicts next.');
   }
 
   // Someone else saved the draft: either load theirs, or save this version over it.
@@ -396,29 +396,29 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     const existing = draftRef.current;
     reset();
     if (!existing || !cycleId) return;
-    try { await discardDraft(cycleId, existing.revision); setMessage('Draft discarded. The live schedule is unchanged.'); }
+    try { await discardDraft(cycleId, existing.revision); setMessage('Draft discarded.'); }
     catch (error: unknown) { setMessage(`The draft could not be discarded: ${errorText(error, 'unknown error')}`); }
   }
 
   function requestDiscard() {
     if (busy) return;
     const description = draft
-      ? 'Discard this draft? Its unpublished changes are removed for all staff. The live schedule stays as it is. A checkpoint is not taken for drafts.'
+      ? `Discard this draft? Its changes are removed for all staff. The ${currentCycle?.active ? 'published schedule' : 'saved plan'} stays as it is. A checkpoint is not taken for drafts.`
       : 'Discard all unsaved schedule changes and unapplied selections?';
     if (dirty || hasPending || draft) setPendingAction({ kind: 'discard', description, confirmLabel: 'Discard draft', run: () => { void discardAll(); } });
     else reset();
   }
 
-  // Changing cycle keeps the draft: it is saved first, then reloaded when the cycle is reopened.
-  function requestCycleChange(run: () => void) {
+  // Changing plan keeps the draft: it is saved first, then reloaded when the plan is reopened.
+  function requestPlanChange(run: () => void) {
     if (busy) return;
-    const changeCycle = async () => {
+    const changePlan = async () => {
       try { await flushDraft(); }
-      catch (error: unknown) { setMessage(`Your latest changes couldn't be saved, so the cycle wasn't changed: ${errorText(error, 'unknown error')}`); return; }
+      catch (error: unknown) { setMessage(`Your latest changes couldn't be saved, so the plan wasn't changed: ${errorText(error, 'unknown error')}`); return; }
       reset(); run();
     };
-    if (hasPending) setPendingAction({ description: 'Discard the unapplied selection and change cycle? Your other changes are saved in the draft.', confirmLabel: 'Change cycle', run: () => { void changeCycle(); } });
-    else void changeCycle();
+    if (hasPending) setPendingAction({ description: 'Discard the unapplied selection and change plan? Your other changes are saved in the draft.', confirmLabel: 'Change plan', run: () => { void changePlan(); } });
+    else void changePlan();
   }
 
   async function regenerate(scope?: DraftScope, excludedClubIds: readonly string[] = [], keepLocked = true) {
@@ -559,7 +559,6 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     if (hasPending) { setMessage('Apply or discard the open selection before changing meetings.'); return; }
     if (stale && dirty) { setMessage('Shared data changed. Discard local changes and start again from refreshed data before saving.'); return; }
     const source = workspace && (dirty || !stale) ? workspace : createWorkspace(currentCycle);
-    if (!['collecting', 'drafted', 'published'].includes(source.cycle.status)) { setMessage('Start collecting preferences on Cycles before changing meetings.'); return; }
     const existing = source.cycle.slots.find((slot) => slot.clubId === clubId && slot.month === month);
     if (existing && source.assignments.some((item) => item.slotId === existing.id)) { setMessage('Clear the assignment before removing this meeting.'); return; }
     const slots = existing ? source.cycle.slots.filter((slot) => slot.id !== existing.id) : [...source.cycle.slots, { id: id(), clubId, month, meeting: null }];
@@ -571,7 +570,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   // Checks the saved draft exactly as publishing would, without publishing.
   async function validate() {
     if (!workspace || busy) return;
-    if (stale) { setMessage('The live schedule changed. Choose whether to keep your draft first.'); return; }
+    if (stale) { setMessage('The plan changed. Choose whether to keep your draft first.'); return; }
     closeSlot();
     setChecking(true); setMessage('');
     try {
@@ -579,7 +578,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
       if (!revision) { setMessage('There are no draft changes to check.'); return; }
       const result = await validateDraft(workspace.cycle.id, revision);
       setValidation(result);
-      if (!result.warnings.length) setMessage('No conflicts found. The draft is ready to publish.');
+      if (!result.warnings.length) setMessage('No conflicts found.');
     } catch (error: unknown) {
       setMessage(errorText(error, 'Unable to check the draft.'));
       void shared.refresh().catch(() => undefined);
@@ -589,7 +588,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
   // Saves any pending edits and validates the draft for publication.
   async function preparePublication(): Promise<{ cycleId: string; revision: number; validation: ScheduleValidation }> {
     if (!workspace) throw new Error('There are no draft changes to publish.');
-    if (stale) throw new Error('The live schedule changed. Choose whether to keep your draft first.');
+    if (stale) throw new Error('The plan changed. Choose whether to keep your draft first.');
     const cycleId = workspace.cycle.id;
     const revision = await flushDraft();
     if (!revision) throw new Error('There are no draft changes to publish.');
@@ -602,11 +601,17 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     reset();
   }
 
+  // Saves pending edits, so activating the plan includes everything on screen.
+  async function prepareActivation() {
+    if (stale) throw new Error('The plan changed. Choose whether to keep your draft first.');
+    closeSlot();
+    await flushDraft();
+  }
+
   function reconcile() {
     if (busy || !currentCycle) return;
-    if (stale && dirty) { setMessage('The live schedule changed. Choose whether to keep your draft before reconciling.'); return; }
+    if (stale && dirty) { setMessage('The plan changed. Choose whether to keep your draft before reconciling.'); return; }
     const source = workspace && (dirty || !stale) ? workspace : createWorkspace(currentCycle);
-    if (!['collecting', 'drafted', 'published'].includes(source.cycle.status)) { setMessage('Start collecting preferences on Cycles before changing meetings.'); return; }
     const result = reconcileSchedule(source);
     const notes = [...result.skipped.map((item) => `Not moved: ${item}`), ...result.warnings.map((item) => `Check: ${item}`)];
     if (!result.changes.length) {
@@ -621,7 +626,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
       if (selectedSlotId) closeSlot();
       setWorkspace({ ...source, cycle: result.cycle, assignments: result.assignments, generationProblems: [] });
       setValidation(null);
-      setMessage([`Re-dated ${result.changes.length} meeting${result.changes.length === 1 ? '' : 's'} to the club rules in the draft. Kits and titles are unchanged. Check for conflicts before publishing.`, ...notes].join('\n'));
+      setMessage([`Re-dated ${result.changes.length} meeting${result.changes.length === 1 ? '' : 's'} to the club rules in the draft. Kits and titles are unchanged. Check for conflicts next.`, ...notes].join('\n'));
     };
     // Show every move before making it, so nothing is re-dated by surprise.
     const moves = result.changes.map((change) => {
@@ -631,7 +636,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     });
     setPendingAction({
       description: [`Re-date ${moves.length} meeting${moves.length === 1 ? '' : 's'} to the club rules? Pickup and return dates move with them; kits and titles stay.`,
-        ...moves, ...notes, 'Changes go into the draft; the published schedule is unchanged until you publish.'].join('\n'),
+        ...moves, ...notes, 'Changes go into the draft, which members can’t see.'].join('\n'),
       confirmLabel: 'Re-date meetings', run: apply,
     });
   }
@@ -660,16 +665,13 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     function setKit() {
       if (!pendingKit || !pendingTitle) { setMessage('Select an available title and kit first.'); return; }
       if (selected?.locked) { setMessage('Unlock this assignment before changing it.'); return; }
-      if (!validDate(meeting) || !meeting.startsWith(`${selectedSlot.month}-`) || meeting <= cycle.deadline || (selectedSlot.meeting && meeting !== selectedSlot.meeting)) {
-        setMessage('The meeting must be in the slot month, after the deadline, and match the configured meeting date.'); return;
+      if (!validDate(meeting) || !meeting.startsWith(`${selectedSlot.month}-`) || (selectedSlot.meeting && meeting !== selectedSlot.meeting)) {
+        setMessage('The meeting must be in the slot month and match the configured meeting date.'); return;
       }
       const club = base.clubs.find((item) => item.id === selectedSlot.clubId);
       if (!club) { setMessage('The club for this slot is unavailable.'); return; }
       const previousMeeting = previousMeetingFor(cycle, selectedSlot, club, (slotId) => assignments.find((a) => a.slotId === slotId && a.cycleId === cycle.id)?.meeting);
       const pickupWindow = windowFor(base, club, meeting, previousMeeting);
-      if (pickupWindow.ready <= cycle.deadline && !(selected && selected.meeting === meeting)) {
-        setMessage(`The pickup date ${pickupWindow.ready} must be after the preference deadline.`); return;
-      }
       const next: Assignment = { id: selected?.id ?? id(), cycleId: cycle.id, slotId: selectedSlot.id, clubId: selectedSlot.clubId,
         kitId, ...pickupWindow, locked: false };
       if (selected && selected.meeting === meeting) { next.ready = selected.ready; next.due = selected.due; }
@@ -690,7 +692,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
       else apply();
     };
     return <View style={{ gap: 14 }}>
-      {stale && <Message>The live schedule changed. Close this editor and choose whether to keep your draft.</Message>}
+      {stale && <Message>The plan changed. Close this editor and choose whether to keep your draft.</Message>}
       {message ? <Text>{message}</Text> : null}
       {selected ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <AssignmentCover title={currentTitle} />
@@ -761,7 +763,7 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
           setKitId(other.kitId); setSwapId('');
         }} />
       </View>}
-      <Note>Changes are saved to the draft automatically. Members see them after you publish.</Note>
+      <Note>{`Changes are saved to the draft automatically. ${cycle.active ? 'Members see them after you publish.' : 'Members can’t see this plan.'}`}</Note>
     </View>;
   }
 
@@ -769,8 +771,8 @@ export function useScheduleWorkspace(data: Data, currentCycle: Cycle | undefined
     workspace, proposalData, dirty, stale, busy, message, clubResult, validation, selectedSlotId, pendingAction, activePicker, hasPending, generationMode,
     draft, draftStatus, draftNotice, rebase, unsaved, hasDraft: dirty || !!draft,
     setGenerationMode,
-    selectSlot, closeSlot, requestCloseSlot, requestDiscard, requestCycleChange, requestGenerate, requestGenerateClub, toggleSlot, validate, reconcile, renderSelectedSlot,
-    preparePublication, publish, keepDraft, loadLatestDraft, keepMyDraft, retrySave,
+    selectSlot, closeSlot, requestCloseSlot, requestDiscard, requestPlanChange, requestGenerate, requestGenerateClub, toggleSlot, validate, reconcile, renderSelectedSlot,
+    preparePublication, publish, prepareActivation, reset, keepDraft, loadLatestDraft, keepMyDraft, retrySave,
     cancelValidation: () => setValidation(null),
     clearMessage: () => { setMessage(''); setClubResult(null); },
     confirmAction: () => { const action = pendingAction; setPendingAction(null); action?.run(); },

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { cadenceMonths, slotMeetingDate } from '../../src/domain/cadence';
-import { daysBetween } from '../../src/domain/dates';
+import { addDays, daysBetween, today } from '../../src/domain/dates';
 import { assignmentIssues, draft, rankings } from '../../src/domain/logic';
 import type { Assignment, Ballot, Club, Cycle, Data, Event, Kit, KitLabel, Membership, Person, Slot, Title } from '../../src/domain/model';
 import type { ClubKit, SharedClub, SharedData } from '../../src/state/api';
@@ -88,7 +88,7 @@ export const admin: Person = { id: 'admin', name: 'Alex Morgan', role: 'admin', 
 
 export type Built = { shared: SharedData; members: Person[]; clubs: SharedClub[]; cycle: Cycle; problems: string[] };
 
-export function build(published = false): Built {
+export function build(active = false): Built {
   const rng = random(20270101);
   const clubs: Club[] = clubRows.map(([name, branch, cadence, weekday, occurrence, size, pickup, offset], index) => ({
     id: `c${index + 1}`, name, branch, leaderId: `m${index + 1}-1`, size, cadence, meetingWeekday: weekday, meetingOccurrence: occurrence,
@@ -106,7 +106,8 @@ export function build(published = false): Built {
   });
   const staff: Person = { id: 'staff', name: 'Jordan Reed', role: 'staff', revision: 1 };
 
-  const cycle: Cycle = { id: 'cycle-2027', name: '2027 reading cycle', deadline: '2026-11-15', startsOn: '2027-01-01', endsOn: '2027-12-31', status: 'drafted', finalized: {}, revision: 1, slots: [] };
+  const cycle: Cycle = { id: 'cycle-2027', name: '2027 reading plan', deadline: addDays(today(), 21), startsOn: '2027-01-01', endsOn: '2027-12-31',
+    active, votingOpen: true, wasActive: active, finalized: {}, revision: 1, slots: [] };
   const slots: Slot[] = clubs.flatMap((club) => cadenceMonths(cycle, club).map((month) => ({
     id: `s-${club.id}-${month}`, clubId: club.id, month, meeting: slotMeetingDate(cycle, club, month),
   })));
@@ -131,8 +132,6 @@ export function build(published = false): Built {
   clubs.forEach((club) => { cycle.finalized[club.id] = rankings(data, cycle, club.id); });
   const result = draft(data, cycle);
   data.assignments = result.assignments;
-  // Published cycles open an inline details panel on click, which is what the highlight video shows.
-  if (published) cycle.status = 'published';
 
   const now = Date.now();
   const when = (days: number) => new Date(now - days * 86400000).toISOString();
@@ -194,7 +193,7 @@ export function clubSchedule(built: Built, clubId: string) {
   const titleIds = new Set(kitsUsed.map((kit) => kit.titleId));
   return {
     club, assignments, kits: kitsUsed, titles: shared.titles.filter((title) => titleIds.has(title.id)), kitLabels: shared.kitLabels,
-    cycles: shared.cycles.filter((item) => item.status !== 'collecting').map((item) => ({ ...item, slots: item.slots.filter((slot) => slot.clubId === clubId) })),
+    cycles: shared.cycles.filter((item) => item.active).map((item) => ({ ...item, slots: item.slots.filter((slot) => slot.clubId === clubId) })),
   };
 }
 

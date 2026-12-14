@@ -31,7 +31,7 @@ test('the real-book snapshot keeps only catalogue fields and a usable cover for 
 
 test('the club share video shows a full-year overview for one club with no flagged assignment', () => {
   const { built: showcase, clubId } = buildClubShareShowcase();
-  assert.equal(showcase.cycle.status, 'published');
+  assert.equal(showcase.cycle.active, true);
   assert.deepEqual(flaggedAssignments(showcase.shared), []);
   const schedule = clubSchedule(showcase, clubId)!;
   assert.equal(new Set(schedule.assignments.map((assignment) => assignment.due.slice(0, 7))).size, 12);
@@ -39,7 +39,7 @@ test('the club share video shows a full-year overview for one club with no flagg
 
 test('the preference demo member has a draft ballot with at least one title left to rank', () => {
   const { built: showcase, memberId, clubId } = buildPreferenceDemoShowcase();
-  assert.equal(showcase.cycle.status, 'drafted');
+  assert.equal(showcase.cycle.votingOpen, true);
   const ballot = showcase.shared.ballots.find((item) => item.personId === memberId && item.clubId === clubId)!;
   assert.ok(ballot.ranking.length > 0);
   assert.ok(ballot.ranking.length < showcase.shared.titles.length);
@@ -47,7 +47,7 @@ test('the preference demo member has a draft ballot with at least one title left
 
 test('the highlight video schedule has exactly one clash, on a title read by several clubs', () => {
   const { built: showcase, showcase: info } = buildHighlightShowcase();
-  assert.equal(showcase.cycle.status, 'published');
+  assert.equal(showcase.cycle.active, true);
   assert.equal(showcase.shared.assignments.length, showcase.cycle.slots.length);
   const flagged = flaggedAssignments(showcase.shared);
   assert.equal(flagged.length, 2);

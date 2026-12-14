@@ -32,8 +32,7 @@ export function moveSlotDate(workspace: Workspace, slotId: string, date: string,
   if (!slot || !club) return { error: 'This meeting is no longer available. Refresh the schedule.' };
   if (!validDate(date)) return { error: 'Enter a valid meeting date (YYYY-MM-DD).' };
   const month = date.slice(0, 7);
-  if (month < cycle.startsOn.slice(0, 7) || month > cycle.endsOn.slice(0, 7)) return { error: 'The meeting must fall within the cycle range.' };
-  if (date <= cycle.deadline) return { error: 'The meeting must be after the voting deadline.' };
+  if (month < cycle.startsOn.slice(0, 7) || month > cycle.endsOn.slice(0, 7)) return { error: "The meeting must fall within the plan's months." };
   if (cycle.slots.some((item) => item.id !== slot.id && item.clubId === slot.clubId && item.month === month)) {
     return { error: 'This club already has a meeting in that month.' };
   }
@@ -55,11 +54,10 @@ export function moveSlotDate(workspace: Workspace, slotId: string, date: string,
     if (manualReturn < date) return { error: 'The return date must be on or after the meeting.' };
   }
   const ready = manualPickup ?? pickup.ready;
-  if (ready <= cycle.deadline) return { error: `The pickup date ${formatDay(ready)} must be after the preference deadline.` };
   const next: Assignment = { ...current, ...pickup, ready, due: manualReturn ?? pickup.due };
   const nextAssignments = assignments.map((item) => item.id === next.id ? next : item);
   const others = [...base.assignments.filter((item) => item.cycleId !== cycle.id), ...nextAssignments];
-  // Validate against the moved cycle so the slot's new meeting date is the one checked.
+  // Validate against the moved plan so the slot's new meeting date is the one checked.
   const movedBase = { ...base, cycles: base.cycles.map((item) => item.id === cycle.id ? nextCycle : item) };
   const overrun = loanOverrun(movedBase, next);
   const problems = [...assignmentProblems(movedBase, next, others), ...(overrun ? [overrun] : [])];
@@ -90,7 +88,7 @@ export function reconcileSchedule(workspace: { base: Data; cycle: Cycle; assignm
       return slot;
     }
     if (slot.month < cycle.startsOn.slice(0, 7) || slot.month > cycle.endsOn.slice(0, 7)) {
-      skipped.push(`${label}: the month is outside the cycle range.`);
+      skipped.push(`${label}: the month is outside the plan.`);
       return slot;
     }
     let target: string;
@@ -101,10 +99,6 @@ export function reconcileSchedule(workspace: { base: Data; cycle: Cycle; assignm
       return slot;
     }
     if (target === slot.meeting) return slot;
-    if (target <= cycle.deadline) {
-      skipped.push(`${label}: ${formatDay(target)} is not after the voting deadline (${formatDay(cycle.deadline)}), so the meeting was left on ${formatDay(slot.meeting)}.`);
-      return slot;
-    }
     changes.push({ slotId: slot.id, from: slot.meeting, to: target });
     return { ...slot, meeting: target };
   });
@@ -130,7 +124,6 @@ export function reconcileSchedule(workspace: { base: Data; cycle: Cycle; assignm
     const label = `${club?.name ?? 'A club'} (${formatDay(next.meeting)})`;
     const overrun = loanOverrun(movedBase, next);
     const problems = [...assignmentProblems(movedBase, next, others), ...(overrun ? [overrun] : [])];
-    if (next.ready <= cycle.deadline) problems.push(`The pickup date ${formatDay(next.ready)} is not after the preference deadline.`);
     warnings.push(...problems.map((problem) => `${label}: ${problem}`));
   });
   return { cycle: nextCycle, assignments: nextAssignments, changes, skipped, warnings };

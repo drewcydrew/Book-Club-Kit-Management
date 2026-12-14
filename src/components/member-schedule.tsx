@@ -59,7 +59,7 @@ function MeetingDetails({ meeting, clubName }: { meeting: MemberScheduleMeeting;
   const { colors } = useTheme();
   const assignment = meeting.assignment;
   return <View style={{ gap: 6, padding: 12, backgroundColor: colors.sunken }}>
-    <Text style={{ fontWeight: '600' }}>{clubName} · {meeting.cycle.name} · {meeting.cycle.status}</Text>
+    <Text style={{ fontWeight: '600' }}>{clubName}</Text>
     {assignment ? <>
       <Note>Book details are unavailable. Refresh or contact staff.</Note>
       <Text>Scheduled ready for pickup/delivery: {assignment.ready}</Text>
@@ -77,7 +77,7 @@ function ScheduledMeetings({ meetings, clubNameFor }: { meetings: MemberSchedule
   return <View style={{ gap: 8, marginTop: 16 }}>
     <Label>Schedule</Label>
     {meetings.map((meeting) => meeting.assignment && <View key={meeting.key} style={{ padding: 12, backgroundColor: colors.sunken, gap: 4 }}>
-      <Text style={{ fontWeight: '600' }}>{clubNameFor(meeting.clubId)} · {meeting.cycle.name} · {meeting.cycle.status}</Text>
+      <Text style={{ fontWeight: '600' }}>{clubNameFor(meeting.clubId)}</Text>
       <Text>Scheduled ready for pickup/delivery: {meeting.assignment.ready}</Text>
       <Text>Meeting: {meeting.assignment.meeting}</Text>
       <Text>Return due: {meeting.assignment.due}</Text>
@@ -126,7 +126,7 @@ export function MemberSchedule({ view, meetings, today, emptyMessage, labels, ti
     return <View key={meeting.key} style={{ gap: 4 }}>
       <Pressable accessibilityRole="button" accessibilityState={meeting.assignment && title ? undefined : { expanded }}
         aria-expanded={meeting.assignment && title ? undefined : expanded}
-        accessibilityLabel={`${meetingDate(meeting)}, ${clubName}, ${meeting.assignment ? title?.name ?? 'Unavailable title' : 'No book assigned'}, ${meeting.cycle.name}, ${meeting.cycle.status}`}
+        accessibilityLabel={`${meetingDate(meeting)}, ${clubName}, ${meeting.assignment ? title?.name ?? 'Unavailable title' : 'No book assigned'}`}
         onPress={() => meeting.assignment && title ? setDetail({ kind: 'meeting', key: meeting.key }) : setSelectedMeeting(expanded ? null : meeting.key)}
         style={{ minHeight: 44, padding: 10, borderWidth: 1, borderColor: expanded ? colors.primaryText : colors.border, flexDirection: 'row', gap: 10 }}>
         {meeting.assignment && (title && (title.coverUrl || title.isbn.trim())
@@ -137,7 +137,7 @@ export function MemberSchedule({ view, meetings, today, emptyMessage, labels, ti
         <View style={{ flex: 1, justifyContent: 'center', gap: 3 }}>
           <Text style={{ fontWeight: '700', color: colors.text }}>{meetingDate(meeting)} · {clubName}</Text>
           <Text>{meeting.assignment ? title?.name ?? 'Unavailable title' : 'No book assigned'}</Text>
-          <Text>{meeting.cycle.name} · {meeting.cycle.status}{isPastMemberMeeting(meeting, today) ? ' · Past' : ''}</Text>
+          {isPastMemberMeeting(meeting, today) && <Text>Past</Text>}
         </View>
       </Pressable>
       {expanded && !title && <MeetingDetails meeting={meeting} clubName={clubName} />}

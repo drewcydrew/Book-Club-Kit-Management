@@ -1,5 +1,5 @@
 import { addDays, daysBetween, today, validDate } from './dates';
-import type { Assignment, Club, Cycle, Data, Event, Kit, Slot } from './model';
+import type { Assignment, Club, Cycle, Data, Event, Kit, KitLoan, Slot } from './model';
 import { meetingDate, pickupDate, previousMonth, returnDate } from './meeting-rule';
 import { type AssignmentIssue, describeIssue, meetingLabel } from './assignment-issue';
 
@@ -28,7 +28,7 @@ export function meetingFor(slot: Slot, club: Club, stagedMeeting?: string): stri
 }
 
 // The meeting one cadence period before this slot, which pickup is measured from. Undefined when there is none,
-// for example the cycle's first meeting or a monthly meeting after a skipped month.
+// for example the plan's first meeting or a monthly meeting after a skipped month.
 export function previousMeetingFor(cycle: Cycle, slot: Slot, club: Club, stagedMeeting: (slotId: string) => string | undefined): string | undefined {
   const [previous] = cycle.slots.filter((item) => item.clubId === slot.clubId && item.month < slot.month)
     .sort((a, b) => b.month.localeCompare(a.month));
@@ -63,6 +63,20 @@ export function assignmentProblems(data: Data, assignment: Assignment, others: A
   return [...new Set(assignmentIssues(data, assignment, others, kitsById).map((issue) => describeIssue(data, issue)))];
 }
 
+// Plans are separate: only meetings in the same plan can clash. Clubs hidden from the generator
+// sit under a stand-in id (see prepareDraftExclusions) and still count.
+const samePlan = (a: string, b: string) => a.replace(/::hidden$/, '') === b.replace(/::hidden$/, '');
+
+// Whether a kit that is out won't be back in time for an assignment. Assignments that are the
+// loan itself, or ended before it began, don't conflict. The server has the same rule.
+export function blockedByLoan(loan: KitLoan | null | undefined, assignment: Assignment, bufferDays: number, day: string): boolean {
+  if (!loan?.due || !loan.ready) return true;
+  const isLoan = loan.assignmentId === assignment.id ||
+    (loan.clubId !== null && loan.clubId === assignment.clubId && assignment.ready <= loan.due && loan.ready <= assignment.due);
+  if (isLoan || assignment.due < loan.ready) return false;
+  return assignment.ready <= addDays(loan.due, bufferDays) || (loan.due < day && assignment.ready <= addDays(day, bufferDays));
+}
+
 export function assignmentIssues(data: Data, assignment: Assignment, others: Assignment[], kitsById?: ReadonlyMap<string, Kit>): AssignmentIssue[] {
   const issues: AssignmentIssue[] = [];
   const findKit = (kitId: string) => kitsById ? kitsById.get(kitId) : data.kits.find((item) => item.id === kitId);
@@ -76,17 +90,11 @@ export function assignmentIssues(data: Data, assignment: Assignment, others: Ass
       assignment.ready > assignment.meeting || assignment.meeting > assignment.due) return [{ kind: 'invalidDates' }];
   if (kit.status === 'inspection' || kit.status === 'unavailable') issues.push({ kind: 'kitUnavailable', kitId: kit.id });
   if (kit.status === 'out') {
-    const active = others.filter((a) => a.kitId === kit.id && a.ready <= today() &&
-      data.cycles.some((c) => c.id === a.cycleId && c.status === 'published'))
-      .sort((a, b) => b.ready.localeCompare(a.ready))[0];
-    if (!active) issues.push({ kind: 'kitOnLoan', kitId: kit.id });
-    else if (!validDate(active.ready) || !validDate(active.due)) issues.push({ kind: 'loanDatesUnknown', kitId: kit.id });
-    else if (active.id !== assignment.id && (assignment.ready <= addDays(active.due, data.library.bufferDays) ||
-      (active.due < today() && assignment.ready <= addDays(today(), data.library.bufferDays)))) issues.push({ kind: 'kitOnLoan', kitId: kit.id });
+    if (blockedByLoan(kit.loan, assignment, data.library.bufferDays, today())) issues.push({ kind: 'kitOnLoan', kitId: kit.id });
   }
   if (club.history.includes(kit.titleId)) issues.push({ kind: 'alreadyRead', clubId: club.id, titleId: kit.titleId });
   for (const other of others) {
-    if (other.id === assignment.id) continue;
+    if (other.id === assignment.id || !samePlan(other.cycleId, assignment.cycleId)) continue;
     if (other.cycleId === assignment.cycleId && other.slotId === assignment.slotId) issues.push({ kind: 'meetingTaken' });
     if (other.cycleId === assignment.cycleId && other.clubId === assignment.clubId &&
       findKit(other.kitId)?.titleId === kit.titleId) {
@@ -122,9 +130,10 @@ export function fairness(data: Data, cycle: Cycle, clubId: string, assignments: 
   return { score: priority.length && slots.length ? 100 * total / slots.length : null, assigned: slots.filter((slot) => bySlot.has(slot.id)).length, slots: slots.length };
 }
 
+// Counts only plans that have been used, so trial copies don't affect who is favoured.
 export function satisfactionDebt(data: Data, clubId: string): number {
   const previous = data.assignments.filter((a) =>
-    a.clubId === clubId && data.cycles.some((c) => c.id === a.cycleId && c.status === 'published'));
+    a.clubId === clubId && data.cycles.some((c) => c.id === a.cycleId && c.wasActive));
   if (previous.length === 0) return 0;
   return previous.reduce((total, a) => {
     const cycle = data.cycles.find((c) => c.id === a.cycleId);
@@ -157,7 +166,7 @@ export function generationClubScope(data: Data, cycle: Cycle, assignments: reado
 }
 
 // Hides excluded clubs from the generator without losing their work. Their meetings are left
-// out of the cycle it fills, and their assignments are moved to a stand-in cycle id, so they
+// out of the plan it fills, and their assignments are moved to a stand-in plan id, so they
 // still count as kit bookings other clubs must avoid. restoreExclusions puts them back.
 export function prepareDraftExclusions(data: Data, cycle: Cycle, excludedClubIds: readonly string[]) {
   const excluded = new Set(excludedClubIds);
@@ -239,11 +248,10 @@ function* draftSteps(data: Data, cycle: Cycle, continueWithInvalidLocks = false,
     }
     let meeting: string;
     let previousMeeting: string | undefined;
-    let pickup: string;
     try {
       meeting = meetingFor(slot, club, stagedMeetings.get(slot.id));
       previousMeeting = previousMeetingFor(cycle, slot, club, (id) => stagedMeetings.get(id));
-      pickup = pickupDate(meeting, club, previousMeeting);
+      pickupDate(meeting, club, previousMeeting);
     }
     catch {
       slotErrors.set(slot.id, `${club.name} in ${slot.month}: the club meeting or pickup rule is invalid. Check the club details.`);
@@ -251,14 +259,6 @@ function* draftSteps(data: Data, cycle: Cycle, continueWithInvalidLocks = false,
     }
     if (!validDate(meeting)) {
       slotErrors.set(slot.id, `${club.name}: meeting month ${slot.month} is invalid.`);
-      continue;
-    }
-    if (!slot.meeting && meeting <= cycle.deadline) {
-      slotErrors.set(slot.id, `${club.name} in ${slot.month}: the meeting date ${meeting} must be after the preference deadline. Adjust the meeting date or deadline.`);
-      continue;
-    }
-    if (pickup <= cycle.deadline) {
-      slotErrors.set(slot.id, `${club.name} in ${slot.month}: the pickup date ${pickup} must be after the preference deadline. Adjust the pickup rule or deadline.`);
       continue;
     }
     const slotWindow = windowFor(data, club, meeting, previousMeeting);
@@ -301,7 +301,7 @@ function* draftSteps(data: Data, cycle: Cycle, continueWithInvalidLocks = false,
     return { id: candidateIds.get(slot.id)!, cycleId: cycle.id, slotId: slot.id, clubId: slot.clubId,
       kitId: kit.id, ...windows.get(slot.id)!, locked: false };
   }
-  for (const assignment of retained) insert(assignment);
+  for (const assignment of retained) if (samePlan(assignment.cycleId, cycle.id)) insert(assignment);
 
   function orderedChoices(slot: Slot): Kit[] {
     const options = choices.get(slot.clubId) ?? [];

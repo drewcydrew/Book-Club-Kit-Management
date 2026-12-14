@@ -52,7 +52,11 @@ async function seed(pool) {
         await client.query('INSERT INTO memberships(club_id,person_id,leader) VALUES($1,$2,$3)', [clubId,personId,leader]);
       }
       await client.query("INSERT INTO membership_versions(club_id) VALUES('c1'),('c2')");
-      await client.query("INSERT INTO cycles(id,name,deadline,starts_on,ends_on,status) VALUES('cycle1','Upcoming reading cycle',CURRENT_DATE+14,CURRENT_DATE+14,CURRENT_DATE+70,'collecting')");
+      await client.query("INSERT INTO cycles(id,name,deadline,starts_on,ends_on,status) VALUES('cycle1','Upcoming reading plan',CURRENT_DATE+14,CURRENT_DATE+14,CURRENT_DATE+70,'collecting')");
+      // Databases from before plans (migration 030) work out voting from the status instead.
+      if ((await client.query("SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='cycles' AND column_name='voting_open'")).rowCount) {
+        await client.query("UPDATE cycles SET voting_open=true WHERE id='cycle1'");
+      }
       for (const [slot,club,days] of [['s1','c1',35],['s2','c2',35],['s3','c1',70],['s4','c2',70]]) {
         await client.query("INSERT INTO meeting_slots(id,cycle_id,club_id,month,meeting) VALUES($1,'cycle1',$2,to_char(CURRENT_DATE+$3::int,'YYYY-MM'),CURRENT_DATE+$3::int)", [slot,club,days]);
       }

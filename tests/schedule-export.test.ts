@@ -11,7 +11,7 @@ import { focusedScheduleClub, scheduleClubsMatchingTitle, scheduleGrid } from '.
 function fixture() {
   const data = seed();
   const cycle = data.cycles[0];
-  cycle.status = 'drafted';
+  Object.assign(cycle, { active: false, votingOpen: false, wasActive: false });
   cycle.name = 'Draft cycle';
   cycle.slots = [
     { id: 's1', clubId: 'c1', month: '2027-01', meeting: '2027-01-15' },
@@ -22,9 +22,9 @@ function fixture() {
     { id: 'a1', cycleId: cycle.id, slotId: 's1', clubId: 'c1', kitId: 'k1', ready: '2027-01-01', meeting: '2027-01-15', due: '2027-02-01', locked: true },
     { id: 'a2', cycleId: cycle.id, slotId: 's3', clubId: 'c2', kitId: 'k2', ready: '2027-01-02', meeting: '2027-01-16', due: '2027-02-02', locked: false },
   ];
-  data.cycles.push({ ...cycle, id: 'published', name: 'Published cycle', status: 'published',
+  data.cycles.push({ ...cycle, id: 'published', name: 'Published cycle', active: true, votingOpen: false, wasActive: true,
     slots: [{ id: 's4', clubId: 'c1', month: '2028-01', meeting: null }] });
-  data.cycles.push({ ...cycle, id: 'hidden', name: 'Collecting cycle', status: 'collecting',
+  data.cycles.push({ ...cycle, id: 'hidden', name: 'Collecting cycle', active: false, votingOpen: true, wasActive: false,
     slots: [{ id: 's5', clubId: 'c1', month: '2029-01', meeting: null }] });
   return data;
 }
@@ -70,13 +70,15 @@ test('focused schedule derivation produces one row for a many-club cycle', () =>
   assert.equal(grid.rows[0].cells[0].slot?.clubId, 'club-17');
 });
 
-test('focused schedule retains conflicts with assignments outside the focused club and cycle', () => {
+test('focused schedule retains conflicts outside the focused club, but not with other plans', () => {
   const data = fixture();
   const cycle = data.cycles[0];
   const assignment = data.assignments[0];
-  data.assignments = [assignment, { ...assignment, id: 'other-cycle', cycleId: 'published', slotId: 's4' }];
-  const row = scheduleGrid(data, cycle, ['c1'], data.assignments).rows[0];
-  assert.match(row.cells.find((cell) => cell.assignment?.id === assignment.id)?.problem ?? '', /before it is back/);
+  const problem = () => scheduleGrid(data, cycle, ['c1'], data.assignments).rows[0].cells.find((cell) => cell.assignment?.id === assignment.id)?.problem ?? '';
+  data.assignments = [assignment, { ...assignment, id: 'other-club', clubId: 'c2', slotId: 's3' }];
+  assert.match(problem(), /before it is back/);
+  data.assignments = [assignment, { ...assignment, id: 'other-plan', cycleId: 'published', slotId: 's4' }];
+  assert.doesNotMatch(problem(), /before it is back/);
 });
 
 test('staff export uses selected clubs, local cycle slots and local assignments', () => {
@@ -125,21 +127,21 @@ test('staff CSV and PDF contain only selected clubs, including their unassigned 
 
 test('member export includes selected clubs and visible cycles, including unassigned meetings', () => {
   const data = fixture();
-  // Members see published cycles only, so the drafted fixture cycle is left out until it is published.
+  // Members see the active plan only.
   assert.deepEqual(makeScheduleExport(data, ['c1']).meetings.map((row) => row.slotId), ['s4']);
-  data.cycles[0].status = 'published';
+  data.cycles[0].active = true;
   const result = makeScheduleExport(data, ['c1']);
   assert.deepEqual(result.meetings.map((row) => row.slotId), ['s1', 's2', 's4']);
-  assert.deepEqual(result.meetings.map((row) => row.cycleStatus), ['published', 'published', 'published']);
+  assert.deepEqual(result.meetings.map((row) => row.cycleStatus), ['Active', 'Active', 'Active']);
 });
 
 test('member exports include only the selected visible cycle and shown clubs', () => {
   const data = fixture();
-  assert.deepEqual(makeMemberScheduleExport(data, ['c1'], 'cycle1').meetings, [], 'a drafted cycle is not exported for members');
-  data.cycles[0].status = 'published';
+  assert.deepEqual(makeMemberScheduleExport(data, ['c1'], 'cycle1').meetings, [], 'a plan that is not active is not exported for members');
+  data.cycles[0].active = true;
   const selected = makeMemberScheduleExport(data, ['c1'], 'cycle1');
   assert.deepEqual(selected.meetings.map((row) => row.slotId), ['s1', 's2']);
-  assert.match(selected.label, /Draft cycle · published/);
+  assert.match(selected.label, /Draft cycle/);
   assert.ok(!scheduleCsv(selected).includes('Published cycle'));
   const published = makeMemberScheduleExport(data, ['c1'], 'published');
   assert.deepEqual(published.meetings.map((row) => row.slotId), ['s4']);

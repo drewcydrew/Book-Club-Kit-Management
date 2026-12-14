@@ -12,7 +12,7 @@ import { Note } from '../ui';
 import { Columns } from './columns';
 import { TitleRow } from './title-row';
 
-// One club's ranking for a cycle, and which of its members have voted.
+// One club's ranking for a plan, and which of its members have voted.
 export function ClubPreferences({ data, cycle, club, onMember, onTitle }: { data: Data; cycle: Cycle; club: Club; onMember: (personId: string) => void; onTitle: (titleId: string) => void }) {
   const styles = useStyles();
   const finalized = Object.prototype.hasOwnProperty.call(cycle.finalized, club.id);

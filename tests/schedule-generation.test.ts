@@ -141,16 +141,16 @@ test('generates a representative 39-club, 12-month schedule cooperatively', asyn
   }
 });
 
-test('repairs a same-club title conflict across months while respecting another cycle', () => {
+test('generation ignores kits and titles booked in another plan', () => {
   const data = scenario([['t1', 't2']]);
   const cycle = data.cycles[0];
   cycle.slots.push({ id: 'later', clubId: 'c1', month: '2027-04', meeting: '2027-04-05' });
   data.cycles.push({ ...cycle, id: 'other', slots: [{ id: 'other-slot', clubId: 'c1', month: '2027-04', meeting: '2027-04-05' }] });
-  const other = { id: 'other-assignment', cycleId: 'other', slotId: 'other-slot', clubId: 'c1', kitId: 'k3',
-    ready: '2027-03-15', meeting: '2027-04-05', due: '2027-04-12', locked: false };
+  const other = { id: 'other-assignment', cycleId: 'other', slotId: 'other-slot', clubId: 'c1', kitId: 'k1',
+    ready: '2026-12-14', meeting: '2027-04-05', due: '2027-04-12', locked: false };
   data.assignments = [other];
   const result = draft(data, cycle);
-  assert.deepEqual(assignedTitles(data, result.assignments), { s1: 't2', later: 't1' });
+  assert.deepEqual(assignedTitles(data, result.assignments), { s1: 't1', later: 't2' });
   assert.deepEqual(result.assignments.find((item) => item.id === other.id), other);
   assert.ok(result.assignments.filter((a) => a.cycleId === cycle.id).every((a) => assignmentProblem(data, a, result.assignments) === null));
 });
@@ -255,14 +255,14 @@ test('scoped generation reports why a slot cannot be filled', () => {
 });
 
 
-test('treats the exact turnaround-buffer boundary as a cross-cycle conflict', () => {
-  const data = scenario([['t1', 't2']]);
+test('treats the exact turnaround-buffer boundary as a conflict', () => {
+  const data = scenario([['t1', 't2'], []]);
   const cycle = data.cycles[0];
-  data.cycles.push({ ...cycle, id: 'other', slots: [{ id: 'other-slot', clubId: 'c1', month: '2026-12', meeting: '2026-12-10' }] });
-  data.assignments = [{ id: 'other-assignment', cycleId: 'other', slotId: 'other-slot', clubId: 'c1', kitId: 'k1',
-    ready: '2026-11-23', meeting: '2026-12-10', due: '2026-12-21', locked: false }];
+  cycle.slots[1] = { id: 's2', clubId: 'c2', month: '2026-12', meeting: '2026-12-10' };
+  data.assignments = [{ id: 'earlier', cycleId: cycle.id, slotId: 's2', clubId: 'c2', kitId: 'k1',
+    ready: '2026-11-23', meeting: '2026-12-10', due: '2026-12-21', locked: true }];
   const result = draft(data, cycle);
-  assert.deepEqual(assignedTitles(data, result.assignments), { s1: 't2' });
+  assert.deepEqual(assignedTitles(data, result.assignments), { s1: 't2', s2: 't1' });
 });
 
 test('reports bounded repair when a required displacement chain exceeds the limit', () => {
@@ -277,14 +277,13 @@ test('reports bounded repair when a required displacement chain exceeds the limi
   }
 });
 
-test('does not generate dateless meetings on or before the deadline', () => {
+test('generates meetings on or before the voting deadline', () => {
   const data = scenario([['t1']]);
   const cycle = data.cycles[0];
   cycle.deadline = '2027-01-04';
   cycle.slots[0].meeting = null;
   const result = draft(data, cycle);
-  assert.equal(result.assignments.length, 0);
-  assert.match(result.problems[0], /after the preference deadline/);
+  assert.equal(result.assignments.length, 1);
 });
 
 test('does not use an unavailable or previously read title and chooses an alternate kit', () => {

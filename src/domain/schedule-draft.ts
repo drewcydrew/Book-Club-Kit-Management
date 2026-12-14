@@ -1,7 +1,7 @@
 import { slotChanges } from './cycle-overview';
 import type { Assignment, Cycle } from './model';
 
-// A working draft, as stored on the server: the full assignment list for the cycle plus
+// A working draft, as stored on the server: the full assignment list for the plan plus
 // meeting changes relative to the live schedule it was started from.
 export type DraftPayload = {
   assignments: Assignment[];
@@ -11,14 +11,14 @@ export type DraftPayload = {
   unlockIds: string[];
 };
 
-// Describes an edited cycle as a draft relative to the live cycle and assignments.
+// Describes an edited cycle as a draft relative to the live plan and assignments.
 export function draftPayloadFor(liveCycle: Cycle, edited: Cycle, assignments: Assignment[], unlockIds: string[]): DraftPayload {
   return { assignments: [...assignments].sort((a, b) => a.id.localeCompare(b.id)), ...slotChanges(liveCycle.slots, edited.slots), unlockIds: [...unlockIds].sort() };
 }
 
 export type AppliedDraft = { cycle: Cycle; assignments: Assignment[]; unlockIds: string[]; dropped: string[] };
 
-// Rebuilds the edited cycle by applying a draft to a live cycle. The live cycle may have
+// Rebuilds the edited plan by applying a draft to the live one. The live plan may have
 // moved on since the draft was saved, so anything that no longer fits is left out and
 // described in dropped rather than failing.
 export function applyDraft(liveCycle: Cycle, liveAssignments: Assignment[], payload: DraftPayload, clubIds: ReadonlySet<string>): AppliedDraft {

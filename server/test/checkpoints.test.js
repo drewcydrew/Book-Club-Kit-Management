@@ -96,7 +96,7 @@ test('checkpoints are taken before destructive schedule changes and can be resto
   const discardPoint = list.find((item) => item.reason === 'before_discard');
   assert.ok(discardPoint, 'discarding takes a checkpoint first');
   assert.equal(discardPoint.summary.assignments, 4);
-  assert.equal(discardPoint.cycleStatus, 'drafted');
+  assert.equal(discardPoint.cycleStatus, 'collecting');
   const full = await req(`/api/checkpoints/${discardPoint.id}`);
   assert.equal(full.json.payload.assignments.length, 4);
 
@@ -126,9 +126,9 @@ test('checkpoints are taken before destructive schedule changes and can be resto
   const published = await req(`${cycleUrl}/draft/publish`, 'POST', { revision: draft.revision, validationToken: validation.json.token, acknowledge: true });
   assert.equal(published.status, 200, JSON.stringify(published.json));
   assert.deepEqual((await snapshot()).assignments, beforeDiscard);
-  assert.equal((await current()).status, 'published');
-  assert.equal((await req(`${cycleUrl}/draft`)).json, null, 'publishing removes the draft');
-  assert.equal((await checkpoints())[0].reason, 'before_publish');
+  assert.equal((await current()).active, false, 'saving a draft does not activate its plan');
+  assert.equal((await req(`${cycleUrl}/draft`)).json, null, 'saving removes the draft');
+  assert.equal((await checkpoints())[0].reason, 'before_save');
 
   // Manual checkpoints need a label.
   assert.equal((await req(`${cycleUrl}/checkpoints`, 'POST', {})).status, 400);
@@ -153,13 +153,15 @@ test('checkpoints are taken before destructive schedule changes and can be resto
   assert.deepEqual(partial.json.dropped.map(({ kind, slotId, reason }) => ({ kind, slotId, reason })), [{ kind: 'assignment', slotId: 's4', reason: 'kitMissing' }]);
   assert.deepEqual(partial.json.restored, { slots: 4, assignments: 3 });
 
-  // A cycle is archived before it can be deleted. Archiving checkpoints it; an archived
-  // cycle's checkpoints can't be restored until the cycle is.
+  // A plan that has been active is archived before it can be deleted. Archiving checkpoints it;
+  // an archived plan's checkpoints can't be restored until the plan is.
+  await require('../src/db').withLibraryService('hume', () => require('../src/db').withTransaction((c) =>
+    c.query("UPDATE cycles SET voting_open=false,first_activated_at=now() WHERE id='cycle1'")));
   cycle = await current();
   assert.ok((await snapshot()).ballots.length > 0);
   const refused = await req(cycleUrl, 'DELETE', undefined, { 'If-Match': String(cycle.revision) });
   assert.equal(refused.status, 409);
-  assert.match(refused.json.error, /Archive the cycle/);
+  assert.match(refused.json.error, /archive it before/);
   const archived = await req(`${cycleUrl}/archive`, 'POST', { revision: cycle.revision });
   assert.equal(archived.status, 200, JSON.stringify(archived.json));
   list = await checkpoints();
@@ -169,6 +171,6 @@ test('checkpoints are taken before destructive schedule changes and can be resto
   assert.equal((await req(cycleUrl, 'DELETE', undefined, { 'If-Match': String(archived.json.revision) })).status, 204);
   list = await checkpoints();
   assert.equal(list[0].reason, 'before_cycle_delete');
-  assert.equal(list[0].cycleName, 'Upcoming reading cycle');
+  assert.equal(list[0].cycleName, 'Upcoming reading plan');
   assert.equal((await req(`/api/checkpoints/${list[0].id}/restore/preview`, 'POST', {})).status, 409);
 });

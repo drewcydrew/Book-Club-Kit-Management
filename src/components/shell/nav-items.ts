@@ -15,7 +15,6 @@ export function navItems({ hasPerson, member, signedIn }: { hasPerson: boolean; 
     { href: '/preferences', label: 'Preferences', icon: 'preferences', show: hasPerson },
     { href: '/schedule', label: 'Schedule', icon: 'schedule', show: hasPerson },
     { href: '/clubs', label: 'Clubs', icon: 'clubs', show: staff },
-    { href: '/cycles', label: 'Cycles', icon: 'cycles', show: staff },
     { href: '/circulation', label: 'Circulation', icon: 'circulation', show: staff },
     { href: '/admin', label: 'Admin', icon: 'admin', show: signedIn || staff },
   ];

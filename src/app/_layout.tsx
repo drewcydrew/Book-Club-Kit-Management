@@ -16,9 +16,10 @@ import { AuthProvider, useAuth } from '../state/auth';
 import { LibraryServiceProvider, useLibraryService } from '../state/library-service';
 
 const scopes: Record<string, ViewScope> = {
-  '/': 'home', '/catalog': 'catalog', '/clubs': 'clubs', '/cycles': 'cycles',
+  '/': 'home', '/catalog': 'catalog', '/clubs': 'clubs',
   '/preferences': 'preferences', '/schedule': 'schedule', '/circulation': 'circulation', '/admin': 'admin',
 };
+// /cycles is an old address that now opens Admin.
 const staffOnlyRoutes = ['/catalog', '/clubs', '/cycles', '/circulation', '/admin'];
 
 function SelectedShell() {

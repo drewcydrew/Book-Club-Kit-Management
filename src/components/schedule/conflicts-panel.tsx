@@ -26,7 +26,7 @@ type Props = {
   onShowMeeting: (slotId: string) => void;
   onEdit?: (slotId: string) => void;
   clubName: (clubId: string) => string; kitName: (kitId: string) => string;
-  // Asking the server to check the draft exactly as publishing would.
+  // Asking the server to check the draft as publishing or activating would.
   hasDraft: boolean; checkDisabled: boolean; onCheck: () => void;
   checked: string[] | null; onCloseCheck: () => void;
 };
@@ -40,9 +40,9 @@ export function ConflictsPanel({ tab, onTab, conflicts, changes, selectedKey, on
       options={[{ value: 'conflicts', title: `Conflicts (${conflicts.length})` }, { value: 'changes', title: `Changes (${changedMeetings})` }]} /></View>
     {tab === 'conflicts' ? <>
       {hasDraft && <PanelSection>
-        <Action title="Check for conflicts" disabled={checkDisabled} onPress={onCheck} description="Checks the saved draft exactly as publishing would" />
+        <Action title="Check for conflicts" disabled={checkDisabled} onPress={onCheck} description="Checks the whole draft on the server" />
         {checked && checked.length > 0 && <>
-          <Note>Publishing would show these warnings. Fix them in the draft, or publish and accept them.</Note>
+          <Note>Fix these in the draft, or accept them when you publish or activate.</Note>
           {checked.map((warning, index) => <Message key={index}>{warning}</Message>)}
           <Actions><Action title="Close check results" onPress={onCloseCheck} /></Actions>
         </>}
@@ -83,7 +83,7 @@ function ChangeList({ changes, onShow, clubName, kitName, styles }: {
   changes: readonly ScheduleChange[]; onShow: (slotId: string) => void; clubName: (clubId: string) => string; kitName: (kitId: string) => string; styles: ReturnType<typeof useStyles>;
 }) {
   const { colors } = useTheme();
-  if (!changes.length) return <Note>This matches the published schedule. Edits you make are listed here until you publish them.</Note>;
+  if (!changes.length) return <Note>No draft changes. Edits you make are listed here until you publish or save them.</Note>;
   const clubs = [...new Set(changes.map((change) => change.clubId))].sort((a, b) => clubName(a).localeCompare(clubName(b)));
   return <>
     <Note>A purple dot marks each changed meeting in the grid.</Note>

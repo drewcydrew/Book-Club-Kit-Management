@@ -116,9 +116,17 @@ export function useMemberPreferences({ data, shared, person, cycle, club, isMemb
     });
     return () => controller.abort();
   }, [leaderOpen, isLeader, personId, clubId, cycleId, leaderKey]);
-  const stagedCount = Object.keys(staged).length;
+  // Choices for a plan whose voting has closed can't be saved any more. They are set aside here, so
+  // they don't stop the member leaving or saving choices for the plan that is open now.
+  const isOpen = (value: Ballot) => value.cycleId === cycleId;
+  const openStaged = (entries: Record<string, StagedBallot>) => Object.keys(entries).filter((key) => isOpen(entries[key].ballot));
+  const syncErrored = sync.status.state === "error";
+  const lostDrafts = syncErrored ? Object.keys(drafts).filter((key) => !isOpen(drafts[key])) : [];
+  const lostKeys = [...new Set([...Object.keys(staged).filter((key) => !isOpen(staged[key].ballot)), ...lostDrafts])];
+  const syncError = syncErrored && !(sync.status.key && lostDrafts.includes(sync.status.key));
+  const stagedCount = openStaged(staged).length;
   const busy = sync.status.state === "saving" || syncRefreshing || shared.saving || draftSaving;
-  const dirty = sync.status.state === "error" || !!syncRefreshError || reviewRanking !== null || stagedCount > 0;
+  const dirty = !!cycle && (syncError || !!syncRefreshError || reviewRanking !== null || stagedCount > 0);
   const disablePrevention = usePreventRemove(!allowLeaving && (busy || dirty), ({ repeat }) => {
     if (busy) { setNavigationMessage("Wait for choices and shared changes to finish saving before leaving."); return; }
     setPendingNavigation(() => repeat);
@@ -154,8 +162,18 @@ export function useMemberPreferences({ data, shared, person, cycle, club, isMemb
     };
   }
 
+  function discardLost() {
+    if (!lostKeys.length) return;
+    const keep = <T,>(entries: Record<string, T>) => Object.fromEntries(Object.entries(entries).filter(([key]) => !lostKeys.includes(key)));
+    updateStaged(keep(stagedRef.current));
+    draftRef.current = keep(draftRef.current);
+    setDrafts(draftRef.current);
+    if (lostDrafts.length) sync.drop(lostDrafts);
+  }
+
   function changeBallot(fn: (current: Ballot) => Ballot) {
     if (!club || !cycle || !person || !editable || !isMember || draftSavingRef.current || leaderFinalizingRef.current || stagedRef.current[currentKey]?.issue) return;
+    discardLost();
     const latest = stagedRef.current[currentKey]?.ballot ?? draftRef.current[currentKey] ?? ballot;
     const current = latest ?? emptyBallot(cycle.id, club.id, person.id);
     const next = fn(current);
@@ -183,8 +201,7 @@ export function useMemberPreferences({ data, shared, person, cycle, club, isMemb
 
   function draftName(value: Ballot) {
     const clubName = data.clubs.find((item) => item.id === value.clubId)?.name ?? value.clubId;
-    const cycleName = data.cycles.find((item) => item.id === value.cycleId)?.name ?? value.cycleId;
-    return `${clubName} · ${cycleName}`;
+    return clubName;
   }
 
   async function saveStaged(keys: string[], switchToAuto: boolean) {
@@ -202,7 +219,7 @@ export function useMemberPreferences({ data, shared, person, cycle, club, isMemb
         setDraftMessage(`${draftName(problem.ballot)}: ${problem.issue} ${savedCount} drafts saved.`);
         return;
       }
-      if (switchToAuto && Object.keys(stagedRef.current).length === 0) setMode('auto');
+      if (switchToAuto && openStaged(stagedRef.current).length === 0) setMode('auto');
       setDraftMessage(`${savedCount} ${savedCount === 1 ? 'draft' : 'drafts'} saved.`);
     } finally {
       draftSavingRef.current = false;
@@ -259,7 +276,7 @@ export function useMemberPreferences({ data, shared, person, cycle, club, isMemb
       setDismissalUndo(null);
       setLastRemovedId(null);
       setDraftMessage('Draft changes discarded.');
-      if (switchToAuto && Object.keys(remaining).length === 0) setMode('auto');
+      if (switchToAuto && openStaged(remaining).length === 0) setMode('auto');
     } catch (reason: unknown) {
       setDraftMessage(`Unable to refresh before discarding: ${reason instanceof Error ? reason.message : 'Please try again.'}`);
     } finally {
@@ -270,7 +287,7 @@ export function useMemberPreferences({ data, shared, person, cycle, club, isMemb
   }
 
   function requestMode(next: 'auto' | 'draft') {
-    if (busy || sync.status.state === 'error' || syncRefreshError) return;
+    if (busy || syncError || syncRefreshError) return;
     if (next === 'auto' && stagedCount) setDraftAction('autosave');
     else { setMode(next); setDraftMessage(''); }
   }
@@ -344,17 +361,23 @@ export function useMemberPreferences({ data, shared, person, cycle, club, isMemb
     lastRemovedId, setLastRemovedId, detailTitle, setDetailTitleId, labelById,
     clubRead, selectedCount, changeBallot, saveChoices, refreshChoices, mark, removeSelection, resetContext,
     mode, stagedCount, currentDraft: staged[currentKey], draftSaving, draftMessage, setDraftMessage, draftAction, setDraftAction,
-    requestMode, saveStaged, reconcileDraft, discardStaged, stagedKeys: () => Object.keys(stagedRef.current),
+    requestMode, saveStaged, reconcileDraft, discardStaged, stagedKeys: () => openStaged(stagedRef.current), syncError, lostCount: lostKeys.length, discardLost,
     leaderFinalizing, setLeaderFinalizing, leaderFinalizingRef,
   };
 }
 
+// Says that unsaved choices were lost because voting closed on their plan.
+export function LostChoices({ controller }: { controller: MemberController }) {
+  if (!controller.lostCount) return null;
+  return <Notice onDismiss={controller.discardLost}>Voting closed on a plan before all of your choices were saved. The unsaved choices can&apos;t be used. Choices that were already saved still count.</Notice>;
+}
+
 // A member ranks the titles they want, beside the titles still to choose from. On a phone the two take turns.
-export function MemberPreferences({ controller, wide, clubs, status, onCycle, onClub }: {
+export function MemberPreferences({ controller, wide, clubs, status, onClub }: {
   controller: MemberController; wide: boolean; clubs: Club[];
-  // `deadline` is set only while votes are being collected.
+  // `deadline` is set only while voting is open.
   status: { label: string; detail: string; editable: boolean; deadline: string | null };
-  onCycle: (cycleId: string) => void; onClub: (clubId: string) => void;
+  onClub: (clubId: string) => void;
 }) {
   const styles = useStyles();
   const hasRail = useHasRail();
@@ -365,7 +388,7 @@ export function MemberPreferences({ controller, wide, clubs, status, onCycle, on
   const [paletteWidth, setPaletteWidth] = useState(0);
   const {
     data, shared, cycle, club, isMember, isLeader, editable, ballot, currentKey,
-    sync, syncRefreshing, syncRefreshError, leaderOpen, setLeaderOpen,
+    sync, syncError, syncRefreshing, syncRefreshError, leaderOpen, setLeaderOpen,
     pendingNavigation, setPendingNavigation, setAllowLeaving, navigationMessage, setNavigationMessage, activeUndo, undoLastDismissal,
     lastRemovedId, setLastRemovedId, detailTitle, setDetailTitleId, labelById,
     clubRead, selectedCount, changeBallot, saveChoices, refreshChoices, mark, removeSelection,
@@ -375,8 +398,8 @@ export function MemberPreferences({ controller, wide, clubs, status, onCycle, on
   if (!club || !cycle) return null;
 
   const editingDisabled = !editable || !isMember || draftSaving || leaderFinalizing || !!currentDraft?.issue;
-  const syncFailed = mode === "auto" && (sync.status.state === "error" || !!syncRefreshError);
-  const modeLocked = shared.saving || sync.status.state === "saving" || syncRefreshing || sync.status.state === "error" || !!syncRefreshError;
+  const syncFailed = mode === "auto" && (syncError || !!syncRefreshError);
+  const modeLocked = shared.saving || sync.status.state === "saving" || syncRefreshing || syncError || !!syncRefreshError;
   const activeLabels = labelIds.filter((id) => labelById.has(id));
   const titleName = (id: string) => data.titles.find((title) => title.id === id)?.name ?? "title";
   const [saveText, saveTone]: [string, ChipTone] = mode === "draft"
@@ -409,8 +432,8 @@ export function MemberPreferences({ controller, wide, clubs, status, onCycle, on
         <Action title="Undo" accessibilityLabel="Undo removal" disabled={editingDisabled} onPress={() => { setLastRemovedId(null); mark(lastRemovedId, "selected"); }} /></Toast>
       : null;
   const draftBar = mode === "draft" && stagedCount > 0 ? <View style={styles.draftBar}>
-    <View style={styles.draftText}><Note>{!currentDraft ? `${stagedCount} unsaved ${stagedCount === 1 ? "draft" : "drafts"} for other clubs or cycles.`
-      : stagedCount > 1 ? `Unsaved changes here and in ${stagedCount - 1} other ${stagedCount === 2 ? "ballot" : "ballots"}.` : "Unsaved changes."}</Note></View>
+    <View style={styles.draftText}><Note>{!currentDraft ? `${stagedCount} unsaved ${stagedCount === 1 ? "draft" : "drafts"} for other clubs.`
+      : stagedCount > 1 ? `Unsaved changes here and for ${stagedCount - 1} other ${stagedCount === 2 ? "club" : "clubs"}.` : "Unsaved changes."}</Note></View>
     {currentDraft && <>
       <Action tone="primary" title="Save current draft" disabled={draftSaving || !!currentDraft.issue || !editable || !isMember} onPress={saveChoices} />
       <Action title="Discard current draft" disabled={draftSaving} onPress={() => setDraftAction("discard")} />
@@ -418,8 +441,9 @@ export function MemberPreferences({ controller, wide, clubs, status, onCycle, on
   </View> : null;
 
   const banner = <>
+    <LostChoices controller={controller} />
     {syncFailed && <Banner tone="danger" actions={<>
-      {sync.status.state === "error" && <Action title="Retry saving" disabled={syncRefreshing} onPress={saveChoices} />}
+      {syncError && <Action title="Retry saving" disabled={syncRefreshing} onPress={saveChoices} />}
       <Action title="Refresh" disabled={syncRefreshing} onPress={refreshChoices} />
     </>}>{syncRefreshError ? `Unable to refresh choices: ${syncRefreshError}` : sync.status.message ?? "Unable to save choices."}</Banner>}
     {currentDraft?.issue && <Banner actions={<Action title="Refresh to reconcile" disabled={draftSaving} onPress={() => { void reconcileDraft(); }} />}>{currentDraft.issue}</Banner>}
@@ -474,7 +498,7 @@ export function MemberPreferences({ controller, wide, clubs, status, onCycle, on
   const markCount = (value: Mark) => data.titles.filter((title) => !club.history.includes(title.id) && ballot?.marks[title.id] === value).length;
   return <WorkspacePage title="Preferences" scroll={false} panel={pagePanel} banner={banner}
     context={<>
-      <MenuButton title={cycle.name} label="Cycle" disabled={draftSaving} items={data.cycles.map((item) => ({ title: item.name, selected: item.id === cycle.id, onPress: () => onCycle(item.id) }))} />
+      <Text numberOfLines={1} style={styles.clubName}>{cycle.name}</Text>
       {clubs.length > 1 ? <MenuButton title={club.name} label="Club" disabled={draftSaving} items={clubs.map((item) => ({ title: item.name, selected: item.id === club.id, onPress: () => onClub(item.id) }))} />
         : <Text numberOfLines={1} style={styles.clubName}>{club.name}</Text>}
       {(hasRail || saveTone !== "neutral") && <StatusChip tone={saveTone} live>{saveText}</StatusChip>}
@@ -507,8 +531,8 @@ export function MemberPreferences({ controller, wide, clubs, status, onCycle, on
       <View style={styles.backdrop}><View style={styles.dialog}>
         <Label>{draftAction === "autosave" ? "Switch to autosave?" : "Discard this draft?"}</Label>
         <Note>{draftAction === "autosave"
-          ? `${stagedCount} unsaved ${stagedCount === 1 ? "draft" : "drafts"} across your clubs and cycles. Save all or discard all before switching.`
-          : "Your local changes for this club and cycle will be lost."}</Note>
+          ? `${stagedCount} unsaved ${stagedCount === 1 ? "draft" : "drafts"} across your clubs. Save all or discard all before switching.`
+          : "Your local changes for this club will be lost."}</Note>
         <Actions>
           {draftAction === "autosave" && <Action title="Save all" tone="primary" onPress={() => {
             setDraftAction(null); void saveStaged(controller.stagedKeys(), true);

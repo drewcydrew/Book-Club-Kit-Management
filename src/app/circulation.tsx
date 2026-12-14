@@ -51,12 +51,10 @@ function CirculationContent() {
 
   const rows = useMemo<KitRow[]>(() => {
     const titles = new Map(data.titles.map((title) => [title.id, title]));
-    const published = new Set(data.cycles.filter((cycle) => cycle.status === 'published').map((cycle) => cycle.id));
     return data.kits.map((kit) => {
-      // The loan a kit is out on is the latest published one whose pickup date has come.
-      const loan = kit.status === 'out' ? data.assignments.filter((item) => item.kitId === kit.id && item.ready <= today() && published.has(item.cycleId))
-        .sort((a, b) => b.ready.localeCompare(a.ready))[0] : undefined;
-      return { kit, title: titles.get(kit.titleId), due: loan?.due ?? null, overdue: !!loan && loan.due < today() };
+      // Recorded at pickup, so it doesn't change when another plan becomes active.
+      const due = kit.status === 'out' ? kit.loan?.due ?? null : null;
+      return { kit, title: titles.get(kit.titleId), due, overdue: !!due && due < today() };
     }).sort((a, b) => (a.title?.name ?? '').localeCompare(b.title?.name ?? '') || a.kit.barcode.localeCompare(b.kit.barcode));
   }, [data]);
 

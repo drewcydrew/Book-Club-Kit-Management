@@ -8,7 +8,7 @@ const { app, fetchAuthenticated: fetch } = require('../test-support/authenticate
 const url = process.env.TEST_DATABASE_URL;
 const enabled = Boolean(url && process.env.TEST_DATABASE_CONFIRM === 'isolated');
 
-test('archiving clubs and cycles hides them, keeps their data and restores it', { skip: !enabled, timeout: 30000 }, async (t) => {
+test('archiving clubs and plans hides them, keeps their data and restores it', { skip: !enabled, timeout: 30000 }, async (t) => {
   const schema = `archive_${randomBytes(8).toString('hex')}`;
   const admin = new Pool({ connectionString: url });
   await admin.query(`CREATE SCHEMA "${schema}"`);
@@ -57,6 +57,9 @@ test('archiving clubs and cycles hides them, keeps their data and restores it', 
   assert.equal(validation.status, 200, JSON.stringify(validation.json));
   assert.equal((await req(`${cycleUrl}/schedule`, 'PUT', { revision: cycle.revision, assignments, publish: true, unlockIds: [],
     validationToken: validation.json.token, acknowledge: true })).status, 200);
+  const { revision } = await current();
+  const activation = await req(`${cycleUrl}/activate/preview`, 'POST', { revision });
+  assert.equal((await req(`${cycleUrl}/activate`, 'POST', { revision, token: activation.json.token, acknowledge: true })).status, 200);
   const published = assignmentKeys((await snapshot()).assignments);
   assert.equal(published.length, 4);
 
@@ -73,8 +76,9 @@ test('archiving clubs and cycles hides them, keeps their data and restores it', 
   const blocked = await req('/api/clubs/c2/archive', 'POST', { revision: westside.revision });
   assert.equal(blocked.status, 409);
   assert.match(blocked.json.error, /KIT-104 is picked up/);
-  // Once that loan hasn't started, archiving goes ahead.
+  // Once the kit is returned, archiving goes ahead.
   await sql((c) => c.query("UPDATE schedule_assignments SET ready=meeting-21 WHERE id='a-s2'"));
+  assert.equal((await req('/api/kits/k4/events', 'POST', { id: 'return-k4', action: 'returned', at: new Date().toISOString(), notes: '', revision: 2 })).status, 201);
 
   const archived = await req('/api/clubs/c2/archive', 'POST', { revision: westside.revision });
   assert.equal(archived.status, 200, JSON.stringify(archived.json));
@@ -86,7 +90,7 @@ test('archiving clubs and cycles hides them, keeps their data and restores it', 
   assert.deepEqual(state.cycles.find((item) => item.id === 'cycle1').slots.map((slot) => slot.id).sort(), ['s1', 's3']);
   assert.deepEqual(assignmentKeys(state.assignments), published.filter((key) => !key.includes(':c2:')));
   assert.deepEqual((await view('p1', 'clubs')).archivedClubs.map((item) => item.id), ['c2']);
-  assert.equal((await view('p1', 'cycles')).archivedClubs, undefined);
+  assert.equal((await view('p1', 'admin')).archivedClubs, undefined);
   assert.deepEqual((await view('p5', 'schedule')).clubs, [], 'members of an archived club no longer see it');
   const archivePoint = (await req('/api/checkpoints?cycleId=cycle1')).json[0];
   assert.equal(archivePoint.reason, 'before_club_archive');
@@ -117,19 +121,21 @@ test('archiving clubs and cycles hides them, keeps their data and restores it', 
   assert.equal(publish.status, 200, JSON.stringify(publish.json));
   assert.deepEqual(assignmentKeys((await snapshot()).assignments), published, 'the club\'s meetings are back');
 
-  // An archived cycle disappears from staff lists, member schedules and writes, and comes back intact.
+  // The active plan can't be archived. Any other disappears from staff lists and writes, and comes back intact.
   cycle = await current();
+  assert.equal((await req(`${cycleUrl}/archive`, 'POST', { revision: cycle.revision })).status, 409);
+  await sql((c) => c.query("UPDATE cycles SET is_active=false,voting_open=false WHERE id='cycle1'"));
   const cycleArchive = await req(`${cycleUrl}/archive`, 'POST', { revision: cycle.revision });
   assert.equal(cycleArchive.status, 200, JSON.stringify(cycleArchive.json));
   state = await snapshot();
   assert.equal(state.cycles.length, 0);
   assert.ok(!state.assignments.some((item) => item.cycleId === 'cycle1'));
-  assert.deepEqual((await view('p1', 'cycles')).archivedCycles.map((item) => item.id), ['cycle1']);
+  assert.deepEqual((await view('p1', 'admin')).archivedCycles.map((item) => item.id), ['cycle1']);
   assert.deepEqual((await view('p3', 'schedule')).cycles, []);
   assert.equal((await req(draftUrl, 'PUT', { revision: 0, baseRevision: cycleArchive.json.revision, assignments: [] })).status, 404);
 
-  // A club archived while the cycle is archived loses its meetings when the cycle is restored,
-  // so an active cycle never holds an archived club's meetings.
+  // A club archived while the plan is archived loses its meetings when the plan is restored,
+  // so a current plan never holds an archived club's meetings.
   westside = await club('c2');
   const whileArchived = await req('/api/clubs/c2/archive', 'POST', { revision: westside.revision });
   assert.equal(whileArchived.status, 200, JSON.stringify(whileArchived.json));
@@ -138,15 +144,12 @@ test('archiving clubs and cycles hides them, keeps their data and restores it', 
   assert.equal(cycleRestore.status, 200, JSON.stringify(cycleRestore.json));
   assert.deepEqual(cycleRestore.json.removedClubs, ['Westside Stories']);
   cycle = await current();
-  assert.equal(cycle.status, 'published');
+  assert.equal(cycle.active, false);
   assert.deepEqual(cycle.slots.map((slot) => slot.id).sort(), ['s1', 's3']);
   assert.deepEqual(assignmentKeys((await snapshot()).assignments), published.filter((key) => !key.includes(':c2:')));
 
   // Meetings with assignments can't be changed outside the schedule editor.
-  const reopened = await req(`${cycleUrl}/reopen`, 'POST', { revision: cycle.revision, acknowledge: true });
-  assert.equal(reopened.status, 200, JSON.stringify(reopened.json));
-  cycle = reopened.json;
-  const fields = { name: cycle.name, deadline: cycle.deadline, startsOn: cycle.startsOn, endsOn: cycle.endsOn, status: cycle.status };
+  const fields = { name: cycle.name, startsOn: cycle.startsOn, endsOn: cycle.endsOn };
   const removeAssigned = await req(cycleUrl, 'PUT', { ...fields, revision: cycle.revision, slots: cycle.slots.filter((slot) => slot.id !== 's1') });
   assert.equal(removeAssigned.status, 409);
   assert.match(removeAssigned.json.error, /schedule editor/);

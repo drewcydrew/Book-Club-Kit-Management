@@ -9,57 +9,20 @@ import { seed } from '../src/domain/seed';
 import { ballotKey, emptyBallot, moveInRanking, setMark, undoDismissal } from '../src/domain/ballot-draft';
 import { ApiError } from '../src/state/api';
 import { reconcileBallot, saveStagedBallots, stageBallot, type StagedBallots } from '../src/state/staged-ballots';
-import { memberCycleStatus, preferenceStatus, votingStatus } from '../src/domain/voting';
+import { votingStatus } from '../src/domain/voting';
 import { BallotSync, type SyncStatus } from '../src/state/ballot-sync';
 import type { Assignment, Ballot, Cycle, Data } from '../src/domain/model';
-import { clubPriorities, clubStatuses, groupSlotsByMonth, highlightedGrid, memberBallot, memberMeetingCalendar, memberScheduleMeetings, memberVotes, monthsInRange, priorityMatrix, scheduleByKit, scheduleGrid, scheduleHasChanges, sortPriorityMatrix, titleDemand } from '../src/domain/cycle-overview';
+import { clubPriorities, highlightedGrid, memberBallot, memberMeetingCalendar, memberScheduleMeetings, memberVotes, monthsInRange, priorityMatrix, scheduleByKit, scheduleGrid, scheduleHasChanges, sortPriorityMatrix, titleDemand } from '../src/domain/cycle-overview';
 
-test('voting status explains whether member voting is open and why it is not', () => {
-  const collecting = { status: 'collecting' as const, deadline: '2026-11-20' };
-  assert.deepEqual(votingStatus({ status: 'open', deadline: '2026-11-20' }, '2026-11-18').open, false);
-  assert.equal(votingStatus({ status: 'open', deadline: '2026-11-20' }, '2026-11-18').label, 'Voting has not opened yet');
-  assert.equal(votingStatus(collecting, '2026-11-18').detail, 'Closes 2026-11-20 · 2 days left');
-  assert.equal(votingStatus(collecting, '2026-11-20').detail, 'Closes 2026-11-20 · closes today');
-  assert.equal(votingStatus(collecting, '2026-11-21').open, false);
-  assert.equal(votingStatus(collecting, '2026-11-21').detail, 'The deadline was 2026-11-20.');
-  assert.equal(votingStatus({ status: 'drafted', deadline: '2026-11-20' }, '2026-11-18').open, false);
-});
-
-test('preferences stay editable after a schedule is drafted or published', () => {
-  const late = '2026-12-01';
-  assert.equal(preferenceStatus({ status: 'collecting', deadline: '2026-11-20' }, late).editable, false);
-  assert.equal(preferenceStatus({ status: 'collecting', deadline: '2026-11-20' }, '2026-11-18').editable, true);
-  assert.equal(preferenceStatus({ status: 'drafted', deadline: '2026-11-20' }, late).editable, true);
-  assert.equal(preferenceStatus({ status: 'published', deadline: '2026-11-20' }, late).label, 'Schedule published');
-  assert.equal(preferenceStatus({ status: 'published', deadline: '2026-11-20' }, late).open, true);
-});
-
-test('member cycle status distinguishes cycle phase and editable choices', () => {
-  const day = '2026-11-20';
-  assert.equal(memberCycleStatus({ status: 'open', deadline: day }, day).editable, false);
-  assert.equal(memberCycleStatus({ status: 'collecting', deadline: day }, day).label, 'Collecting votes');
-  const late = memberCycleStatus({ status: 'collecting', deadline: day }, '2026-11-21');
-  assert.equal(late.editable, false);
-  assert.match(late.label, /deadline passed/);
-  for (const status of ['drafted', 'published'] as const) {
-    const result = memberCycleStatus({ status, deadline: day }, '2026-12-01');
-    assert.equal(result.editable, true);
-    assert.match(result.label, new RegExp(status));
-    assert.match(result.detail, /assignments will not change/);
-  }
-});
-
-test('meetings group by month in date order and filter by club', () => {
-  const slots = [
-    { id: '3', clubId: 'b', month: '2026-03', meeting: '2026-03-20' },
-    { id: '1', clubId: 'a', month: '2026-02', meeting: '2026-02-10' },
-    { id: '2', clubId: 'b', month: '2026-02', meeting: '2026-02-03' },
-  ];
-  assert.deepEqual(groupSlotsByMonth(slots).map((group) => [group.month, group.slots.map((slot) => slot.id)]), [
-    ['2026-02', ['2', '1']],
-    ['2026-03', ['3']],
-  ]);
-  assert.deepEqual(groupSlotsByMonth(slots, 'a').map((group) => group.slots.map((slot) => slot.id)), [['1']]);
+test('voting is open only on a plan opened for voting, up to its deadline', () => {
+  const open = { votingOpen: true, deadline: '2026-11-20' };
+  assert.equal(votingStatus({ ...open, votingOpen: false }, '2026-11-18').open, false);
+  assert.equal(votingStatus({ votingOpen: false, deadline: null }, '2026-11-18').label, 'Voting is closed');
+  assert.equal(votingStatus(open, '2026-11-18').open, true);
+  assert.match(votingStatus(open, '2026-11-18').detail, /^Closes .*2026 · 2 days left$/);
+  assert.match(votingStatus(open, '2026-11-20').detail, /closes today$/);
+  assert.equal(votingStatus(open, '2026-11-21').open, false);
+  assert.match(votingStatus(open, '2026-11-21').detail, /^The deadline was .*2026\.$/);
 });
 
 test('member votes count only members of the club and report current preferences', () => {
@@ -99,7 +62,7 @@ test('club priorities score selected titles by ranking position and flag previou
       { cycleId: 'cy', clubId: 'c', personId: 'p2', marks: { t2: 'selected', t1: 'read' }, ranking: ['t2', 't1'], revision: 1 },
     ],
   } as unknown as Data;
-  const cycle = { id: 'cy', name: '', deadline: '', startsOn: '2026-01-01', endsOn: '2026-12-31', status: 'collecting', slots: [], finalized: {}, revision: 1 } as Cycle;
+  const cycle = { id: 'cy', name: '', deadline: '', startsOn: '2026-01-01', endsOn: '2026-12-31', active: false, votingOpen: true, wasActive: false, slots: [], finalized: {}, revision: 1 } as Cycle;
   assert.deepEqual(clubPriorities(data, cycle, 'c'), [
     { titleId: 't1', score: 3, supporters: 1, history: false },
     { titleId: 't2', score: 3, supporters: 2, history: false },
@@ -195,23 +158,6 @@ test('marking a selected title as read removes it and undo preserves subsequent 
   assert.strictEqual(undoDismissal(changed, 'b', 'read', 'selected', 1), changed);
 });
 
-test('club statuses report preferences and meeting counts for every club', () => {
-  const data = {
-    clubs: [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }],
-    ballots: [
-      { cycleId: 'cy', clubId: 'c1', personId: 'p1', marks: { t1: 'read' }, ranking: ['t1'], revision: 1 },
-      { cycleId: 'cy', clubId: 'c2', personId: 'p2', marks: { t2: 'selected' }, ranking: ['t2'], revision: 1 },
-    ],
-  } as unknown as Data;
-  const slots = [{ id: 's1', clubId: 'c2', month: '2026-01', meeting: null }, { id: 's2', clubId: 'c2', month: '2026-02', meeting: null }];
-  const cycle = { id: 'cy', name: '', deadline: '', startsOn: '2026-01-01', endsOn: '2026-12-31', status: 'collecting', slots, finalized: {}, revision: 1 } as unknown as Cycle;
-  assert.deepEqual(clubStatuses(data, cycle), [
-    { clubId: 'c1', hasPreferences: false, meetingCount: 0 },
-    { clubId: 'c2', hasPreferences: true, meetingCount: 2 },
-    { clubId: 'c3', hasPreferences: false, meetingCount: 0 },
-  ]);
-});
-
 test('schedule grid orders club rows A-Z by name, then branch', () => {
   const clubs = [
     { id: 'c-z', name: 'Zebra', branch: 'Central', history: [] },
@@ -219,7 +165,7 @@ test('schedule grid orders club rows A-Z by name, then branch', () => {
     { id: 'c-b1', name: 'Book', branch: 'Central', history: [] },
   ];
   const data = { library: { bufferDays: 0 }, clubs, kits: [], cycles: [], assignments: [] } as unknown as Data;
-  const cycle = { id: 'cy', name: '', deadline: '', startsOn: '2026-01-01', endsOn: '2026-01-31', status: 'drafted', slots: [], finalized: {}, revision: 1 } as unknown as Cycle;
+  const cycle = { id: 'cy', name: '', deadline: '', startsOn: '2026-01-01', endsOn: '2026-01-31', active: false, votingOpen: false, wasActive: false, slots: [], finalized: {}, revision: 1 } as unknown as Cycle;
   const grid = scheduleGrid(data, cycle, ['c-z', 'c-b2', 'c-b1'], []);
   assert.deepEqual(grid.rows.map((row) => row.clubId), ['c-b1', 'c-b2', 'c-z']);
 });
@@ -234,7 +180,7 @@ test('schedule grid covers every cycle month per club and flags clashes on assig
     assignments: [{ id: 'a1', cycleId: 'cy', slotId: 's1', clubId: 'c1', kitId: 'k1', ready: '2026-01-05', meeting: '2026-01-10', due: '2026-01-20', locked: false }],
   } as unknown as Data;
   const slots = [{ id: 's1', clubId: 'c1', month: '2026-01', meeting: null }, { id: 's2', clubId: 'c1', month: '2026-03', meeting: null }];
-  const cycle = { id: 'cy', name: '', deadline: '', startsOn: '2026-01-01', endsOn: '2026-03-31', status: 'drafted', slots, finalized: {}, revision: 1 } as unknown as Cycle;
+  const cycle = { id: 'cy', name: '', deadline: '', startsOn: '2026-01-01', endsOn: '2026-03-31', active: false, votingOpen: false, wasActive: false, slots, finalized: {}, revision: 1 } as unknown as Cycle;
   data.cycles = [cycle];
   const grid = scheduleGrid(data, cycle, ['c1'], data.assignments);
   assert.deepEqual(grid.months, ['2026-01', '2026-02', '2026-03']);
@@ -260,7 +206,7 @@ test('priority matrix ranks selected titles per club, flags contested titles and
     ],
   } as unknown as Data;
   const slots = [{ id: 's1', clubId: 'c1', month: '2026-02', meeting: null }];
-  const cycle = { id: 'cy', name: '', deadline: '', startsOn: '2026-01-01', endsOn: '2026-12-31', status: 'collecting', slots, finalized: {}, revision: 1 } as unknown as Cycle;
+  const cycle = { id: 'cy', name: '', deadline: '', startsOn: '2026-01-01', endsOn: '2026-12-31', active: false, votingOpen: true, wasActive: false, slots, finalized: {}, revision: 1 } as unknown as Cycle;
   const assignment = { id: 'a1', cycleId: 'cy', slotId: 's1', clubId: 'c1', kitId: 'k2', ready: '', meeting: '', due: '', locked: false } as Assignment;
   const matrix = priorityMatrix(data, cycle, ['c1', 'c2'], [assignment]);
   assert.deepEqual(matrix.rows.map((row) => row.titleId), ['t1', 't2']);
@@ -412,7 +358,7 @@ test('highlighted grid orders matching clubs by earliest matching meeting date',
 });
 
 test('schedule preview checks conflicts against proposed assignments, not replaced saved assignments', () => {
-  const cycle = { id: 'cy', startsOn: '2026-01-01', endsOn: '2026-01-31', status: 'drafted',
+  const cycle = { id: 'cy', name: '', deadline: null, startsOn: '2026-01-01', endsOn: '2026-01-31', active: false, votingOpen: false, wasActive: false,
     slots: [{ id: 's1', clubId: 'c1', month: '2026-01', meeting: '2026-01-10' }] } as Cycle;
   const saved = { id: 'old', cycleId: 'cy', slotId: 's1', clubId: 'c1', kitId: 'k1',
     ready: '2026-01-05', meeting: '2026-01-10', due: '2026-01-20', locked: false };
@@ -484,7 +430,7 @@ test('title demand counts each selected club once regardless of finalization', (
 
 test('member meeting calendar groups visible enrolled assignments by month and day in date order', () => {
   const data = {
-    cycles: [{ id: 'cy1', status: 'published' }, { id: 'cy2', status: 'published' }, { id: 'draft', status: 'drafted' }, { id: 'collect', status: 'collecting' }],
+    cycles: [{ id: 'cy1', active: true }, { id: 'cy2', active: true }, { id: 'draft', active: false }, { id: 'collect', active: false }],
     assignments: [
       { id: 'future', cycleId: 'cy2', clubId: 'c2', meeting: '2026-03-01' },
       { id: 'today', cycleId: 'cy1', clubId: 'c1', meeting: '2026-02-01' },
@@ -499,7 +445,7 @@ test('member meeting calendar groups visible enrolled assignments by month and d
   assert.deepEqual(calendar.map((m) => m.month), ['2026-01', '2026-02', '2026-03']);
   assert.deepEqual(calendar[1].days.map((d) => d.day), ['2026-02-01']);
   assert.deepEqual(calendar[1].days[0].assignments.map((a) => a.id), ['today', 'tie']);
-  // Members see published cycles only; drafted and collecting cycles stay hidden.
+  // Members see the active plan only.
   assert.deepEqual(calendar[2].days[0].assignments.map((a) => a.id), ['future']);
   assert.deepEqual(memberMeetingCalendar(data, ['c1']).flatMap((m) => m.days.map((d) => d.day)), ['2026-01-15', '2026-02-01']);
   assert.deepEqual(memberMeetingCalendar(data, []), []);
@@ -508,13 +454,13 @@ test('member meeting calendar groups visible enrolled assignments by month and d
 test('member schedule includes visible unassigned slots and orphan assignments without duplicating assigned slots', () => {
   const data = {
     cycles: [
-      { id: 'draft', status: 'published', slots: [
+      { id: 'draft', active: true, slots: [
         { id: 'assigned', clubId: 'c1', month: '2027-01', meeting: null },
         { id: 'open', clubId: 'c1', month: '2027-02', meeting: null },
         { id: 'other', clubId: 'c2', month: '2027-03', meeting: '2027-03-10' },
       ] },
-      { id: 'published', status: 'published', slots: [] },
-      { id: 'hidden', status: 'collecting', slots: [{ id: 'hidden-slot', clubId: 'c1', month: '2027-01', meeting: null }] },
+      { id: 'published', active: true, slots: [] },
+      { id: 'hidden', active: false, votingOpen: true, wasActive: false, slots: [{ id: 'hidden-slot', clubId: 'c1', month: '2027-01', meeting: null }] },
     ],
     assignments: [
       { id: 'a', cycleId: 'draft', clubId: 'c1', slotId: 'assigned', meeting: '2027-01-15' },
@@ -593,6 +539,31 @@ test('background ballot sync sends the latest draft with the latest server revis
   assert.deepEqual(sent[1].ranking, ['a', 'b']);
   assert.equal(sent[1].revision, 1);
   assert.equal(statuses.at(-1)?.state, 'saved');
+});
+
+test('dropping a ballot that can no longer be saved lets the others through', async () => {
+  const statuses: SyncStatus[] = [];
+  const saved: string[] = [];
+  const sync = new BallotSync((status) => statuses.push(status));
+  sync.configure(async (ballot) => {
+    if (ballot.cycleId === 'closed') throw new Error('Voting is closed.');
+    saved.push(ballotKey(ballot));
+    return { ...ballot, revision: ballot.revision + 1 };
+  }, () => undefined);
+  const lost = emptyBallot('closed', 'club', 'person');
+  const open = emptyBallot('open', 'club', 'person');
+  sync.enqueue(lost);
+  await assert.rejects(sync.flush(), /Voting is closed/);
+  sync.enqueue(open);
+  await assert.rejects(sync.flush(), /Voting is closed/);
+  sync.drop([ballotKey(lost)]);
+  await sync.flush();
+  assert.deepEqual(saved, [ballotKey(open)]);
+  assert.equal(statuses.at(-1)?.state, 'saved');
+  sync.enqueue(lost);
+  await assert.rejects(sync.flush(), /Voting is closed/);
+  sync.drop([ballotKey(lost)]);
+  assert.equal(statuses.at(-1)?.state, 'idle');
 });
 
 test('a failed ballot sync keeps the draft so a later flush retries it', async () => {
@@ -760,12 +731,12 @@ test('history and duplicate meeting assignments are rejected', () => {
   assert.match(assignmentProblem(data, { ...assignment, id: 'duplicate' }, [assignment]) ?? '', /Another book is already assigned/);
 });
 
-test('fairness debt only considers published cycles and keeps historic ranks', () => {
+test('fairness debt only considers plans that have been active and keeps historic ranks', () => {
   const data = seed();
   const cycle = data.cycles[0];
   data.assignments = draft(data, cycle).assignments;
   assert.equal(satisfactionDebt(data, 'c1'), 0);
-  cycle.status = 'published';
+  cycle.wasActive = true;
   cycle.finalized.c1 = ['t3', 't2', 't1'];
   data.clubs[0].history.push('t1');
   assert.ok(satisfactionDebt(data, 'c1') > 0);

@@ -6,7 +6,7 @@ const { withLibraryService, withTransaction } = require('../db');
 
 const router = express.Router();
 const tables = [
-  'schedule_checkpoints', 'cycle_working_drafts', 'schedule_assignments', 'finalized_rankings', 'finalized_groups', 'ballot_marks', 'ballots',
+  'kit_loans', 'schedule_checkpoints', 'cycle_working_drafts', 'schedule_assignments', 'finalized_rankings', 'finalized_groups', 'ballot_marks', 'ballots',
   'meeting_slots', 'club_history', 'club_kits', 'memberships', 'membership_versions',
   'firebase_identities', 'people', 'kit_identifiers', 'title_label_assignments',
   'circulation_events', 'kits', 'titles', 'kit_labels', 'cycles', 'clubs', 'lending_settings',
@@ -21,10 +21,10 @@ function setupInput(value) {
   const cycle = object(b.cycle);
   const startsOn = date(cycle.startsOn, 'startsOn');
   const endsOn = date(cycle.endsOn, 'endsOn');
-  if (startsOn > endsOn) throw new HttpError(400, 'The cycle must start on or before it ends.');
+  if (startsOn > endsOn) throw new HttpError(400, 'The plan must start on or before it ends.');
   const deadline = date(cycle.deadline, 'deadline');
-  if (deadline >= endsOn) throw new HttpError(400, 'The cycle must end after the voting deadline.');
-  const validatedCycle = { name: text(cycle.name, 'cycle name', true, 200), deadline, startsOn, endsOn };
+  if (deadline >= endsOn) throw new HttpError(400, 'The plan must end after the voting deadline.');
+  const validatedCycle = { name: text(cycle.name, 'plan name', true, 200), deadline, startsOn, endsOn };
   const titles = list(b.titles, 'titles', 100).map((item) => {
     const title = object(item);
     const copies = integer(title.copies, 'copies', 1);
@@ -59,7 +59,7 @@ router.post('/library-services/setup', async (req, res) => {
     await c.query('INSERT INTO library_services(id,name,created_by,setup_request_id,setup_payload_hash) VALUES($1,$2,$3,$4,$5)',
       [serviceId, b.name, req.auth.uid, b.requestId, hash]);
     await c.query('INSERT INTO lending_settings(name,branches,loan_days,buffer_days) VALUES($1,$2,28,3)', [b.name, b.branches]);
-    await c.query("INSERT INTO cycles(id,name,deadline,starts_on,ends_on,status) VALUES($1,$2,$3,$4,$5,'collecting')",
+    await c.query("INSERT INTO cycles(id,name,deadline,starts_on,ends_on,status,voting_open) VALUES($1,$2,$3,$4,$5,'collecting',true)",
       [randomUUID(), b.cycle.name, b.cycle.deadline, b.cycle.startsOn, b.cycle.endsOn]);
     for (const title of b.titles) {
       const titleId = randomUUID();

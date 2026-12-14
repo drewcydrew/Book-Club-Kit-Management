@@ -1,5 +1,4 @@
 export type Role = 'admin' | 'staff' | 'member';
-export type CycleStatus = 'open' | 'collecting' | 'drafted' | 'published';
 export type KitStatus = 'available' | 'reserved' | 'out' | 'inspection' | 'unavailable';
 export type Mark = 'selected' | 'read' | 'wont';
 
@@ -46,6 +45,16 @@ export interface Kit {
   components: string[];
   status: KitStatus;
   labelIds: string[];
+  // Who has a kit that is out, as recorded at pickup. Staff only.
+  loan?: KitLoan | null;
+}
+
+// The club and dates are null when the kit was picked up without a matching assignment.
+export interface KitLoan {
+  clubId: string | null;
+  ready: string | null;
+  due: string | null;
+  assignmentId: string | null;
 }
 
 export interface KitLabel {
@@ -92,13 +101,18 @@ export interface Slot {
   meeting: string | null;
 }
 
+// What people see as a plan. See plans.ts.
 export interface Cycle {
   id: string;
   name: string;
-  deadline: string;
+  // The last day members can vote. Null until voting is first opened.
+  deadline: string | null;
   startsOn: string;
   endsOn: string;
-  status: CycleStatus;
+  active: boolean;
+  votingOpen: boolean;
+  // Has been active at some point, including now.
+  wasActive: boolean;
   slots: Slot[];
   finalized: Record<string, string[]>;
   revision: number;
@@ -134,10 +148,13 @@ export interface Library {
   revision: number;
 }
 
-// Archived clubs and cycles are hidden everywhere else; staff can restore them or, once
+// Archived clubs and plans are hidden everywhere else; staff can restore them or, once
 // archived, delete them permanently.
 export type ArchivedClub = { id: string; name: string; branch: string; archivedAt: string; archivedBy: string | null; revision: number };
-export type ArchivedCycle = { id: string; name: string; status: Cycle['status']; archivedAt: string; archivedBy: string | null; revision: number };
+export type ArchivedCycle = { id: string; name: string; wasActive: boolean; archivedAt: string; archivedBy: string | null; revision: number };
+
+// Saved staff changes to a plan that are not part of it yet.
+export type PlanDraft = { cycleId: string; updatedAt: string; meetings: number; assigned: number };
 
 export interface Data {
   version: 1;
@@ -155,4 +172,5 @@ export interface Data {
   selectedPersonId: string;
   archivedClubs?: ArchivedClub[];
   archivedCycles?: ArchivedCycle[];
+  planDrafts?: PlanDraft[];
 }

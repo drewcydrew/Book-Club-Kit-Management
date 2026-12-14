@@ -1,4 +1,5 @@
 import { csvCell } from './csv';
+import { planStatusText } from './plans';
 import { sortPriorityMatrix, type PriorityMatrix, type PrioritySort } from './cycle-overview';
 import type { Cycle, Data } from './model';
 
@@ -23,7 +24,7 @@ export function makePreferencesExport(data: Data, cycle: Cycle, matrix: Priority
   const clubs = new Map(data.clubs.map((club) => [club.id, club]));
   const titles = new Map(data.titles.map((title) => [title.id, title]));
   return {
-    library: data.library.name, cycleId: cycle.id, cycleName: cycle.name, cycleStatus: cycle.status,
+    library: data.library.name, cycleId: cycle.id, cycleName: cycle.name, cycleStatus: planStatusText(cycle),
     clubs: matrix.clubIds.map((id) => ({
       id, name: clubs.get(id)?.name ?? 'Unknown club',
     })),

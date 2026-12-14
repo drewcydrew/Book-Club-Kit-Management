@@ -45,7 +45,7 @@ test('generation confirmation accounts for hidden and locked assignments', () =>
   // The picked-up kit belongs to the hidden club, which regeneration leaves alone.
   assert.doesNotMatch(message ?? '', /picked up/);
   assert.match(confirm([{ ...shown, kitId: 'k1', locked: false }]) ?? '', /KIT-101\): picked up/);
-  assert.match(message ?? '', /published schedule is unchanged until you publish/);
+  assert.match(message ?? '', /Changes go into the draft, which members can’t see/);
   const keeping = confirm([shown]) ?? '';
   assert.match(keeping, /Locked assignments are kept with their meeting dates/);
   assert.match(keeping, /0 shown-club meeting slots/);

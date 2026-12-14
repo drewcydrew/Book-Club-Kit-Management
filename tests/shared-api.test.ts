@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seed } from '../src/domain/seed';
 import {
-  ApiError, deleteClub, deleteCycle, deleteUser, finalizeRanking, loadEnrolment, loadLeaderReview, loadShared, loadUsers, loadView, previewClubDeletion, reopenCycle, saveBallot, saveCycle, saveEvent,
-  saveHistory, saveMemberships, saveSchedule, saveSettings, saveUser, saveValidatedSchedule, validateSchedule, previewKitLabelDeletion, setApiAuthentication, setApiLibraryService,
+  activatePlan, ApiError, createPlan, duplicatePlan, openVoting, previewActivation, savePlan, validateDraft, deleteClub, deleteCycle, deleteUser, finalizeRanking, loadEnrolment, loadLeaderReview, loadShared, loadUsers, loadView, previewClubDeletion, saveBallot, saveEvent,
+  saveHistory, saveMemberships, saveSchedule, saveSettings, saveUser, previewKitLabelDeletion, setApiAuthentication, setApiLibraryService,
 } from '../src/state/api';
 
 const demo = seed();
@@ -171,7 +171,7 @@ test('club deletion previews and confirms the current revision and token', async
   const preview = { token: 'a'.repeat(64), club: { id: 'club 1', name: 'Club', revision: 3 },
     counts: { memberships: 1, kitLinks: 0, history: 0, ballots: 1, ballotMarks: 2, finalizedGroups: 0,
       finalizedRankings: 0, slots: 1, assignments: 1, lockedAssignments: 1 },
-    cycles: [{ id: 'cycle', name: 'Cycle', status: 'published', slots: 1, assignments: 1, remainingSlots: 0 }],
+    cycles: [{ id: 'cycle', name: 'Cycle', active: true, slots: 1, assignments: 1, remainingSlots: 0 }],
     affectedKits: [{ id: 'kit', barcode: 'KIT-1', status: 'out' }] };
   globalThis.fetch = async (input, init) => {
     calls.push({ path: new URL(String(input)).pathname, method: init?.method,
@@ -244,26 +244,15 @@ test('stale server responses expose actionable API conflict errors', async () =>
   }
 });
 
-test('schedule validation binds acknowledged saves to revision, unlocks and snapshot', async () => {
+test('checking a draft sends its revision and validates the warnings', async () => {
   const oldUrl = process.env.EXPO_PUBLIC_API_URL;
   const oldFetch = globalThis.fetch;
   process.env.EXPO_PUBLIC_API_URL = 'https://demo.example';
-  const requests: { path: string; method: string | undefined; body: Record<string, unknown> }[] = [];
-  globalThis.fetch = async (input, init) => {
-    const path = new URL(String(input)).pathname;
-    requests.push({ path, method: init?.method, body: JSON.parse(String(init?.body)) });
-    return new Response(JSON.stringify(path.endsWith('/validate') ? { token: 'token', warnings: [{ slotId: 's1', issue: { kind: 'kitUnavailable', kitId: 'k1' } }] } : { revision: 3 }), { status: 200 });
-  };
+  globalThis.fetch = async () => new Response(JSON.stringify({ token: 'token', warnings: [{ slotId: 's1', issue: { kind: 'kitUnavailable', kitId: 'k1' } }] }), { status: 200 });
   try {
-    const basis = { cycles: [{ id: 'cycle1', revision: 2 }], kits: [], clubs: [], settings: 1 };
-    const validation = await validateSchedule('cycle1', [], 2, false, ['a1'], basis);
-    assert.equal(validation.warnings[0].slotId, 's1');
-    await saveValidatedSchedule('cycle1', [], 2, false, ['a1'], validation.token, basis);
-    assert.deepEqual(requests[0], { path: '/api/cycles/cycle1/schedule/validate', method: 'POST',
-      body: { assignments: [], revision: 2, publish: false, unlockIds: ['a1'], newSlots: [], removedSlotIds: [], datedSlots: [], basis } });
-    assert.deepEqual(requests[1].body, { assignments: [], revision: 2, publish: false, unlockIds: ['a1'], newSlots: [], removedSlotIds: [], datedSlots: [], validationToken: 'token', acknowledge: true, basis });
+    assert.equal((await validateDraft('cycle1', 2)).warnings[0].slotId, 's1');
     globalThis.fetch = async () => new Response(JSON.stringify({ token: 'token', warnings: [{ slotId: 1 }] }), { status: 200 });
-    await assert.rejects(validateSchedule('cycle1', [], 2, false, []), /invalid schedule validation/);
+    await assert.rejects(validateDraft('cycle1', 2), /invalid schedule validation/);
   } finally {
     globalThis.fetch = oldFetch;
     if (oldUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL;
@@ -271,21 +260,29 @@ test('schedule validation binds acknowledged saves to revision, unlocks and snap
   }
 });
 
-test('reopening a cycle sends an acknowledged revision and validates the response', async () => {
+test('voting, duplicating and activating a plan send its revision and validate the answer', async () => {
   const oldUrl = process.env.EXPO_PUBLIC_API_URL;
   const oldFetch = globalThis.fetch;
   process.env.EXPO_PUBLIC_API_URL = 'https://demo.example';
-  let captured: { path: string; method: string | undefined; body: unknown } | undefined;
+  const requests: { path: string; body: Record<string, unknown> }[] = [];
+  const preview = { planId: 'cycle1', planRevision: 4, hasDraft: false, meetings: 2, unassigned: 0, upcomingMeetings: 2, firstMeeting: '2027-01-10',
+    replaces: null, kitsOut: [], warnings: [], token: 'a'.repeat(64) };
   globalThis.fetch = async (input, init) => {
-    captured = { path: new URL(String(input)).pathname, method: init?.method, body: JSON.parse(String(init?.body)) };
-    return new Response(JSON.stringify({ ...demo.cycles[0], status: 'collecting', revision: 5 }), { status: 200 });
+    const path = new URL(String(input)).pathname;
+    requests.push({ path, body: JSON.parse(String(init?.body)) });
+    return new Response(JSON.stringify(path.endsWith('/preview') ? preview : { ...demo.cycles[0], revision: 5 }), { status: 200 });
   };
   try {
-    const result = await reopenCycle('cycle1', 4);
-    assert.equal(result.revision, 5);
-    assert.deepEqual(captured, { path: '/api/cycles/cycle1/reopen', method: 'POST', body: { revision: 4, acknowledge: true } });
+    assert.equal((await openVoting('cycle1', 4, '2027-01-31', true)).revision, 5);
+    assert.deepEqual([requests[0].body.revision, requests[0].body.deadline, requests[0].body.replace], [4, '2027-01-31', true]);
+    await duplicatePlan('cycle1', 4, { mode: 'same', name: 'Copy' });
+    assert.deepEqual([requests[1].body.revision, requests[1].body.mode, requests[1].body.name], [4, 'same', 'Copy']);
+    await activatePlan(await previewActivation('cycle1', 4));
+    assert.equal(requests[2].path, '/api/cycles/cycle1/activate/preview');
+    assert.deepEqual(requests[3], { path: '/api/cycles/cycle1/activate', body: { revision: 4, token: preview.token, acknowledge: true } });
     globalThis.fetch = async () => new Response(JSON.stringify({ revision: 5 }), { status: 200 });
-    await assert.rejects(reopenCycle('cycle1', 4), /invalid cycle/);
+    await assert.rejects(openVoting('cycle1', 4, '2027-01-31', false), /invalid/);
+    await assert.rejects(previewActivation('cycle1', 4), /invalid activation preview/);
   } finally {
     globalThis.fetch = oldFetch;
     if (oldUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL;
@@ -307,7 +304,7 @@ test('shared user, membership, cycle, settings, history and circulation APIs use
       : path === '/api/cycles/cycle1' && init?.method === 'PUT'
         ? { ...demo.cycles[0], revision: 2 }
         : path === '/api/cycles' && init?.method === 'POST'
-          ? { ...demo.cycles[0], id: 'new-cycle', name: 'New', status: 'open', slots: [], revision: 2 }
+          ? { ...demo.cycles[0], id: 'new-cycle', name: 'New', active: false, votingOpen: false, wasActive: false, slots: [], revision: 2 }
         : path.endsWith('/events')
           ? { revision: 2, status: 'out' } : { revision: 2 };
     return new Response(JSON.stringify(response), { status: 200 });
@@ -316,8 +313,8 @@ test('shared user, membership, cycle, settings, history and circulation APIs use
     const person = await saveUser({ id: 'p3', name: 'Casey', role: 'member', revision: 1 });
     assert.equal(person.revision, 2);
     await saveMemberships('c1', [{ personId: 'p3', clubId: 'c1', leader: true }], 1);
-    const createdCycle = await saveCycle({ id: 'new-cycle', name: 'New', deadline: '2026-03-01', startsOn: '2026-04-01', endsOn: '2026-12-31', status: 'open', slots: [], finalized: {} });
-    await saveCycle({ ...demo.cycles[0], revision: 1 });
+    const createdCycle = await createPlan({ id: 'new-cycle', name: 'New', startsOn: '2026-04-01', endsOn: '2026-12-31', slots: [] });
+    await savePlan({ ...demo.cycles[0], revision: 1 });
     await finalizeRanking('cycle1', 'c1', ['t1'], 2);
     await saveSchedule('cycle1', [], 3, true);
     await saveSettings({ ...demo.library, revision: 1 });
@@ -331,7 +328,7 @@ test('shared user, membership, cycle, settings, history and circulation APIs use
     assert.deepEqual(membership?.body?.members, [{ personId: 'p3', leader: true }]);
     const createCycle = requests.find((request) => request.path === '/api/cycles' && request.method === 'POST');
     assert.equal(createdCycle.id, 'new-cycle');
-    assert.deepEqual(Object.keys(createCycle?.body ?? {}).sort(), ['deadline', 'endsOn', 'id', 'name', 'slots', 'startsOn', 'status']);
+    assert.deepEqual(Object.keys(createCycle?.body ?? {}).sort(), ['endsOn', 'id', 'name', 'slots', 'startsOn']);
     const history = requests.find((request) => request.path.endsWith('/history'));
     assert.equal(history?.body?.revision, 2);
     const circulation = requests.find((request) => request.path.endsWith('/events'));

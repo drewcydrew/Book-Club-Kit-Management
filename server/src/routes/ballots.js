@@ -10,11 +10,12 @@ async function getBallot(c, cycleId, clubId, personId) {
   for (const m of marks.rows) { ballot.marks[m.title_id] = m.mark; if (m.rank !== null) ballot.ranking.push(m.title_id); }
   return ballot;
 }
-// Preferences stay editable after a schedule is drafted or published so late-added clubs can choose titles. Schedule changes are separate.
+// Only the plan open for voting takes preferences, up to and including its deadline.
 function assertPreferencesOpen(cycle) {
-  const collecting = cycle.status === 'collecting' && cycle.voting;
-  if (!collecting && !['drafted', 'published'].includes(cycle.status)) throw new HttpError(409, 'Preferences cannot be changed for this cycle.');
+  if (!cycle.votingOpen) throw new HttpError(409, 'Voting is not open on this plan.');
+  if (!cycle.beforeDeadline) throw new HttpError(409, 'The voting deadline has passed.');
 }
+const votingColumns = 'revision,voting_open AS "votingOpen",deadline >= CURRENT_DATE AS "beforeDeadline"';
 
 router.get('/cycles/:cycleId/clubs/:clubId/ballots/:personId', async (req, res) => {
   const cycleId = id(req.params.cycleId); const clubId = id(req.params.clubId); const personId = id(req.params.personId);
@@ -28,7 +29,7 @@ router.put('/cycles/:cycleId/clubs/:clubId/ballots/:personId', async (req, res) 
   if (ranking.length !== entries.filter(([,m]) => m === 'selected').length || ranking.some((titleId) => marks[titleId] !== 'selected')) throw new HttpError(400, 'Ranking must contain exactly the selected titles.');
   const rev = expected(b.revision,true); const cycleId = id(req.params.cycleId); const clubId = id(req.params.clubId); const personId = id(req.params.personId);
   const result = await transaction(async (c) => {
-    const cycle = await one(c,"SELECT status, deadline >= CURRENT_DATE AS voting FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE",[cycleId],'Cycle');
+    const cycle = await one(c,`SELECT ${votingColumns} FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE`,[cycleId],'Plan');
     assertPreferencesOpen(cycle);
     if (!req.auth) await require('../auth').requireDemoMember(personId, c);
     await one(c,'SELECT 1 FROM memberships WHERE club_id=$1 AND person_id=$2',[clubId,personId],'Membership');
@@ -51,7 +52,7 @@ router.put('/cycles/:cycleId/clubs/:clubId/ranking', async (req, res) => {
   const b = object(req.body); const ranking = unique(list(b.ranking,'ranking').map((x) => id(x,'titleId')),'ranking');
   const cycleId = id(req.params.cycleId); const clubId = id(req.params.clubId); const rev = expected(b.revision);
   const next = await transaction(async (c) => {
-    const cycle = await one(c,'SELECT revision,status,deadline >= CURRENT_DATE AS voting FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE',[cycleId],'Cycle'); stale(cycle.revision,rev);
+    const cycle = await one(c,`SELECT ${votingColumns} FROM cycles WHERE id=$1 AND archived_at IS NULL FOR UPDATE`,[cycleId],'Plan'); stale(cycle.revision,rev);
     assertPreferencesOpen(cycle);
     if (!req.auth) {
       const personId = id(b.personId, 'personId');

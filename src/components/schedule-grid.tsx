@@ -54,7 +54,7 @@ export function ScheduleGridView({ grid, wide, density, clubNameFor, titleFor, o
   const targetRow = target ? rows.findIndex((row) => row.cells.some((cell) => cell.slot?.id === target.slotId)) : -1;
   const targetColumn = targetRow >= 0 ? rows[targetRow].cells.findIndex((cell) => cell.slot?.id === target?.slotId) : -1;
 
-  if (rows.length === 0) return <Text style={styles.muted}>{highlightTitleId ? 'No meetings use this title in the selected cycle.' : 'No clubs to show.'}</Text>;
+  if (rows.length === 0) return <Text style={styles.muted}>{highlightTitleId ? 'No meetings use this title in this plan.' : 'No clubs to show.'}</Text>;
   return <StickyGrid firstWidth={clubWidth} contentWidth={contentWidth} headerHeight={SCHEDULE_HEADER_HEIGHT} onViewportWidth={setContainerWidth}
     target={target && targetRow >= 0 ? { key: target.key, ...stopAt(targetColumn, targetRow) } : null}
     corner={<Text style={styles.heading}>Club</Text>}
@@ -80,7 +80,7 @@ export function ScheduleGridView({ grid, wide, density, clubNameFor, titleFor, o
     }))} />;
 }
 
-// "Jan", with the year added where a cycle crosses into another one.
+// "Jan", with the year added where a plan crosses into another one.
 function monthHeading(month: string, months: readonly string[]): string {
   const name = formatMonth(month).slice(0, 3);
   return new Set(months.map((item) => item.slice(0, 4))).size > 1 ? `${name} ${month.slice(2, 4)}` : name;

@@ -93,7 +93,7 @@ export function filterScheduleTitleGroups(groups: ScheduleTitleGroup[], query: s
 export function previewScheduleKit(data: Data, cycle: Cycle, slot: Slot, meeting: string, selected: Assignment | undefined,
   kit: Kit, assignments: Assignment[], stale: boolean, kitsById: ReadonlyMap<string, Kit>, titlesById: ReadonlyMap<string, Title>): KitPreview {
   if (stale) return { state: 'unknown', messages: ['Shared data changed; refresh and restart before relying on this preview.'] };
-  if (!validDate(meeting) || !validDate(cycle.deadline) || !meeting.startsWith(`${slot.month}-`) || meeting <= cycle.deadline || (slot.meeting && meeting !== slot.meeting)) {
+  if (!validDate(meeting) || !meeting.startsWith(`${slot.month}-`) || (slot.meeting && meeting !== slot.meeting)) {
     return { state: 'unknown', messages: ['Enter a valid meeting date for this slot before checking conflicts.'] };
   }
   if (!Number.isFinite(data.library.loanDays) || !Number.isFinite(data.library.bufferDays)) {
@@ -103,18 +103,17 @@ export function previewScheduleKit(data: Data, cycle: Cycle, slot: Slot, meeting
       !data.clubs.some((club) => club.id === slot.clubId) || !kitsById.has(kit.id) || !titlesById.has(kit.titleId)) {
     return { state: 'unknown', messages: ['A meeting, club, kit or title is unavailable.'] };
   }
-  const others = assignments.filter((a) => a.cycleId !== cycle.id || a.slotId !== slot.id);
+  const others = assignments.filter((a) => a.cycleId === cycle.id && a.slotId !== slot.id);
   if ((selected && selected.meeting === meeting && (!validDate(selected.ready) || !validDate(selected.due) ||
       selected.ready > meeting || selected.due < meeting)) ||
       others.some((a) => {
         const otherKit = kitsById.get(a.kitId);
-        const otherCycle = a.cycleId === cycle.id ? cycle : data.cycles.find((item) => item.id === a.cycleId);
-        const otherSlot = otherCycle?.slots.find((item) => item.id === a.slotId && item.clubId === a.clubId);
+        const otherSlot = cycle.slots.find((item) => item.id === a.slotId && item.clubId === a.clubId);
         return (a.kitId === kit.id && (!validDate(a.ready) || !validDate(a.meeting) || !validDate(a.due) ||
           a.ready > a.meeting || a.meeting > a.due || !otherSlot ||
           (otherSlot.meeting ? otherSlot.meeting !== a.meeting : !a.meeting.startsWith(`${otherSlot.month}-`)) ||
           !data.clubs.some((club) => club.id === a.clubId))) ||
-          (a.cycleId === cycle.id && a.clubId === slot.clubId && (!otherKit || !titlesById.has(otherKit.titleId)));
+          (a.clubId === slot.clubId && (!otherKit || !titlesById.has(otherKit.titleId)));
       })) {
     return { state: 'unknown', messages: ['A related assignment has invalid dates or unavailable references.'] };
   }
@@ -123,7 +122,7 @@ export function previewScheduleKit(data: Data, cycle: Cycle, slot: Slot, meeting
   while (others.some((a) => a.id === previewId)) previewId += ':';
   const club = data.clubs.find((item) => item.id === slot.clubId);
   if (!club) return { state: 'unknown', messages: ['A meeting, club, kit or title is unavailable.'] };
-  const previousMeeting = previousMeetingFor(cycle, slot, club, (slotId) => others.find((a) => a.slotId === slotId && a.cycleId === cycle.id)?.meeting);
+  const previousMeeting = previousMeetingFor(cycle, slot, club, (slotId) => others.find((a) => a.slotId === slotId)?.meeting);
   const fresh = windowFor(data, club, meeting, previousMeeting);
   const candidate: Assignment = { id: previewId, cycleId: cycle.id, slotId: slot.id, clubId: slot.clubId,
     kitId: kit.id, ...fresh, locked: false };
@@ -133,9 +132,6 @@ export function previewScheduleKit(data: Data, cycle: Cycle, slot: Slot, meeting
   const overrun = longLoanIssue(scoped, candidate);
   if (overrun) issues.push(overrun);
   const messages = [...new Set(issues.map((issue) => describeIssue(scoped, issue)))];
-  if (!(selected && selected.meeting === meeting) && fresh.ready <= cycle.deadline) {
-    messages.unshift(`The pickup date ${fresh.ready} must be after the preference deadline.`);
-  }
   const gaps = issues.filter((issue): issue is LoanClashIssue => issue.kind === 'loanClash').map(clashGap);
   return { state: messages.length ? 'warning' : 'clear', messages, gap: gaps.length ? Math.min(...gaps) : undefined };
 }

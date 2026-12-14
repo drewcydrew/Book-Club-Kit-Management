@@ -4,7 +4,7 @@ import { applyDraft, draftPayloadFor } from '../src/domain/schedule-draft';
 import type { Assignment, Cycle } from '../src/domain/model';
 
 const cycle: Cycle = {
-  id: 'cy', name: 'Cycle', deadline: '2027-01-05', startsOn: '2027-01-01', endsOn: '2027-06-30', status: 'published', revision: 4, finalized: {},
+  id: 'cy', name: 'Cycle', deadline: '2027-01-05', startsOn: '2027-01-01', endsOn: '2027-06-30', active: true, votingOpen: false, wasActive: true, revision: 4, finalized: {},
   slots: [
     { id: 's1', clubId: 'c1', month: '2027-02', meeting: '2027-02-10' },
     { id: 's2', clubId: 'c1', month: '2027-03', meeting: '2027-03-10' },
