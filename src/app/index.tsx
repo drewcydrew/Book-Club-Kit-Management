@@ -6,6 +6,7 @@ import { MemberAgenda } from '../components/member-agenda';
 import { MemberClubs } from '../components/member-clubs';
 import { Message } from '../components/message';
 import { useNavigationGuard } from '../components/navigation-guard';
+import { Notice } from '../components/banner';
 import { ScreenGate } from '../components/screen-gate';
 import { useAccountPanel } from '../components/shell/account-panel-state';
 import { Text } from '../components/text';
@@ -23,9 +24,11 @@ import { radius } from '../theme/tokens';
 export default function Home() {
   const styles = useUiStyles();
   const { person } = useSelection();
+  const { linkNotice, finishLink } = useLibraryService();
   return <ScrollView keyboardShouldPersistTaps="handled">
     <View style={styles.page}>
       <Text accessibilityRole="header" style={styles.heading}>{person ? `Welcome, ${person.name}` : 'Welcome'}</Text>
+      {linkNotice && <Notice onDismiss={() => finishLink()}>{linkNotice}</Notice>}
       {!person ? <GetStarted /> : person.role !== 'member' ? <StartHere role={person.role} />
         : <ScreenGate><MemberAgenda /><StartHere role={person.role} /><YourClubs /></ScreenGate>}
     </View>

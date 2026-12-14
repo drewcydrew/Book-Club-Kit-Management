@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { LayoutAnimation, Platform, View } from 'react-native';
 import { Banner, Notice } from './banner';
@@ -20,22 +20,24 @@ import { ScheduleHelp } from './schedule/help-panel';
 import { MeetingEditor } from './schedule/meeting-editor';
 import { MeetingPanel } from './schedule/meeting-panel';
 import { StaffMemberSchedule } from './schedule/member-view';
+import { canShareLinks, SharePanel } from './schedule/share-panel';
 import { StaffMeetingCalendar } from './staff-meeting-calendar';
 import { Text } from './text';
 import { Segmented, StatusChip, Toolbar, ToolButton, type ChipTone } from './toolbar';
 import { Action, Note } from './ui';
 import { PanelSection, usePanelBeside, WorkspacePage, type PagePanel } from './workspace-page';
 import { formatMonth } from '../domain/assignment-issue';
-import { monthsInRange, scheduleByKit, scheduleGrid } from '../domain/cycle-overview';
+import { memberVisibleCycle, monthsInRange, scheduleByKit, scheduleGrid } from '../domain/cycle-overview';
 import { today } from '../domain/dates';
 import { buildKitCalendar } from '../domain/kit-calendar';
 import { fairness, generationClubScope, rankings } from '../domain/logic';
 import type { Assignment, Cycle, Data } from '../domain/model';
 import { changedSlotIds, scheduleDiff } from '../domain/schedule-diff';
-import { makeScheduleExport, type StaffScheduleView } from '../domain/schedule-export';
+import { makeMemberScheduleExport, makeScheduleExport, type StaffScheduleView } from '../domain/schedule-export';
 import { scheduleConflicts, type ScheduleConflict } from '../domain/schedule-issues';
 import { scheduleWarning } from '../domain/schedule-warning';
 import { saveValidatedSchedule, validateSchedule, type ScheduleValidation } from '../state/api';
+import { clubMembers } from '../state/member-link';
 import { useShared } from '../state/shared';
 import { useStore } from '../state/store';
 import { useStoredChoice } from '../state/stored-choice';
@@ -43,7 +45,7 @@ import { useContentWidth, useHasRail } from '../theme/layout';
 import { useTheme } from '../theme/theme-provider';
 
 type ScheduleView = StaffScheduleView | 'member';
-type Panel = 'clubs' | 'conflicts' | 'generate' | 'export' | 'history' | 'help' | 'meeting';
+type Panel = 'clubs' | 'conflicts' | 'generate' | 'export' | 'history' | 'help' | 'meeting' | 'share';
 
 const viewOptions: { value: ScheduleView; title: string }[] = [
   { value: 'grid', title: 'Grid' }, { value: 'meetings', title: 'Meetings' }, { value: 'kits', title: 'Kits' }, { value: 'member', title: 'Member' },
@@ -89,7 +91,10 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
   const shared = useShared();
   const modalOpen = !!editor.selectedSlotId;
   const confirmation = useScheduleConfirmation(editor, modalOpen);
-  const [view, setView] = useState<ScheduleView>('grid');
+  // A link shared with a member opens on that member's view for staff, who stay signed in as themselves.
+  const { personId: linkedParam } = useLocalSearchParams<{ personId?: string | string[] }>();
+  const linkedMember = typeof linkedParam === 'string' && data.people.some((person) => person.id === linkedParam && person.role === 'member') ? linkedParam : null;
+  const [view, setView] = useState<ScheduleView>(linkedMember ? 'member' : 'grid');
   const [density, setDensity] = useStoredChoice('schedule-density', densities, 'covers');
   const [openPanel, setOpenPanel] = useState<Panel | null>(null);
   const [conflictsTab, setConflictsTab] = useState<ConflictsTab>('conflicts');
@@ -106,7 +111,9 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
   const [publication, setPublication] = useState<{ kind: 'draft' | 'live'; cycleId: string; revision: number; assignments: Assignment[]; validation: ScheduleValidation } | null>(null);
   const [validating, setValidating] = useState(false);
   const [staffClubIds, setStaffClubIds] = useState<string[] | null>(null);
-  const [memberId, setMemberId] = useState<string | null>(null);
+  const [memberId, setMemberId] = useState<string | null>(linkedMember);
+  // The club being shared, or null for the member being viewed.
+  const [shareClubId, setShareClubId] = useState<string | null>(null);
   const [memberView, setMemberView] = useState<MemberView>('overview');
 
   const viewData = editor.proposalData ?? data;
@@ -239,12 +246,18 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
   </>;
 
   const memberMode = view === 'member';
+  const viewedMember = memberMode ? data.people.find((person) => person.id === memberId && person.role === 'member') : undefined;
+  const memberClubIds = data.memberships.filter((membership) => membership.personId === memberId && clubById.has(membership.clubId)).map((membership) => membership.clubId);
+  const shareClub = !memberMode && shownClubs.length === 1 ? shownClubs[0] : undefined;
+  const share = (clubId: string | null) => { setShareClubId(clubId); show('share'); };
   const actions = <>
     {hasRail && publishNote}
     {canPublish && <Action tone="primary" title={editor.hasDraft ? 'Publish changes' : 'Publish schedule'} disabled={locked || editor.stale || unassigned > 0} onPress={() => { void publish(); }} />}
     {!canPublish && editableStatus && cycleAssignments.length === 0 && !memberMode && <Action tone="primary" title="Generate schedule" disabled={locked} onPress={() => show('generate')} />}
     <OverflowMenu label="Schedule actions" items={[
       { title: 'Export and handouts', icon: 'download', onPress: () => show('export') },
+      ...(canShareLinks ? [{ title: 'Share link', icon: 'share' as const, disabled: !viewedMember && !shareClub,
+        detail: viewedMember?.name ?? shareClub?.name ?? (memberMode ? 'Choose a member first' : "Show one club first, or use a club's own menu"), onPress: () => share(shareClub?.id ?? null) }] : []),
       { title: 'History', icon: 'history', detail: 'Compare and restore earlier versions', onPress: () => show('history') },
       { title: 'How this works', icon: 'help', onPress: () => show('help') },
       discardItem,
@@ -255,6 +268,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
     <Segmented label="Schedule view" options={viewOptions} value={view} onChange={changeView} />
     {memberMode ? <>
       <MemberPicker data={data} personId={memberId} onChange={setMemberId} />
+      {canShareLinks && viewedMember && <ToolButton title="Share" icon="share" label={`Share ${viewedMember.name}'s schedule`} open={openPanel === 'share'} onPress={() => openPanel === 'share' ? closePanel() : share(null)} />}
       <Segmented label="Member schedule view" options={memberViews} value={memberView} onChange={setMemberView} />
     </> : <>
       <ToolButton title="Clubs" icon="filter" count={clubCount(shownClubs.length, viewData.clubs.length)} active={shownClubs.length !== viewData.clubs.length} open={openPanel === 'clubs'} onPress={() => toggle('clubs')} />
@@ -284,11 +298,18 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
       {`Highlighting ${highlightTitle.name}, read by ${countTitleClubs(highlightTitle.id)} of the clubs shown. Other clubs are hidden until you clear it.`}</Notice>}
   </>;
 
-  const clubActions = (clubId: string): MenuItem[] => [
+  const clubActions = (clubId: string): MenuItem[] => {
+    const members = clubMembers(data, clubId);
+    // A leader's schedule is the same, so any other member is the plainer example.
+    const example = members.find((member) => !member.leader) ?? members[0];
+    return [
     ...(canEditMeetings ? [{ title: 'Generate assignments', icon: 'sparkle' as const, detail: 'Only for this club', disabled: locked, onPress: () => editor.requestGenerateClub({ clubId }) }] : []),
     { title: 'Show only this club', icon: 'filter', disabled: locked, onPress: () => updateClubs([clubId]) },
     { title: 'Hide club', icon: 'close', disabled: locked, onPress: () => updateClubs(shownClubIds.filter((value) => value !== clubId)) },
-  ];
+      { title: 'View as a member', icon: 'user', disabled: !example, detail: example ? example.person.name : 'This club has no members yet', onPress: () => { changeView('member'); setMemberId(example.person.id); } },
+      ...(canShareLinks ? [{ title: 'Share link', icon: 'share' as const, onPress: () => share(clubId) }] : []),
+    ];
+  };
 
   const noClubs = viewData.clubs.length > 0 && shownClubs.length === 0;
   const content = memberMode ? <StaffMemberSchedule data={data} cycle={liveCycle ?? cycle} personId={memberId} view={memberView} />
@@ -345,8 +366,16 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
         generateDisabled={locked || !generationScope.shownCount || generationScope.missingClubIds.length > 0 || editor.stale || !editableStatus}
         onGenerate={() => { confirmation.rememberTrigger(); editor.requestGenerate(shownClubIds); }}
         reconcileDisabled={locked || editor.stale || !editableStatus} onReconcile={() => { confirmation.rememberTrigger(); editor.reconcile(); }} onHelp={() => show('help')} /> };
+      case 'share': return { ...base, key: `share:${shareClubId ?? memberId}`, title: shareClubId ? `Share ${clubNameFor(shareClubId)}` : 'Share schedule',
+        content: <SharePanel data={data} cycle={liveCycle ?? shownCycle} clubId={shareClubId} personId={memberId} onGoToClubs={() => router.navigate('/clubs')} /> };
       case 'export': {
-        const exportView: StaffScheduleView = view === 'member' ? 'grid' : view;
+        // The member view shows the published schedule for that member's clubs, so its exports do too.
+        if (memberMode) return { ...base, key: 'export', title: 'Export and handouts', content: !viewedMember ? <Note>Choose a member to export their schedule.</Note>
+          : !liveCycle || !memberVisibleCycle(liveCycle) ? <Note>{`${shownCycle.name} isn't published yet, so there is nothing to export for ${viewedMember.name}.`}</Note> : <>
+            <ScheduleExportActions schedule={makeMemberScheduleExport(data, memberClubIds, liveCycle.id)} disabled={locked} />
+            <ScheduleHandouts data={data} cycle={liveCycle} clubIds={memberClubIds} unsaved={false} pending={false} disabled={locked} />
+          </> };
+        const exportView: StaffScheduleView = view;
         return { ...base, key: 'export', title: 'Export and handouts', content: <>
           <ScheduleExportActions schedule={makeScheduleExport(viewData, shownClubIds, shownCycle, editor.dirty, exportView, exportView === 'grid' ? highlightTitleId : null)} disabled={locked} staffClubCount={shownClubs.length} />
           <ScheduleHandouts data={viewData} cycle={shownCycle} clubIds={shownClubIds} unsaved={editor.dirty} pending={editor.hasPending} disabled={locked} />

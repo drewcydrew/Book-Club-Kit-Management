@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { Redirect, Slot, useGlobalSearchParams, usePathname } from 'expo-router';
+import { Redirect, Slot, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { Platform, View } from 'react-native';
@@ -23,20 +23,14 @@ const staffOnlyRoutes = ['/catalog', '/clubs', '/cycles', '/circulation', '/admi
 
 function SelectedShell() {
   const { person } = useSelection();
-  const { service, services } = useLibraryService();
+  const { service } = useLibraryService();
   const { user } = useAuth();
   const pathname = usePathname();
-  const { serviceId } = useGlobalSearchParams<{ serviceId?: string | string[] }>();
   const { saving } = useSharedStatus();
   const member = person?.role === 'member';
-  const linkedService = pathname === '/club-schedule' && typeof serviceId === 'string'
-    ? services.find((item) => item.id === serviceId) : undefined;
-  const libraryContext = linkedService && linkedService.id !== service?.id
-    ? `Schedule library: ${linkedService.name} · Selected library: ${service?.name ?? 'none'}`
-    : service?.name ?? 'No library selected';
-  if (!service && pathname !== '/' && pathname !== '/club-schedule' && !(pathname === '/admin' && user)) return <Redirect href="/" />;
-  const items = navItems({ hasPerson: !!person, member, signedIn: !!user, hasService: !!service });
-  return <AppShell items={items} library={libraryContext} person={person ? `${person.name} · ${person.role}` : 'No user selected'} saving={saving}>
+  if (!service && pathname !== '/' && !(pathname === '/admin' && user)) return <Redirect href="/" />;
+  const items = navItems({ hasPerson: !!person, member, signedIn: !!user });
+  return <AppShell items={items} library={service?.name ?? 'No library selected'} person={person ? `${person.name} · ${person.role}` : 'No user selected'} saving={saving}>
     <Slot />
   </AppShell>;
 }

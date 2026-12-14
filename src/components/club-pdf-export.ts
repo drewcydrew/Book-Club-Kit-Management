@@ -3,7 +3,7 @@ import { boldFontData, fontData, loadCovers, logoData } from './export-files';
 
 export const formatLabels: Record<ClubPdfFormat, string> = { overview: 'Overview', compact: 'Compact' };
 
-// Shared by the club-schedule and schedule screens: loads fonts, logo and covers, then builds the chosen layout.
+// Shared by the member and staff schedule screens: loads fonts, logo and covers, then builds the chosen layout.
 export async function buildClubPdf({ format, clubs, covers, options }: {
   format: ClubPdfFormat; clubs: ClubOverviewPdfClub[]; covers: readonly { id: string; coverUrl: string; isbn: string }[]; options?: ClubPdfOptions;
 }) {

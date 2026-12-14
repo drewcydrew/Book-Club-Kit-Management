@@ -90,12 +90,12 @@ test('stylesheets only use variables the theme provides', () => {
 });
 
 test('phone navigation keeps every page reachable', () => {
-  const guest = navItems({ hasPerson: false, member: false, signedIn: false, hasService: true });
-  assert.deepEqual(guest.map((item) => item.label), ['Home', 'Club schedule']);
-  const member = splitTabs(navItems({ hasPerson: true, member: true, signedIn: false, hasService: true }));
-  assert.deepEqual(member.tabs.map((item) => item.label), ['Home', 'Preferences', 'Schedule', 'Club schedule']);
+  const guest = navItems({ hasPerson: false, member: false, signedIn: false });
+  assert.deepEqual(guest.map((item) => item.label), ['Home']);
+  const member = splitTabs(navItems({ hasPerson: true, member: true, signedIn: false }));
+  assert.deepEqual(member.tabs.map((item) => item.label), ['Home', 'Preferences', 'Schedule']);
   assert.equal(member.more.length, 0);
-  const all = navItems({ hasPerson: true, member: false, signedIn: true, hasService: true });
+  const all = navItems({ hasPerson: true, member: false, signedIn: true });
   const staff = splitTabs(all);
   assert.deepEqual(staff.tabs.map((item) => item.label), ['Home', 'Preferences', 'Schedule', 'Circulation']);
   assert.equal(staff.tabs.length + staff.more.length, all.length);

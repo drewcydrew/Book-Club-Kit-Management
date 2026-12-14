@@ -7,7 +7,7 @@ const mainTabs = ['/', '/preferences', '/schedule', '/circulation'];
 const maxTabs = 5;
 
 // The pages each visitor can reach, in rail order.
-export function navItems({ hasPerson, member, signedIn, hasService }: { hasPerson: boolean; member: boolean; signedIn: boolean; hasService: boolean }): NavItem[] {
+export function navItems({ hasPerson, member, signedIn }: { hasPerson: boolean; member: boolean; signedIn: boolean }): NavItem[] {
   const staff = hasPerson && !member;
   const items: (NavItem & { show: boolean })[] = [
     { href: '/', label: 'Home', icon: 'home', show: true },
@@ -18,7 +18,6 @@ export function navItems({ hasPerson, member, signedIn, hasService }: { hasPerso
     { href: '/cycles', label: 'Cycles', icon: 'cycles', show: staff },
     { href: '/circulation', label: 'Circulation', icon: 'circulation', show: staff },
     { href: '/admin', label: 'Admin', icon: 'admin', show: signedIn || staff },
-    { href: '/club-schedule', label: 'Club schedule', icon: 'share', show: hasService },
   ];
   return items.filter((item) => item.show).map(({ href, label, icon }) => ({ href, label, icon }));
 }

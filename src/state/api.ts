@@ -131,8 +131,8 @@ function isHistory(value: unknown): value is ClubHistory {
   return isObject(value) && isString(value.clubId) && isStringArray(value.titles);
 }
 
-async function request(path: string, method = 'GET', body?: unknown, revision?: number, signal?: AbortSignal, serviceOverride?: string): Promise<unknown> {
-  const serviceId = serviceOverride ?? libraryServiceId;
+async function request(path: string, method = 'GET', body?: unknown, revision?: number, signal?: AbortSignal): Promise<unknown> {
+  const serviceId = libraryServiceId;
   const configured = process.env.EXPO_PUBLIC_API_URL;
   if (!configured) throw new Error('EXPO_PUBLIC_API_URL is not configured.');
   let base: URL;
@@ -283,50 +283,6 @@ export async function loadView(personId: string, scope: ViewScope, signal?: Abor
   const data = parseShared(await request(path, 'GET', undefined, undefined, signal), path);
   if (data.people.length !== 1 || data.people[0].id !== personId) throw new Error(`Server returned invalid user for ${path}.`);
   return data;
-}
-
-export type ClubSchedule = {
-  club: SharedClub;
-  cycles: Cycle[];
-  assignments: Assignment[];
-  kits: SharedKit[];
-  titles: SharedTitle[];
-  kitLabels: KitLabel[];
-  // Club priority rank per cycle and title. Only returned to verified staff.
-  priorities?: Record<string, Record<string, number>>;
-};
-export type ClubIndexItem = { id: string; name: string; branch: string };
-
-export async function loadClubSchedule(clubId: string, signal?: AbortSignal, serviceId?: string): Promise<ClubSchedule> {
-  const path = `/api/club-schedules/${encodeURIComponent(clubId)}`;
-  const value = await request(path, 'GET', undefined, undefined, signal, serviceId);
-  if (!isObject(value) || !isClub(value.club) || value.club.id !== clubId ||
-      !Array.isArray(value.cycles) || !value.cycles.every(isCycle) ||
-      !Array.isArray(value.assignments) || !value.assignments.every(isAssignment) ||
-      !Array.isArray(value.kits) || !value.kits.every(isKit) ||
-      !Array.isArray(value.titles) || !value.titles.every(isTitle) ||
-      !Array.isArray(value.kitLabels) || !value.kitLabels.every(isKitLabel) ||
-      (value.priorities !== undefined && !isPriorities(value.priorities))) {
-    throw new Error(`Server returned invalid data for ${path}.`);
-  }
-  return {
-    club: value.club, cycles: value.cycles, assignments: value.assignments,
-    kits: value.kits, titles: value.titles, kitLabels: value.kitLabels,
-    priorities: value.priorities,
-  };
-}
-
-function isPriorities(value: unknown): value is Record<string, Record<string, number>> {
-  return isObject(value) && Object.values(value).every((ranks) =>
-    isObject(ranks) && Object.values(ranks).every((rank) => typeof rank === 'number'));
-}
-
-export async function loadClubIndex(signal?: AbortSignal, serviceId?: string): Promise<ClubIndexItem[]> {
-  const value = await request('/api/club-schedules', 'GET', undefined, undefined, signal, serviceId);
-  if (!Array.isArray(value) || !value.every((club) => isObject(club) && isString(club.id) && isString(club.name) && isString(club.branch))) {
-    throw new Error('Server returned invalid data for /api/club-schedules.');
-  }
-  return value as ClubIndexItem[];
 }
 
 export async function loadLeaderReview(personId: string, clubId: string, cycleId: string, signal?: AbortSignal): Promise<Ballot[]> {

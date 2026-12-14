@@ -282,7 +282,7 @@ const shots: Shot[] = [
     prepare: `(async () => { ${clickButton('Kits')}; await new Promise((resolve) => setTimeout(resolve, 700)); ${clickButtonIncluding(featured.barcode)}; })()`,
   },
   { name: 'member-ranking', who: 'member', url: `/preferences?serviceId=${serviceId}&personId=${member.id}`, ready: "document.body.innerText.includes('Ranking (')", width: 390, height: 844, scale: 2, prepare: clickButtonIncluding('Ranking (') },
-  { name: 'club-calendar', who: 'public', url: `/club-schedule?serviceId=${serviceId}&clubId=c1`, ready: "document.body.innerText.includes('Overview')", width: 1280, height: 800 },
+  { name: 'club-calendar', who: 'member', url: `/schedule?serviceId=${serviceId}&personId=${member.id}&clubId=c1`, ready: "document.body.innerText.includes('Overview')", width: 1280, height: 800, prepare: clickButtonIncluding('Overview') },
 ];
 
 async function capture(client: Client, shot: Shot) {

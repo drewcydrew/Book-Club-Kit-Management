@@ -1,4 +1,4 @@
-import { router, useGlobalSearchParams, usePathname } from 'expo-router';
+import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -58,8 +58,6 @@ function AccountSettings() {
   const { saving } = useSharedStatus();
   const guard = useNavigationGuard();
   const { close } = useAccountPanel();
-  const pathname = usePathname();
-  const { personId: linkedPersonId } = useGlobalSearchParams<{ personId?: string | string[] }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -93,8 +91,6 @@ function AccountSettings() {
   const chooseUser = (personId: string) => leavePage(() => {
     select(personId);
     close();
-    // A shared preferences link shows its own member, which would hide the choice just made.
-    if (pathname === '/preferences' && linkedPersonId) router.replace('/preferences');
   });
   const chooseLibrary = changingLibrary || !library.service || !!library.error;
 

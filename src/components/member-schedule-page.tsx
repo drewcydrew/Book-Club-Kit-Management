@@ -1,6 +1,8 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Banner } from './banner';
 import { clubCount, ClubFilter } from './club-filter';
+import { ClubPlanExport } from './club-plan-export';
 import { MemberSchedule, memberViews, type MemberView } from './member-schedule';
 import { MenuButton, OverflowMenu } from './menu';
 import { useScheduleConfirmation, type ScheduleEditor } from './schedule-confirmation';
@@ -21,7 +23,10 @@ export function MemberSchedulePage({ editor, cycle }: { editor: ScheduleEditor; 
   const { dialogConfirmation, requestDiscard } = useScheduleConfirmation(editor, false);
   const [view, setView] = useState<MemberView>('meetings');
   const [memberCycleId, setMemberCycleId] = useState('');
-  const [gridClubIds, setGridClubIds] = useState<string[] | null>(null);
+  // A shared link can name the club it is about; the member's other clubs stay a filter away.
+  const { clubId: linkedClub } = useLocalSearchParams<{ clubId?: string | string[] }>();
+  const [gridClubIds, setGridClubIds] = useState<string[] | null>(() =>
+    data.memberships.some((membership) => membership.personId === data.selectedPersonId && membership.clubId === linkedClub) ? [linkedClub as string] : null);
   const [openPanel, setOpenPanel] = useState<'clubs' | 'export' | null>(null);
   const personId = person?.id;
   const enrolledClubIds = data.memberships.filter((membership) => membership.personId === personId).map((membership) => membership.clubId);
@@ -48,7 +53,10 @@ export function MemberSchedulePage({ editor, cycle }: { editor: ScheduleEditor; 
 
   const onClose = () => setOpenPanel(null);
   const panel: PagePanel | null = openPanel === 'clubs' ? { key: 'clubs', title: 'Your clubs', onClose, content: <ClubFilter clubs={clubChoices} selectedIds={shownClubIds} onChange={setGridClubIds} /> }
-    : openPanel === 'export' ? { key: 'export', title: 'Export', onClose, content: <ScheduleExportActions schedule={makeMemberScheduleExport(data, shownClubIds, memberCycle?.id)} disabled={false} /> }
+    : openPanel === 'export' ? { key: 'export', title: 'Export', onClose, content: <>
+      <ScheduleExportActions schedule={makeMemberScheduleExport(data, shownClubIds, memberCycle?.id)} disabled={false} />
+      {memberCycle && <ClubPlanExport data={data} clubs={shownClubs} cycle={memberCycle} />}
+    </> }
       : null;
 
   return <WorkspacePage title="Schedule" banner={banner} panel={panel}

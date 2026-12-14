@@ -13,6 +13,7 @@ import { ClubDetail } from "../components/clubs/club-detail";
 import { ClubGallery } from "../components/clubs/club-gallery";
 import { ClubTable, type ClubRow } from "../components/clubs/club-table";
 import { Icon } from "../components/icon";
+import { memberLinkUrl } from "../state/member-link";
 import { ListViewSwitch, useListView } from "../components/list-view";
 import { MenuButton, OverflowMenu } from "../components/menu";
 import { SearchInput, Toolbar, ToolButton } from "../components/toolbar";
@@ -437,7 +438,7 @@ function ClubsContent() {
   const unsaved = newDirty || states.some((state) => state.kind === "failed" || state.kind === "invalid");
   const navigationConfirmation = useDraftNavigationGuard(unsaved, pendingSave);
   const memberLink = createdMember && service
-    ? `${Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : ""}/preferences?serviceId=${encodeURIComponent(service.id)}&personId=${encodeURIComponent(createdMember.id)}`
+    ? memberLinkUrl(Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : "", "preferences", { serviceId: service.id, personId: createdMember.id })
     : "";
 
   function unlinkedKitOptions(clubId: string): PickerOption[] {

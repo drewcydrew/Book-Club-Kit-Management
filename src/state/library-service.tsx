@@ -3,6 +3,7 @@ import { useGlobalSearchParams, usePathname } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ApiError, createGuidedLibraryService, createLibraryService, deleteLibraryService, findLibrarySetup, loadLibraryServices, setApiLibraryService, type LibraryService, type LibrarySetup, type ServiceDeletionPreview } from './api';
 import { useAuth } from './auth';
+import { linkNotices, readStartupLink, type MemberLink } from './member-link';
 
 const storageKey = 'selected-library-service';
 type LibraryContext = {
@@ -19,15 +20,23 @@ type LibraryContext = {
   discardPendingSetup: () => Promise<void>;
   remove: (preview: ServiceDeletionPreview) => Promise<void>;
   setupNotice: string | null;
+  // The shared link the app was opened with, until it has been used.
+  link: MemberLink | null;
+  // Why a shared link could not sign anyone in. Home shows it.
+  linkNotice: string | null;
+  finishLink: (notice?: string | null) => void;
 };
 const Context = createContext<LibraryContext | null>(null);
 
 export function LibraryServiceProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
-  const { serviceId: linkedServiceParam } = useGlobalSearchParams<{ serviceId?: string | string[] }>();
-  // Read once at startup: a shared preferences link selects its library before the app loads.
-  const linkedServiceId = useRef(pathname === '/preferences' && typeof linkedServiceParam === 'string' ? linkedServiceParam : '');
+  const params = useGlobalSearchParams<Record<string, string | string[]>>();
+  // Read once at startup: a shared link selects its library before the app loads.
+  const [startup] = useState(() => readStartupLink(pathname, params));
+  const [link, setLink] = useState<MemberLink | null>(null);
+  const [linkNotice, setLinkNotice] = useState<string | null>(null);
+  const finishLink = useCallback((notice: string | null = null) => { setLink(null); setLinkNotice(notice); }, []);
   const [services, setServices] = useState<LibraryService[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const selectedRef = useRef('');
@@ -63,8 +72,13 @@ export function LibraryServiceProvider({ children }: { children: React.ReactNode
     let active = true;
     void Promise.all([loadLibraryServices(), AsyncStorage.getItem(storageKey)]).then(([next, stored]) => {
       if (!active) return;
-      const linked = linkedServiceId.current;
-      const id = linked && next.some((service) => service.id === linked) ? linked
+      const linked = startup?.kind === 'member' ? startup.link.serviceId : startup?.kind === 'club' ? startup.serviceId : undefined;
+      const found = !!linked && next.some((service) => service.id === linked);
+      if (startup?.kind === 'member' && found) setLink(startup.link);
+      else if (startup) setLinkNotice(startup.kind === 'member' ? linkNotices.library : linkNotices[startup.kind]);
+      // The link is used once, so later visits need its library stored.
+      if (found) void AsyncStorage.setItem(storageKey, linked).catch(() => undefined);
+      const id = found ? linked
         : stored && next.some((service) => service.id === stored) ? stored : '';
       setServices(next);
       setApiLibraryService(id);
@@ -75,7 +89,7 @@ export function LibraryServiceProvider({ children }: { children: React.ReactNode
       if (active) setError(reason instanceof Error ? reason.message : 'Unable to load library services.');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; setApiLibraryService(''); };
-  }, []);
+  }, [startup]);
   const create = useCallback(async (name: string, branch: string) => {
     const created = await createLibraryService(name, branch);
     setServices((current) => [...current, created]);
@@ -134,7 +148,7 @@ export function LibraryServiceProvider({ children }: { children: React.ReactNode
   }, []);
   return <Context.Provider value={{
     services, service: services.find((service) => service.id === selectedId), loading, error, refresh, select, create,
-    setup, pendingSetup, recoverSetup, discardPendingSetup, remove, setupNotice,
+    setup, pendingSetup, recoverSetup, discardPendingSetup, remove, setupNotice, link, linkNotice, finishLink,
   }}>{children}</Context.Provider>;
 }
 
