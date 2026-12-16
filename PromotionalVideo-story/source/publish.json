@@ -1,0 +1,15 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 12.42,
+  "marks": {
+    "draft": 0.51,
+    "changes": 1.94,
+    "publish": 4.4,
+    "published": 4.77,
+    "meetings": 7.91,
+    "calendar": 9.3
+  }
+}

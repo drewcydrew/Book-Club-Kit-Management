@@ -1,0 +1,405 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.9">
+  <resources>
+    <format id="r0" name="FFVideoFormat1920x1080p25" frameDuration="1/25s" width="1920" height="1080"/>
+    <format id="r2" name="FFVideoFormatRateUndefined" width="1920" height="1080"/>
+    <effect id="r3" name="Basic Title" uid=".../Titles.localized/Bumper:Opener.localized/Basic Title.localized/Basic Title.moti"/>
+    <effect id="r4" name="Cross Dissolve" uid="FxPlug:4731E73A-8DAC-4113-9A30-AE85B1761265"/>
+    <asset id="a1" name="background.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/background.png"/></asset>
+    <asset id="a2" name="music-track.wav" start="0s" duration="3264/25s" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/audio/music-track.wav"/></asset>
+    <asset id="a3" name="music.wav" start="0s" duration="3264/25s" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/audio/music.wav"/></asset>
+    <asset id="a4" name="badge-03-chip.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-03-chip.png"/></asset>
+    <asset id="a5" name="flash.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/flash.png"/></asset>
+    <asset id="a6" name="whoosh.wav" start="0s" duration="15/25s" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/audio/whoosh.wav"/></asset>
+    <asset id="a7" name="03-montage-rank.mp4" start="0s" duration="72/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/03-montage-rank.mp4"/></asset>
+    <asset id="a8" name="badge-04-chip.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-04-chip.png"/></asset>
+    <asset id="a9" name="04-montage-compare.mp4" start="0s" duration="48/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/04-montage-compare.mp4"/></asset>
+    <asset id="a10" name="badge-05-chip.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-05-chip.png"/></asset>
+    <asset id="a11" name="05-montage-generate.mp4" start="0s" duration="48/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/05-montage-generate.mp4"/></asset>
+    <asset id="a12" name="badge-06-chip.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-06-chip.png"/></asset>
+    <asset id="a13" name="06-montage-clash.mp4" start="0s" duration="48/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/06-montage-clash.mp4"/></asset>
+    <asset id="a14" name="badge-07-chip.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-07-chip.png"/></asset>
+    <asset id="a15" name="07-montage-desk.mp4" start="0s" duration="48/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/07-montage-desk.mp4"/></asset>
+    <asset id="a16" name="badge-08-chip.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-08-chip.png"/></asset>
+    <asset id="a17" name="08-montage-publish.mp4" start="0s" duration="48/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/08-montage-publish.mp4"/></asset>
+    <asset id="a18" name="badge-09-chip.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-09-chip.png"/></asset>
+    <asset id="a19" name="09-montage-member.mp4" start="0s" duration="48/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/09-montage-member.mp4"/></asset>
+    <asset id="a20" name="badge-10.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-10.png"/></asset>
+    <asset id="a21" name="sweep.mov" start="0s" duration="14/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/sweep.mov"/></asset>
+    <asset id="a22" name="badge-11.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-11.png"/></asset>
+    <asset id="a23" name="callout-12-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-12-1.png"/></asset>
+    <asset id="a24" name="step-12.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/step-12.png"/></asset>
+    <asset id="a25" name="pop.wav" start="0s" duration="2/25s" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/audio/pop.wav"/></asset>
+    <asset id="a26" name="click.wav" start="0s" duration="1/25s" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/audio/click.wav"/></asset>
+    <asset id="a27" name="12-gather-rank.mp4" start="0s" duration="168/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/12-gather-rank.mp4"/></asset>
+    <asset id="a28" name="callout-13-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-13-1.png"/></asset>
+    <asset id="a29" name="step-13.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/step-13.png"/></asset>
+    <asset id="a30" name="13-gather-rank.mp4" start="0s" duration="120/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/13-gather-rank.mp4"/></asset>
+    <asset id="a31" name="callout-14-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-14-1.png"/></asset>
+    <asset id="a32" name="step-14.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/step-14.png"/></asset>
+    <asset id="a33" name="14-gather-rank.mp4" start="0s" duration="156/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/14-gather-rank.mp4"/></asset>
+    <asset id="a34" name="badge-15.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-15.png"/></asset>
+    <asset id="a35" name="callout-16-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-16-1.png"/></asset>
+    <asset id="a36" name="callout-16-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-16-2.png"/></asset>
+    <asset id="a37" name="callout-16-3.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-16-3.png"/></asset>
+    <asset id="a38" name="callout-16-4.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-16-4.png"/></asset>
+    <asset id="a39" name="16-compare-compare.mp4" start="0s" duration="348/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/16-compare-compare.mp4"/></asset>
+    <asset id="a40" name="badge-17.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-17.png"/></asset>
+    <asset id="a41" name="callout-18-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-18-1.png"/></asset>
+    <asset id="a42" name="callout-18-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-18-2.png"/></asset>
+    <asset id="a43" name="step-18.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/step-18.png"/></asset>
+    <asset id="a44" name="18-generate-generate.mp4" start="0s" duration="144/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/18-generate-generate.mp4"/></asset>
+    <asset id="a45" name="callout-19-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-19-1.png"/></asset>
+    <asset id="a46" name="callout-19-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-19-2.png"/></asset>
+    <asset id="a47" name="step-19.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/step-19.png"/></asset>
+    <asset id="a48" name="19-generate-generate.mp4" start="0s" duration="120/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/19-generate-generate.mp4"/></asset>
+    <asset id="a49" name="callout-20-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-20-1.png"/></asset>
+    <asset id="a50" name="callout-20-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-20-2.png"/></asset>
+    <asset id="a51" name="step-20.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/step-20.png"/></asset>
+    <asset id="a52" name="20-generate-generate.mp4" start="0s" duration="236/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/20-generate-generate.mp4"/></asset>
+    <asset id="a53" name="badge-21.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-21.png"/></asset>
+    <asset id="a54" name="callout-22-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-22-1.png"/></asset>
+    <asset id="a55" name="callout-22-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-22-2.png"/></asset>
+    <asset id="a56" name="step-22.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/step-22.png"/></asset>
+    <asset id="a57" name="22-clashes-clash.mp4" start="0s" duration="120/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/22-clashes-clash.mp4"/></asset>
+    <asset id="a58" name="callout-23-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-23-1.png"/></asset>
+    <asset id="a59" name="step-23.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/step-23.png"/></asset>
+    <asset id="a60" name="23-clashes-clash.mp4" start="0s" duration="120/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/23-clashes-clash.mp4"/></asset>
+    <asset id="a61" name="callout-24-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-24-1.png"/></asset>
+    <asset id="a62" name="callout-24-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-24-2.png"/></asset>
+    <asset id="a63" name="step-24.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/step-24.png"/></asset>
+    <asset id="a64" name="24-clashes-clash.mp4" start="0s" duration="205/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/24-clashes-clash.mp4"/></asset>
+    <asset id="a65" name="badge-25.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-25.png"/></asset>
+    <asset id="a66" name="callout-26-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-26-1.png"/></asset>
+    <asset id="a67" name="callout-26-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-26-2.png"/></asset>
+    <asset id="a68" name="26-kits-loans.mp4" start="0s" duration="168/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/26-kits-loans.mp4"/></asset>
+    <asset id="a69" name="callout-27-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-27-1.png"/></asset>
+    <asset id="a70" name="callout-27-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-27-2.png"/></asset>
+    <asset id="a71" name="callout-27-3.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-27-3.png"/></asset>
+    <asset id="a72" name="27-kits-desk.mp4" start="0s" duration="207/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/27-kits-desk.mp4"/></asset>
+    <asset id="a73" name="badge-28.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-28.png"/></asset>
+    <asset id="a74" name="callout-29-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-29-1.png"/></asset>
+    <asset id="a75" name="callout-29-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-29-2.png"/></asset>
+    <asset id="a76" name="callout-29-3.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-29-3.png"/></asset>
+    <asset id="a77" name="29-publish-publish.mp4" start="0s" duration="263/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/29-publish-publish.mp4"/></asset>
+    <asset id="a78" name="badge-30.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-30.png"/></asset>
+    <asset id="a79" name="callout-31-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-31-1.png"/></asset>
+    <asset id="a80" name="31-share-link.mp4" start="0s" duration="108/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/31-share-link.mp4"/></asset>
+    <asset id="a81" name="callout-32-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-32-1.png"/></asset>
+    <asset id="a82" name="32-share-member.mp4" start="0s" duration="144/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/32-share-member.mp4"/></asset>
+    <asset id="a83" name="callout-33-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/callout-33-1.png"/></asset>
+    <asset id="a84" name="33-share-pages.mp4" start="0s" duration="108/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/clips/33-share-pages.mp4"/></asset>
+    <asset id="a85" name="badge-34.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/badge-34.png"/></asset>
+    <asset id="a86" name="button-34.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-story/images/button-34.png"/></asset>
+  </resources>
+  <library>
+    <event name="Book Club Paradise">
+      <project name="Book Club Paradise promo">
+        <sequence format="r0" duration="3264/25s" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
+          <spine>
+            <transition name="Cross Dissolve" offset="-4/25s" duration="8/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <title ref="r3" name="So many clubs. So many kits." offset="0/25s" start="3600s" duration="48/25s">
+              <text><text-style ref="t1a">So many clubs. So many kits.</text-style></text>
+              <text-style-def id="t1a"><text-style font="Source Serif 4" fontSize="120" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <video ref="a1" lane="-1" name="Background" offset="3600s" start="0s" duration="3264/25s"/>
+              <asset-clip ref="a2" lane="-2" name="Music" offset="3600s" start="0s" duration="3264/25s" audioRole="music" tcFormat="NDF"/>
+              <asset-clip ref="a3" lane="-4" name="Music (generated)" offset="3600s" start="0s" duration="3264/25s" audioRole="music" tcFormat="NDF" enabled="0"/>
+              <marker start="90000/25s" duration="1/25s" value="Cold open"/>
+            </title>
+            <title ref="r3" name="Who reads what, and when?" offset="48/25s" start="3600s" duration="48/25s">
+              <text><text-style ref="t2a">Who reads </text-style><text-style ref="t2b">what</text-style><text-style ref="t2a">, and </text-style><text-style ref="t2b">when?</text-style></text>
+              <text-style-def id="t2a"><text-style font="Source Serif 4" fontSize="120" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="t2b"><text-style font="Source Serif 4" fontSize="120" fontFace="Bold" fontColor="0.992 0.773 0.086 1" alignment="center"/></text-style-def>
+            </title>
+            <asset-clip ref="a7" name="Montage" offset="96/25s" start="12/25s" duration="48/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a4" lane="2" name="Gather" offset="12/25s" start="0s" duration="48/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="3/25s" value="1"/><keyframe time="48/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <marker start="12/25s" duration="1/25s" value="Montage"/>
+            </asset-clip>
+            <asset-clip ref="a9" name="Montage" offset="144/25s" start="12/25s" duration="24/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a8" lane="2" name="Compare" offset="12/25s" start="0s" duration="24/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="3/25s" value="1"/><keyframe time="24/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a11" name="Montage" offset="168/25s" start="12/25s" duration="24/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a10" lane="2" name="Generate" offset="12/25s" start="0s" duration="24/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="3/25s" value="1"/><keyframe time="24/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a13" name="Montage" offset="192/25s" start="12/25s" duration="24/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a12" lane="2" name="Clashes" offset="12/25s" start="0s" duration="24/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="3/25s" value="1"/><keyframe time="24/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a15" name="Montage" offset="216/25s" start="12/25s" duration="24/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a14" lane="2" name="Kits" offset="12/25s" start="0s" duration="24/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="3/25s" value="1"/><keyframe time="24/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a17" name="Montage" offset="240/25s" start="12/25s" duration="24/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a16" lane="2" name="Publish" offset="12/25s" start="0s" duration="24/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="3/25s" value="1"/><keyframe time="24/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a19" name="Montage" offset="264/25s" start="12/25s" duration="24/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a18" lane="2" name="Share" offset="12/25s" start="0s" duration="24/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="3/25s" value="1"/><keyframe time="24/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <title ref="r3" name="Book Club Paradise" offset="288/25s" start="3600s" duration="96/25s">
+              <text><text-style ref="t10a">Book Club Paradise</text-style><text-style ref="t10c">
+Book club kits, sorted.</text-style></text>
+              <text-style-def id="t10a"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="t10c"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.92" alignment="center"/></text-style-def>
+              <asset-clip ref="a20" lane="1" name="Badge" offset="90000/25s" start="0s" duration="96/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a21" lane="3" name="Light sweep" offset="89993/25s" start="0s" duration="14/25s" format="r0" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="89993/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <marker start="90000/25s" duration="1/25s" value="Book Club Paradise"/>
+            </title>
+            <title ref="r3" name="Your members get a say, right from their phones" offset="384/25s" start="3600s" duration="60/25s">
+              <text><text-style ref="t11a">Your members get a say,</text-style><text-style ref="t11b">
+right from their phones</text-style></text>
+              <text-style-def id="t11a"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="t11b"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="0.992 0.773 0.086 1" alignment="center"/></text-style-def>
+              <asset-clip ref="a22" lane="1" name="Badge" offset="90000/25s" start="0s" duration="60/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a21" lane="3" name="Light sweep" offset="89993/25s" start="0s" duration="14/25s" format="r0" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="89993/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <marker start="90000/25s" duration="1/25s" value="Gather"/>
+            </title>
+            <asset-clip ref="a27" name="Gather" offset="444/25s" start="12/25s" duration="144/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a23" lane="1" name="Preview every book before voting" offset="16/25s" start="0s" duration="140/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="136/25s" value="1"/><keyframe time="140/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a24" lane="2" name="Step 1: Preview" offset="12/25s" start="0s" duration="144/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="144/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="16/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="87/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a30" name="Gather" offset="588/25s" start="12/25s" duration="96/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a28" lane="1" name="They add a must-read in one click" offset="14/25s" start="0s" duration="94/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="90/25s" value="1"/><keyframe time="94/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a29" lane="2" name="Step 2: Add" offset="12/25s" start="0s" duration="96/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="34/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="81/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a33" name="Gather" offset="684/25s" start="12/25s" duration="132/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a31" lane="1" name="Reprioritise in a tap, saved instantly" offset="14/25s" start="0s" duration="130/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="126/25s" value="1"/><keyframe time="130/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a32" lane="2" name="Step 3: Reorder" offset="12/25s" start="0s" duration="132/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="1"/><keyframe time="128/25s" value="1"/><keyframe time="132/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="20/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="61/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="85/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <title ref="r3" name="Now you know what every club wants to read" offset="816/25s" start="3600s" duration="60/25s">
+              <text><text-style ref="t15a">Now you know what</text-style><text-style ref="t15b">
+every club wants to read</text-style></text>
+              <text-style-def id="t15a"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="t15b"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="0.992 0.773 0.086 1" alignment="center"/></text-style-def>
+              <asset-clip ref="a34" lane="1" name="Badge" offset="90000/25s" start="0s" duration="60/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a21" lane="3" name="Light sweep" offset="89993/25s" start="0s" duration="14/25s" format="r0" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="89993/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <marker start="90000/25s" duration="1/25s" value="Compare"/>
+            </title>
+            <asset-clip ref="a39" name="Compare" offset="876/25s" start="12/25s" duration="324/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a35" lane="1" name="Every club's favourites, side by side" offset="17/25s" start="0s" duration="94/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="90/25s" value="1"/><keyframe time="94/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a36" lane="1" name="Sort by any club's ranking" offset="118/25s" start="0s" duration="83/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="79/25s" value="1"/><keyframe time="83/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a37" lane="1" name="Find the crowd-pleasers" offset="208/25s" start="0s" duration="60/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="56/25s" value="1"/><keyframe time="60/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a38" lane="1" name="Know who has voted" offset="274/25s" start="0s" duration="62/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="58/25s" value="1"/><keyframe time="62/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="17/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="118/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="208/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="274/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="118/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="149/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="208/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="274/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <title ref="r3" name="A year of meetings, filled for you" offset="1200/25s" start="3600s" duration="48/25s">
+              <text><text-style ref="t17a">A year of meetings,</text-style><text-style ref="t17b">
+filled for you</text-style></text>
+              <text-style-def id="t17a"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="t17b"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="0.992 0.773 0.086 1" alignment="center"/></text-style-def>
+              <asset-clip ref="a40" lane="1" name="Badge" offset="90000/25s" start="0s" duration="48/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a21" lane="3" name="Light sweep" offset="89993/25s" start="0s" duration="14/25s" format="r0" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="89993/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <marker start="90000/25s" duration="1/25s" value="Generate"/>
+            </title>
+            <asset-clip ref="a44" name="Generate" offset="1248/25s" start="12/25s" duration="120/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a41" lane="1" name="Start with an empty year" offset="14/25s" start="0s" duration="31/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="27/25s" value="1"/><keyframe time="31/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a42" lane="1" name="Choose what matters most" offset="49/25s" start="0s" duration="83/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="79/25s" value="1"/><keyframe time="83/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a43" lane="2" name="Step 1: Choose" offset="12/25s" start="0s" duration="120/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="120/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="49/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="45/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="76/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="102/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a48" name="Generate" offset="1368/25s" start="12/25s" duration="96/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a45" lane="1" name="Press Generate" offset="14/25s" start="0s" duration="45/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="41/25s" value="1"/><keyframe time="45/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a46" lane="1" name="Every meeting, with a kit" offset="66/25s" start="0s" duration="42/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="38/25s" value="1"/><keyframe time="42/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a47" lane="2" name="Step 2: Generate" offset="12/25s" start="0s" duration="96/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="66/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="21/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="49/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a52" name="Generate" offset="1464/25s" start="12/25s" duration="216/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a49" lane="1" name="Built from every club's ranking" offset="14/25s" start="0s" duration="132/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="128/25s" value="1"/><keyframe time="132/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a50" lane="1" name="Pickup to return, all planned" offset="158/25s" start="0s" duration="70/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="66/25s" value="1"/><keyframe time="70/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a51" lane="2" name="Step 3: Review" offset="12/25s" start="0s" duration="216/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="1"/><keyframe time="212/25s" value="1"/><keyframe time="216/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="158/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="153/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <title ref="r3" name="Spot a clash before it happens" offset="1680/25s" start="3600s" duration="48/25s">
+              <text><text-style ref="t21a">Spot a clash </text-style><text-style ref="t21b">before it happens</text-style></text>
+              <text-style-def id="t21a"><text-style font="Source Serif 4" fontSize="104" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="t21b"><text-style font="Source Serif 4" fontSize="104" fontFace="Bold" fontColor="0.992 0.773 0.086 1" alignment="center"/></text-style-def>
+              <asset-clip ref="a53" lane="1" name="Badge" offset="90000/25s" start="0s" duration="48/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a21" lane="3" name="Light sweep" offset="89993/25s" start="0s" duration="14/25s" format="r0" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="89993/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <marker start="90000/25s" duration="1/25s" value="Clashes"/>
+            </title>
+            <asset-clip ref="a57" name="Clashes" offset="1728/25s" start="12/25s" duration="96/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a54" lane="1" name="Clashes are flagged" offset="14/25s" start="0s" duration="38/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="34/25s" value="1"/><keyframe time="38/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a55" lane="1" name="…and explained" offset="58/25s" start="0s" duration="50/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="46/25s" value="1"/><keyframe time="50/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a56" lane="2" name="Step 1: Spot" offset="12/25s" start="0s" duration="96/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="96/25s" value="1"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="58/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="33/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="58/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a60" name="Clashes" offset="1824/25s" start="12/25s" duration="96/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a58" lane="1" name="Trace it across every club" offset="14/25s" start="0s" duration="94/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="90/25s" value="1"/><keyframe time="94/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a59" lane="2" name="Step 2: Trace" offset="12/25s" start="0s" duration="96/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="14/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="37/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="96/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a64" name="Clashes" offset="1920/25s" start="12/25s" duration="192/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a61" lane="1" name="Pick a kit that's free" offset="14/25s" start="0s" duration="104/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="100/25s" value="1"/><keyframe time="104/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a62" lane="1" name="Clash sorted" offset="126/25s" start="0s" duration="78/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="74/25s" value="1"/><keyframe time="78/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a63" lane="2" name="Step 3: Fix" offset="12/25s" start="0s" duration="192/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="1"/><keyframe time="188/25s" value="1"/><keyframe time="192/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="126/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="17/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="34/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="52/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="90/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="115/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="139/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="156/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <title ref="r3" name="Where is every kit?" offset="2112/25s" start="3600s" duration="48/25s">
+              <text><text-style ref="t25a">Where is </text-style><text-style ref="t25b">every kit?</text-style></text>
+              <text-style-def id="t25a"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="t25b"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="0.992 0.773 0.086 1" alignment="center"/></text-style-def>
+              <asset-clip ref="a65" lane="1" name="Badge" offset="90000/25s" start="0s" duration="48/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a21" lane="3" name="Light sweep" offset="89993/25s" start="0s" duration="14/25s" format="r0" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="89993/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <marker start="90000/25s" duration="1/25s" value="Kits"/>
+            </title>
+            <asset-clip ref="a68" name="Kits" offset="2160/25s" start="12/25s" duration="144/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a66" lane="1" name="Every kit, every loan" offset="16/25s" start="0s" duration="80/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="76/25s" value="1"/><keyframe time="80/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a67" lane="1" name="When it's out, day by day" offset="102/25s" start="0s" duration="54/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="50/25s" value="1"/><keyframe time="54/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="16/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="102/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="20/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="100/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a72" name="Kits" offset="2304/25s" start="12/25s" duration="192/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a69" lane="1" name="Hand it over in a tap" offset="14/25s" start="0s" duration="65/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="61/25s" value="1"/><keyframe time="65/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a70" lane="1" name="Back again? Check it in" offset="83/25s" start="0s" duration="61/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="57/25s" value="1"/><keyframe time="61/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a71" lane="1" name="Ready for the next club" offset="148/25s" start="0s" duration="56/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="52/25s" value="1"/><keyframe time="56/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="83/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="148/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="23/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="55/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="85/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="117/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="146/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <title ref="r3" name="Publish when you're ready" offset="2496/25s" start="3600s" duration="48/25s">
+              <text><text-style ref="t28a">Publish </text-style><text-style ref="t28b">when you're ready</text-style></text>
+              <text-style-def id="t28a"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="t28b"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="0.992 0.773 0.086 1" alignment="center"/></text-style-def>
+              <asset-clip ref="a73" lane="1" name="Badge" offset="90000/25s" start="0s" duration="48/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a21" lane="3" name="Light sweep" offset="89993/25s" start="0s" duration="14/25s" format="r0" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="89993/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <marker start="90000/25s" duration="1/25s" value="Publish"/>
+            </title>
+            <asset-clip ref="a77" name="Publish" offset="2544/25s" start="12/25s" duration="240/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a74" lane="1" name="Check every change first" offset="14/25s" start="0s" duration="70/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="66/25s" value="1"/><keyframe time="70/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a75" lane="1" name="Publish, and members see it" offset="91/25s" start="0s" duration="63/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="59/25s" value="1"/><keyframe time="63/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a76" lane="1" name="Every date, on one calendar" offset="163/25s" start="0s" duration="89/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="85/25s" value="1"/><keyframe time="89/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="91/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="163/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="37/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="96/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="156/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <title ref="r3" name="Keep every club in the loop" offset="2784/25s" start="3600s" duration="48/25s">
+              <text><text-style ref="t30a">Keep </text-style><text-style ref="t30b">every club</text-style><text-style ref="t30a"> in the loop</text-style></text>
+              <text-style-def id="t30a"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="t30b"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="0.992 0.773 0.086 1" alignment="center"/></text-style-def>
+              <asset-clip ref="a78" lane="1" name="Badge" offset="90000/25s" start="0s" duration="48/25s" format="r2" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a21" lane="3" name="Light sweep" offset="89993/25s" start="0s" duration="14/25s" format="r0" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="89993/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <marker start="90000/25s" duration="1/25s" value="Share"/>
+            </title>
+            <asset-clip ref="a80" name="Share" offset="2832/25s" start="12/25s" duration="84/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a79" lane="1" name="Send a member their own link" offset="14/25s" start="0s" duration="82/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="78/25s" value="1"/><keyframe time="82/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="38/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="73/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a82" name="Share" offset="2916/25s" start="12/25s" duration="120/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a81" lane="1" name="Their year, on their phone" offset="14/25s" start="0s" duration="118/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="114/25s" value="1"/><keyframe time="118/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="14/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="17/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="-3" name="click" offset="101/25s" start="0s" duration="1/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <asset-clip ref="a84" name="Share" offset="3036/25s" start="12/25s" duration="84/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a83" lane="1" name="Or a page to print" offset="16/25s" start="0s" duration="80/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="76/25s" value="1"/><keyframe time="80/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a5" lane="4" name="Flash" offset="10/25s" start="0s" duration="8/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="2/25s" value="1"/><keyframe time="2/25s" value="1"/><keyframe time="8/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a25" lane="-3" name="pop" offset="16/25s" start="0s" duration="2/25s" audioRole="effects" tcFormat="NDF"/>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="6/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+            </asset-clip>
+            <title ref="r3" name="Your book club headaches are over" offset="3120/25s" start="3600s" duration="120/25s">
+              <text><text-style ref="t34a">Your book club headaches</text-style><text-style ref="t34b">
+are over</text-style></text>
+              <text-style-def id="t34a"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="t34b"><text-style font="Source Serif 4" fontSize="112" fontFace="Bold" fontColor="0.992 0.773 0.086 1" alignment="center"/></text-style-def>
+              <asset-clip ref="a85" lane="1" name="Badge" offset="90000/25s" start="0s" duration="120/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="1"/><keyframe time="108/25s" value="1"/><keyframe time="120/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a86" lane="2" name="Button" offset="90024/25s" start="0s" duration="96/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="4/25s" value="1"/><keyframe time="84/25s" value="1"/><keyframe time="96/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a21" lane="3" name="Light sweep" offset="89993/25s" start="0s" duration="14/25s" format="r0" tcFormat="NDF"></asset-clip>
+              <asset-clip ref="a6" lane="-3" name="whoosh" offset="89993/25s" start="0s" duration="15/25s" audioRole="effects" tcFormat="NDF"/>
+              <marker start="90000/25s" duration="1/25s" value="Close"/>
+            </title>
+            <transition name="Cross Dissolve" offset="3234/25s" duration="12/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <gap name="Gap" offset="3240/25s" start="3600s" duration="24/25s">
+            </gap>
+          </spine>
+        </sequence>
+      </project>
+    </event>
+  </library>
+</fcpxml>

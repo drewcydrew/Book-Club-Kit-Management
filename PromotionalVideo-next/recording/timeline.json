@@ -1,0 +1,264 @@
+{
+  "name": "Book Club Paradise promo",
+  "fps": 25,
+  "width": 1920,
+  "height": 1080,
+  "footage": {
+    "width": 1920,
+    "height": 1200
+  },
+  "montage": [
+    {
+      "file": "01-gather.mp4",
+      "in": 166,
+      "frames": 24
+    },
+    {
+      "file": "02-compare.mp4",
+      "in": 198,
+      "frames": 24
+    },
+    {
+      "file": "03-schedule.mp4",
+      "in": 54,
+      "frames": 24
+    },
+    {
+      "file": "03-schedule.mp4",
+      "in": 189,
+      "frames": 24
+    }
+  ],
+  "montageFlash": false,
+  "scenes": [
+    {
+      "title": "Book Club Paradise",
+      "card": {
+        "heading": "Book Club Paradise",
+        "text": "Book club kits, sorted. From first vote to final meeting.",
+        "frames": 75,
+        "badge": "logo"
+      }
+    },
+    {
+      "title": "Gather",
+      "card": {
+        "heading": "Gather",
+        "text": "Every member gets a say, right from their phone",
+        "frames": 60,
+        "badge": "ranking"
+      },
+      "clip": {
+        "file": "01-gather.mp4",
+        "length": 357,
+        "in": 12,
+        "out": 345,
+        "device": "phone",
+        "footage": {
+          "width": 554,
+          "height": 1200
+        },
+        "zooms": [],
+        "callouts": [
+          {
+            "text": "Add a must-read in one click",
+            "in": 12,
+            "out": 94
+          },
+          {
+            "text": "Preview every book before you vote",
+            "in": 94,
+            "out": 274
+          },
+          {
+            "text": "Reprioritise in a tap, saved instantly",
+            "in": 274,
+            "out": 345
+          }
+        ]
+      }
+    },
+    {
+      "title": "Compare",
+      "card": {
+        "heading": "Compare",
+        "text": "Know what every club wants to read",
+        "frames": 60,
+        "badge": "compare"
+      },
+      "clip": {
+        "file": "02-compare.mp4",
+        "length": 273,
+        "in": 13,
+        "out": 261,
+        "device": "desktop",
+        "footage": {
+          "width": 1920,
+          "height": 1200
+        },
+        "zooms": [
+          {
+            "in": 180,
+            "out": 240,
+            "x": 823,
+            "y": 482,
+            "scale": 1.54
+          }
+        ],
+        "callouts": [
+          {
+            "text": "Every club’s favourites, side by side",
+            "in": 33,
+            "out": 106
+          },
+          {
+            "text": "Sort by any club to find the crowd-pleasers",
+            "in": 106,
+            "out": 240
+          }
+        ]
+      }
+    },
+    {
+      "title": "Schedule",
+      "card": {
+        "heading": "Schedule",
+        "text": "Every meeting, every kit, one view",
+        "frames": 60,
+        "badge": "calendar"
+      },
+      "clip": {
+        "file": "03-schedule.mp4",
+        "length": 515,
+        "in": 13,
+        "out": 502,
+        "device": "desktop",
+        "footage": {
+          "width": 1920,
+          "height": 1200
+        },
+        "zooms": [
+          {
+            "in": 35,
+            "out": 97,
+            "x": 979,
+            "y": 329,
+            "scale": 1.6
+          },
+          {
+            "in": 97,
+            "out": 147,
+            "x": 1697,
+            "y": 409,
+            "scale": 1
+          },
+          {
+            "in": 408,
+            "out": 482,
+            "x": 1068,
+            "y": 478,
+            "scale": 1.15
+          }
+        ],
+        "callouts": [
+          {
+            "text": "Spot kit clashes before they cause problems",
+            "in": 13,
+            "out": 147
+          },
+          {
+            "text": "Trace any book across every club",
+            "in": 147,
+            "out": 310
+          },
+          {
+            "text": "Know where every kit is, and when it’s back",
+            "in": 310,
+            "out": 482
+          }
+        ]
+      }
+    },
+    {
+      "title": "Share",
+      "card": {
+        "heading": "Share",
+        "text": "Keep every club in the loop",
+        "frames": 60,
+        "badge": "share"
+      },
+      "clip": {
+        "file": "04-share.mp4",
+        "length": 274,
+        "in": 12,
+        "out": 262,
+        "device": "desktop",
+        "footage": {
+          "width": 1920,
+          "height": 1200
+        },
+        "zooms": [
+          {
+            "in": 33,
+            "out": 65,
+            "x": 772,
+            "y": 161,
+            "scale": 1.4
+          },
+          {
+            "in": 65,
+            "out": 125,
+            "x": 1697,
+            "y": 239,
+            "scale": 1.4
+          },
+          {
+            "in": 163,
+            "out": 240,
+            "x": 1799,
+            "y": 593,
+            "scale": 1.4
+          }
+        ],
+        "callouts": [
+          {
+            "text": "Send each member a link to their schedule",
+            "in": 12,
+            "out": 145
+          },
+          {
+            "text": "Or send a polished one-page PDF",
+            "in": 145,
+            "out": 240
+          }
+        ]
+      }
+    },
+    {
+      "title": "Every club",
+      "stills": {
+        "pages": [
+          "pdfs/01-c1.png",
+          "pdfs/02-c2.png",
+          "pdfs/03-c3.png",
+          "pdfs/04-c4.png",
+          "pdfs/05-c5.png",
+          "pdfs/06-c6.png"
+        ],
+        "frames": 11,
+        "holdFrames": 55,
+        "callout": "A ready-to-send schedule for every club"
+      }
+    },
+    {
+      "title": "Your book club headaches are over",
+      "card": {
+        "heading": "Your book club headaches are over",
+        "text": "",
+        "frames": 80,
+        "badge": "logo",
+        "button": "bookclubparadise.app"
+      }
+    }
+  ]
+}

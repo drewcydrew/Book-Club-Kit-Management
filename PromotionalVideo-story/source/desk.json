@@ -1,0 +1,18 @@
+{
+  "view": "slate",
+  "width": 2388,
+  "height": 1668,
+  "fps": 50,
+  "seconds": 14,
+  "marks": {
+    "list": 0.51,
+    "open": 1.96,
+    "pickup": 4,
+    "out": 5.72,
+    "return": 6.52,
+    "back": 8.14,
+    "inspect": 8.94,
+    "save": 11.08,
+    "available": 12.79
+  }
+}

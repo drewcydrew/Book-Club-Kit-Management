@@ -151,13 +151,26 @@ export function windowFramePng(size: Size, layout: WindowLayout): Buffer {
   return canvas.toBuffer('image/png');
 }
 
-// The app logo, above the heading of a full-screen card.
+// The app logo on a white tile, above the heading of a full-screen card. Without the tile, the logo's teal page is lost
+// against the gradient.
 export const logoSize = 200;
 export async function logoPng(size: Size): Promise<Buffer> {
   const canvas = createCanvas(size.width, size.height);
   const context = canvas.getContext('2d');
   const logo = await loadImage(logoFile);
-  context.drawImage(logo, (size.width - logoSize) / 2, size.height / 2 - 150 - logoSize, logoSize, logoSize);
+  const left = (size.width - logoSize) / 2;
+  const top = size.height / 2 - 150 - logoSize;
+  context.save();
+  context.shadowColor = 'rgba(8, 12, 20, 0.35)';
+  context.shadowBlur = 30;
+  context.shadowOffsetY = 12;
+  context.fillStyle = '#ffffff';
+  context.beginPath();
+  context.roundRect(left, top, logoSize, logoSize, 44);
+  context.fill();
+  context.restore();
+  // The icon file has its own margin, so it fills the tile.
+  context.drawImage(logo, left, top, logoSize, logoSize);
   return canvas.toBuffer('image/png');
 }
 

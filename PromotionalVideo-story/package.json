@@ -1,0 +1,8 @@
+{
+  "name": "book-club-paradise-story",
+  "private": true,
+  "description": "Builds the Book Club Paradise promo video: node scripts/build.mjs --review",
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}

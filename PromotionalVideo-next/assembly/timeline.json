@@ -1,0 +1,144 @@
+{
+  "name": "Book Club Paradise promo (next)",
+  "fps": 25,
+  "width": 1920,
+  "height": 1080,
+  "footage": {
+    "width": 1920,
+    "height": 1200
+  },
+  "montage": [
+    { "file": "01-gather.mp4", "in": 100, "frames": 24 },
+    { "file": "02-compare.mp4", "in": 60, "frames": 24 },
+    { "file": "03-schedule.mp4", "in": 150, "frames": 24 },
+    { "file": "03-schedule.mp4", "in": 300, "frames": 24 }
+  ],
+  "montageFlash": false,
+  "scenes": [
+    {
+      "title": "Book Club Paradise",
+      "card": {
+        "heading": "Book Club Paradise",
+        "text": "Book club kits, sorted. From first vote to final meeting.",
+        "frames": 75,
+        "badge": "logo"
+      }
+    },
+    {
+      "title": "Gather",
+      "card": {
+        "heading": "Gather",
+        "text": "Every member gets a say, right from their phone",
+        "frames": 60,
+        "badge": "ranking"
+      },
+      "clip": {
+        "file": "01-gather.mp4",
+        "length": 337,
+        "in": 12,
+        "out": 325,
+        "device": "phone",
+        "footage": { "width": 554, "height": 1200 },
+        "zooms": [],
+        "callouts": [
+          { "text": "Add a must-read in one click", "in": 12, "out": 113 },
+          { "text": "Preview every book before you vote", "in": 113, "out": 213 },
+          { "text": "Reprioritise in a tap, saved instantly", "in": 213, "out": 314 }
+        ]
+      }
+    },
+    {
+      "title": "Compare",
+      "card": {
+        "heading": "Compare",
+        "text": "Know what every club wants to read",
+        "frames": 60,
+        "badge": "compare"
+      },
+      "clip": {
+        "file": "02-compare.mp4",
+        "length": 224,
+        "in": 12,
+        "out": 212,
+        "device": "desktop",
+        "footage": { "width": 1920, "height": 1200 },
+        "zooms": [],
+        "callouts": [
+          { "text": "Every club’s favourites, side by side", "in": 12, "out": 138 },
+          { "text": "Sort by any club to find the crowd-pleasers", "in": 138, "out": 201 }
+        ]
+      }
+    },
+    {
+      "title": "Schedule",
+      "card": {
+        "heading": "Schedule",
+        "text": "Every meeting, every kit, one view",
+        "frames": 60,
+        "badge": "calendar"
+      },
+      "clip": {
+        "file": "03-schedule.mp4",
+        "length": 487,
+        "in": 12,
+        "out": 475,
+        "device": "desktop",
+        "footage": { "width": 1920, "height": 1200 },
+        "zooms": [],
+        "callouts": [
+          { "text": "Spot kit clashes before they cause problems", "in": 12, "out": 164 },
+          { "text": "Trace any book across every club", "in": 164, "out": 316 },
+          { "text": "Know where every kit is, and when it’s back", "in": 316, "out": 464 }
+        ]
+      }
+    },
+    {
+      "title": "Share",
+      "card": {
+        "heading": "Share",
+        "text": "Keep every club in the loop",
+        "frames": 60,
+        "badge": "share"
+      },
+      "clip": {
+        "file": "04-share.mp4",
+        "length": 226,
+        "in": 12,
+        "out": 214,
+        "device": "desktop",
+        "footage": { "width": 1920, "height": 1200 },
+        "zooms": [],
+        "callouts": [
+          { "text": "One link keeps every member up to date", "in": 12, "out": 113 },
+          { "text": "Or send a polished one-page PDF", "in": 113, "out": 203 }
+        ]
+      }
+    },
+    {
+      "title": "Every club",
+      "stills": {
+        "pages": [
+          "pdfs/01-c1.png",
+          "pdfs/02-c2.png",
+          "pdfs/03-c3.png",
+          "pdfs/04-c4.png",
+          "pdfs/05-c5.png",
+          "pdfs/06-c6.png"
+        ],
+        "frames": 11,
+        "holdFrames": 55,
+        "callout": "A ready-to-send schedule for every club"
+      }
+    },
+    {
+      "title": "Your next book club starts here",
+      "card": {
+        "heading": "Your next book club starts here",
+        "text": "",
+        "frames": 80,
+        "badge": "logo",
+        "button": "bookclubparadise.app"
+      }
+    }
+  ]
+}

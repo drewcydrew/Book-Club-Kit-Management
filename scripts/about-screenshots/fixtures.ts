@@ -278,3 +278,26 @@ export function buildHighlightShowcase(): { built: Built; showcase: Showcase } {
   }
   throw new Error('No title allows a single clean turnaround clash; adjust the fixtures.');
 }
+
+// The active plan before anything is scheduled: clubs have ranked their titles and every meeting still needs a book.
+export function buildUnscheduledShowcase(): Built {
+  const built = build(true);
+  built.shared.assignments = [];
+  return built;
+}
+
+// A working day at the desk: kits for the first meetings are already out, one has just come back, and one is set aside.
+export function buildCirculationShowcase(): Built {
+  const built = build(true);
+  const { shared } = built;
+  const first = [...shared.assignments].sort((a, b) => a.ready.localeCompare(b.ready) || a.id.localeCompare(b.id)).filter((item) => item.ready <= today());
+  shared.kits = shared.kits.map((kit) => {
+    const loan = first.find((item) => item.kitId === kit.id);
+    return loan ? { ...kit, status: 'out' as const, loan: { clubId: loan.clubId, ready: loan.ready, due: loan.due, assignmentId: loan.id } } : kit;
+  });
+  const idle = shared.kits.filter((kit) => kit.status === 'available');
+  const change = (id: string, status: Kit['status']) => { shared.kits = shared.kits.map((kit) => (kit.id === id ? { ...kit, status } : kit)); };
+  change(idle[3].id, 'inspection');
+  change(idle[9].id, 'reserved');
+  return built;
+}

@@ -1,0 +1,13 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 7.08,
+  "marks": {
+    "schedule": 0.51,
+    "share": 2.56,
+    "panel": 3.68,
+    "copy": 5.2
+  }
+}

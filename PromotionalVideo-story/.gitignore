@@ -1,0 +1,15 @@
+# Rebuilt by scripts/build.mjs
+/clips/
+/images/
+/review.mp4
+
+# The supplied track is licensed separately, and the rest is rebuilt. Keep your own copy of newtrack.mpeg.
+/audio/
+
+# Your Resolve exports: large, and over GitHub's 100 MB file limit
+/renders/
+
+__pycache__/
+node_modules/
+*.tmp
+review-long.mp4

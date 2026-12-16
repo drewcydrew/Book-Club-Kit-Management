@@ -6,31 +6,20 @@
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=preferences   (record the preference video, needs FFMPEG)
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=promo   (record the promotional video, needs FFMPEG)
 //   or: node --import tsx scripts/about-screenshots/capture.ts --record=promo-marketing [--replace]   (record the marketing promo into PromotionalVideo/, needs FFMPEG)
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { crossfadeGraph, promoFps, zoomGraph } from './marketing-post';
 import { clearRecording, pdfDir, planScenes, promoDir, sourceDir, timelineFile, timelineFor, writeTimeline, type Card, type Device } from './scene-timeline';
 import fs from 'node:fs';
-import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
-import type { Ballot } from '../../src/domain/model';
-import { build, buildClubShareShowcase, buildHighlightShowcase, buildPreferenceDemoShowcase, clubSchedule, discussionNotesFor, featuredKit, serviceId, services, snapshot, viewFor, admin } from './fixtures';
+import { buildClubShareShowcase, build, buildHighlightShowcase, buildPreferenceDemoShowcase, featuredKit, serviceId } from './fixtures';
+import {
+  base, buildExport, buttonLabelled, buttonNamed, captureFrames, checkNetwork, connect, coverHost, createApi, createRecorder, evaluate, launchChrome, open, rasterisePdfPng, requireCovers,
+  requireFfmpeg, reset, root, saveDemoBallot, serve, signInAsAdmin, signOut, sleep, temp, waitFor, waitForCompactPdf, work, type Box, type Client, type WriteHandler,
+} from './harness';
 
-const root = path.resolve(__dirname, '..', '..');
-const work = path.join(root, '.expo', 'about-screenshots');
-// Builds, browser profiles and recording frames are created and deleted in bulk, so they stay outside the project:
-// a running Expo server watches the project folder and falls far behind on the deletions.
-const temp = path.join(os.tmpdir(), 'book-club-about-screenshots');
-const dist = path.join(temp, 'dist');
 const output = process.argv.includes('--discover') ? path.join(work, 'discover') : path.join(root, 'assets', 'about');
-const port = 8098;
-const debugPort = 9333;
 // Photographic covers compress worse than flat artwork, so quality is set to keep each image comfortably small.
 const webpQuality = Number(process.argv.find((arg) => arg.startsWith('--quality='))?.slice(10)) || 80;
-const base = `http://127.0.0.1:${port}`;
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-const firebase = { apiKey: 'fixture-api-key', appName: 'book-club' };
 // `--serve --scenario=highlight` keeps the fixture app running for the highlight video instead of taking screenshots.
 const serveOnly = process.argv.includes('--serve');
 const record = process.argv.find((arg) => arg.startsWith('--record='))?.slice(9);
@@ -42,224 +31,15 @@ const marketingPromo = record === 'promo-marketing';
 const promoShowcase = record === 'promo' || marketingPromo ? buildHighlightShowcase() : null;
 const built = showcase?.built ?? shareShowcase?.built ?? preferenceShowcase?.built ?? promoShowcase?.built ?? build(true);
 const featured = featuredKit(built);
-const coverDir = path.join(work, 'covers');
-const coverHost = 'covers.harbour.example';
 const recordDir = path.join(temp, 'share-recording');
-const unhandled = new Set<string>();
-const missingCovers = new Set<string>();
-const mutations: string[] = [];
-
-function buildExport() {
-  fs.rmSync(dist, { recursive: true, force: true });
-  // Everything the app needs at build time points at this machine, so no real service or credential is involved.
-  const env = {
-    ...process.env,
-    EXPO_PUBLIC_API_URL: base,
-    EXPO_PUBLIC_FIREBASE_API_KEY: firebase.apiKey,
-    EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: 'fixture.invalid',
-    EXPO_PUBLIC_FIREBASE_PROJECT_ID: 'fixture-project',
-    EXPO_PUBLIC_FIREBASE_APP_ID: '1:1:web:fixture',
-  };
-  execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['expo', 'export', '-p', 'web', '--output-dir', dist], { cwd: root, env, stdio: 'inherit', shell: process.platform === 'win32' });
-}
-
-const mime: Record<string, string> = {
-  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ico': 'image/x-icon', '.png': 'image/png',
-  '.ttf': 'font/ttf', '.json': 'application/json', '.webp': 'image/webp', '.pdf': 'application/pdf',
+// The videos that show a member ranking titles need those edits to be kept; every other write is still rejected.
+const keepsBallots = record === 'preferences' || record === 'promo' || marketingPromo;
+const keepBallots: WriteHandler = (request, response, pathname) => {
+  const ballotPath = /^\/api\/cycles\/([^/]+)\/clubs\/([^/]+)\/ballots\/([^/]+)$/.exec(pathname);
+  if (request.method !== 'PUT' || !ballotPath) return false;
+  saveDemoBallot(built, request, response, ballotPath.slice(1));
+  return true;
 };
-
-function json(response: http.ServerResponse, status: number, value: unknown) {
-  response.writeHead(status, { 'Content-Type': 'application/json' });
-  response.end(JSON.stringify(value));
-}
-
-// The preference video needs a member's edits to show in the app, so they are kept in memory for that recording only.
-// Nothing is sent anywhere, and every other write is still rejected.
-function saveDemoBallot(request: http.IncomingMessage, response: http.ServerResponse, [cycleId, clubId, personId]: string[]) {
-  let body = '';
-  request.on('data', (chunk: Buffer) => { body += chunk; });
-  request.on('end', () => {
-    const update = JSON.parse(body) as Pick<Ballot, 'marks' | 'ranking'>;
-    const ballot = built.shared.ballots.find((item) => item.cycleId === cycleId && item.clubId === clubId && item.personId === personId);
-    if (!ballot) return json(response, 404, { error: 'Ballot not found.' });
-    Object.assign(ballot, { marks: update.marks, ranking: update.ranking, revision: ballot.revision + 1 });
-    return json(response, 200, ballot);
-  });
-}
-
-function handleApi(request: http.IncomingMessage, response: http.ServerResponse, pathname: string) {
-  if (request.method === 'PUT' && (record === 'preferences' || record === 'promo' || marketingPromo)) {
-    const ballotPath = /^\/api\/cycles\/([^/]+)\/clubs\/([^/]+)\/ballots\/([^/]+)$/.exec(pathname);
-    if (ballotPath) return saveDemoBallot(request, response, ballotPath.slice(1));
-  }
-  if (request.method !== 'GET') {
-    mutations.push(`${request.method} ${pathname}`);
-    return json(response, 405, { error: 'Read-only fixture server.' });
-  }
-  const parts = pathname.split('/').filter(Boolean);
-  if (pathname === '/api/library-services') return json(response, 200, services);
-  if (pathname === '/api/session') return json(response, 200, admin);
-  if (pathname === '/api/users') return json(response, 200, built.shared.people);
-  if (parts[1] === 'users' && parts[3] === 'views') return json(response, 200, viewFor(built, decodeURIComponent(parts[2])));
-  if (parts[1] === 'users' && parts[3] === 'enrolment') {
-    const own = new Set(built.shared.memberships.filter((item) => item.personId === decodeURIComponent(parts[2])).map((item) => item.clubId));
-    return json(response, 200, built.shared.clubs.map((club) => ({ id: club.id, name: club.name, revision: 1, enrolled: own.has(club.id) })));
-  }
-  if (pathname === '/api/club-schedules') return json(response, 200, built.shared.clubs.map((club) => ({ id: club.id, name: club.name, branch: club.branch })));
-  if (parts[1] === 'club-schedules' && parts[2]) {
-    const schedule = clubSchedule(built, decodeURIComponent(parts[2]));
-    return schedule ? json(response, 200, schedule) : json(response, 404, { error: 'Club not found.' });
-  }
-  if (parts[1] === 'covers') return json(response, 200, { imageUrl: null });
-  // Nobody has a working draft, so staff see the published schedule.
-  if (parts[1] === 'cycles' && parts[3] === 'draft' && parts.length === 4) return json(response, 200, null);
-  if (parts[1] === 'titles' && parts[3] === 'discussion-notes') {
-    const notes = discussionNotesFor(decodeURIComponent(parts[2]));
-    return notes === null ? json(response, 404, { error: 'Title not found.' }) : json(response, 200, { notes, revision: 1 });
-  }
-  unhandled.add(`GET ${request.url}`);
-  return json(response, 404, { error: 'Not available in the fixture server.' });
-}
-
-function serve(): Promise<http.Server> {
-  const server = http.createServer((request, response) => {
-    const url = new URL(request.url ?? '/', base);
-    const pathname = decodeURIComponent(url.pathname);
-    if (pathname.startsWith('/api/')) return handleApi(request, response, pathname);
-    // Real catalogue covers come from the local cache written by snapshot.ts, never from the network.
-    if (pathname.startsWith('/covers/')) {
-      const cover = path.resolve(coverDir, path.basename(pathname));
-      if (!fs.existsSync(cover)) { missingCovers.add(path.basename(pathname)); response.writeHead(404).end(); return; }
-      response.writeHead(200, { 'Content-Type': 'image/jpeg' });
-      fs.createReadStream(cover).pipe(response);
-      return;
-    }
-    let file = path.resolve(dist, `.${pathname}`);
-    if (file !== dist && !file.startsWith(dist + path.sep)) { response.writeHead(403).end(); return; }
-    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(dist, 'index.html');
-    response.writeHead(200, { 'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream' });
-    fs.createReadStream(file).pipe(response);
-  });
-  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
-}
-
-function chromePath(): string {
-  const found = [
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ].find((candidate) => fs.existsSync(candidate));
-  if (!found) throw new Error('Chrome or Edge is required to capture screenshots.');
-  return found;
-}
-
-type Pending = { resolve: (value: Record<string, unknown>) => void; reject: (reason: Error) => void };
-type ScreencastFrame = { data: string; metadata: { timestamp?: number }; sessionId: number };
-
-async function connect() {
-  let version: { webSocketDebuggerUrl: string } | undefined;
-  for (let attempt = 0; attempt < 100 && !version; attempt++) {
-    try { version = await fetch(`http://127.0.0.1:${debugPort}/json/version`).then((response) => response.json() as Promise<{ webSocketDebuggerUrl: string }>); }
-    catch { await sleep(100); }
-  }
-  if (!version) throw new Error('Chrome did not start.');
-  const target = await fetch(`http://127.0.0.1:${debugPort}/json/new?about:blank`, { method: 'PUT' }).then((response) => response.json() as Promise<{ webSocketDebuggerUrl: string }>);
-  const socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise<void>((resolve, reject) => { socket.addEventListener('open', () => resolve(), { once: true }); socket.addEventListener('error', () => reject(new Error('Unable to connect.')), { once: true }); });
-  let id = 0;
-  const pending = new Map<number, Pending>();
-  const blocked = new Set<string>();
-  let onFrame: ((frame: ScreencastFrame) => void) | undefined;
-  const send = (method: string, params: Record<string, unknown> = {}) => new Promise<Record<string, unknown>>((resolve, reject) => {
-    const next = ++id;
-    pending.set(next, { resolve, reject });
-    socket.send(JSON.stringify({ id: next, method, params }));
-  });
-  socket.addEventListener('message', (event) => {
-    const message = JSON.parse(String(event.data)) as { id?: number; error?: unknown; result?: Record<string, unknown>; method?: string; params?: Record<string, any> };
-    if (message.id) {
-      const waiter = pending.get(message.id);
-      pending.delete(message.id);
-      if (message.error) waiter?.reject(new Error(JSON.stringify(message.error))); else waiter?.resolve(message.result ?? {});
-      return;
-    }
-    if (message.method === 'Page.screencastFrame' && message.params) { onFrame?.(message.params as ScreencastFrame); return; }
-    // The preferences page guards unsaved edits with a beforeunload prompt, which would otherwise stall the next navigation.
-    if (message.method === 'Page.javascriptDialogOpening') { send('Page.handleJavaScriptDialog', { accept: true }).catch(() => undefined); return; }
-    if (message.method !== 'Fetch.requestPaused' || !message.params) return;
-    const { requestId, request } = message.params as { requestId: string; request: { url: string; method: string } };
-    const url = new URL(request.url);
-    if (url.origin === base || url.protocol === 'data:') { send('Fetch.continueRequest', { requestId }).catch(() => undefined); return; }
-    const headers = [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Access-Control-Allow-Headers', value: '*' }, { name: 'Access-Control-Allow-Methods', value: '*' }];
-    if (url.hostname === 'identitytoolkit.googleapis.com' && url.pathname.endsWith('accounts:lookup')) {
-      if (request.method === 'OPTIONS') { send('Fetch.fulfillRequest', { requestId, responseCode: 204, responseHeaders: headers }).catch(() => undefined); return; }
-      const body = { kind: 'identitytoolkit#GetAccountInfoResponse', users: [{ localId: 'fixture-admin', email: 'admin@harbour.example', emailVerified: true, displayName: admin.name, providerUserInfo: [{ providerId: 'password', rawId: 'admin@harbour.example', email: 'admin@harbour.example', federatedId: 'admin@harbour.example' }], validSince: '1700000000', lastLoginAt: '1700000000000', createdAt: '1700000000000' }] };
-      send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [...headers, { name: 'Content-Type', value: 'application/json' }], body: Buffer.from(JSON.stringify(body)).toString('base64') }).catch(() => undefined);
-      return;
-    }
-    // The promo recording maps covers to this placeholder host, which is answered from the same local cache, so the app's https-only cover check passes offline.
-    if (url.hostname === coverHost) {
-      const cover = path.join(coverDir, path.basename(url.pathname));
-      if (!fs.existsSync(cover)) { missingCovers.add(path.basename(url.pathname)); send('Fetch.failRequest', { requestId, errorReason: 'Failed' }).catch(() => undefined); return; }
-      send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [...headers, { name: 'Content-Type', value: 'image/jpeg' }], body: fs.readFileSync(cover).toString('base64') }).catch(() => undefined);
-      return;
-    }
-    blocked.add(`${url.hostname}${url.pathname}`);
-    send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => undefined);
-  });
-  await send('Page.enable');
-  // The app follows the system theme, so this keeps images the same on a computer set to dark.
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
-  await send('Runtime.enable');
-  await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
-  return { send, blocked, close: () => socket.close(), onScreencastFrame: (handler: (frame: ScreencastFrame) => void) => { onFrame = handler; } };
-}
-
-type Client = Awaited<ReturnType<typeof connect>>;
-
-async function evaluate<T>(client: Client, expression: string): Promise<T> {
-  const result = await client.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }) as { result: { value: T }; exceptionDetails?: { exception?: { description?: string } } };
-  if (result.exceptionDetails) throw new Error(`${expression}: ${result.exceptionDetails.exception?.description}`);
-  return result.result.value;
-}
-
-async function waitFor(client: Client, expression: string, label: string) {
-  for (let attempt = 0; attempt < 200; attempt++) {
-    if (await evaluate<boolean>(client, expression).catch(() => false)) return;
-    await sleep(100);
-  }
-  const text = await evaluate<string>(client, 'document.body.innerText').catch(() => '');
-  throw new Error(`Timed out waiting for ${label}. Page text: ${text.slice(0, 400)}`);
-}
-
-async function open(client: Client, url: string) {
-  await client.send('Page.navigate', { url });
-  await waitFor(client, "document.readyState === 'complete'", 'page load');
-}
-
-function fakeJwt() {
-  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  return `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ sub: 'fixture-admin', exp: Math.floor(Date.now() / 1000) + 315360000 })}.fixture`;
-}
-
-// A fabricated persisted Firebase session lets the app treat the capture browser as a signed-in administrator.
-async function signInAsAdmin(client: Client) {
-  const user = {
-    uid: 'fixture-admin', email: 'admin@harbour.example', emailVerified: true, displayName: admin.name, isAnonymous: false, photoURL: null, phoneNumber: null, tenantId: null,
-    providerData: [{ providerId: 'password', uid: 'admin@harbour.example', displayName: admin.name, email: 'admin@harbour.example', phoneNumber: null, photoURL: null }],
-    stsTokenManager: { refreshToken: 'fixture-refresh', accessToken: fakeJwt(), expirationTime: Date.now() + 315360000000 },
-    createdAt: '1700000000000', lastLoginAt: '1700000000000', apiKey: firebase.apiKey, appName: firebase.appName,
-  };
-  await evaluate(client, `localStorage.setItem('firebase:authUser:${firebase.apiKey}:${firebase.appName}', ${JSON.stringify(JSON.stringify(user))})`);
-}
-
-async function reset(client: Client, signedIn: boolean) {
-  await open(client, `${base}/about`);
-  await evaluate(client, 'localStorage.clear(); sessionStorage.clear(); true');
-  // Firebase moves a persisted session into IndexedDB, so that must be cleared too or it leaks into later shots.
-  await evaluate(client, "new Promise((resolve) => { const request = indexedDB.deleteDatabase('firebaseLocalStorageDb'); request.onsuccess = request.onerror = request.onblocked = () => resolve(true); })");
-  await evaluate(client, `localStorage.setItem('selected-library-service', '${serviceId}')`);
-  if (signedIn) await signInAsAdmin(client);
-}
 
 type Shot = {
   name: string; who: 'admin' | 'member' | 'public'; url: string; ready: string; width: number; height: number; scale?: number;
@@ -415,150 +195,9 @@ const demoVeilScript = `(() => {
 
 const setVeil = (on: boolean) => `document.documentElement.classList.toggle('demo-veil', ${on})`;
 
-type Box = { top: number; left: number; width: number; height: number };
-const buttonNamed = (text: string) => `[...document.querySelectorAll('[role=button]')].find((button) => button.innerText.trim() === ${JSON.stringify(text)})`;
-// Web labels carry a trailing state hint such as ", activate for ascending", which is not part of the name.
-const buttonLabelled = (label: string) => `[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || button.innerText.trim()).replace(/, activate for \\w+$/, '') === ${JSON.stringify(label)})`;
-
-// Cursor, click, scroll and caption helpers shared by the recordings. The real app runs under real mouse input;
-// only the cursor and captions are drawn on top.
-// With onCaption, captions are not drawn: each one is reported with its wall-clock time, to become a callout in the edit.
-function createRecorder(client: Client, onClick?: (x: number, y: number) => void, onCaption?: (at: number, text: string) => void) {
-  let cursor = { x: 640, y: 400 };
-  const dispatch = (params: Record<string, unknown>) => client.send('Input.dispatchMouseEvent', params);
-  async function moveTo(x: number, y: number, ms = 700) {
-    const start = cursor;
-    const steps = Math.max(1, Math.round(ms / 16));
-    for (let step = 1; step <= steps; step++) {
-      const t = step / steps;
-      const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-      await dispatch({ type: 'mouseMoved', x: start.x + (x - start.x) * eased, y: start.y + (y - start.y) * eased });
-      await sleep(16);
-    }
-    cursor = { x, y };
-  }
-  async function click() {
-    onClick?.(cursor.x, cursor.y);
-    await dispatch({ type: 'mousePressed', x: cursor.x, y: cursor.y, button: 'left', clickCount: 1 });
-    await sleep(90);
-    await dispatch({ type: 'mouseReleased', x: cursor.x, y: cursor.y, button: 'left', clickCount: 1 });
-  }
-  async function wheel(deltaY: number, deltaX = 0) {
-    await dispatch({ type: 'mouseWheel', x: cursor.x, y: cursor.y, deltaX, deltaY });
-    await sleep(30);
-  }
-  // Measures a horizontally scrolling table (and optionally a button in it), with the cursor point over its visible part.
-  type PanState = { x: number; y: number; scrollLeft: number; max: number; centreX: number; buttonX: number | null };
-  const panState = (scroller: string, button: string | null) => evaluate<PanState>(client, `(() => { const el = ${scroller}; if (!el) return null; const r = el.getBoundingClientRect(); const b = ${button ?? 'null'}; const br = b ? b.getBoundingClientRect() : null; const top = Math.max(r.top, 0); const bottom = Math.min(r.bottom, innerHeight); return { x: r.left + r.width / 2, y: (top + bottom) / 2, scrollLeft: el.scrollLeft, max: el.scrollWidth - el.clientWidth, centreX: r.left + r.width / 2, buttonX: br ? br.left + br.width / 2 : null }; })()`);
-  // Pans a horizontally scrolling table with the wheel to its start or end.
-  async function panAcross(scroller: string, to: 'start' | 'end') {
-    let state = await panState(scroller, null);
-    if (!state) throw new Error(`Unable to find ${scroller} on the page.`);
-    await moveTo(state.x, state.y);
-    for (let attempt = 0; attempt < 300; attempt++) {
-      state = (await panState(scroller, null))!;
-      const remaining = (to === 'end' ? state.max : 0) - state.scrollLeft;
-      if (Math.abs(remaining) < 2) return;
-      await wheel(0, Math.sign(remaining) * Math.min(Math.abs(remaining), 30));
-    }
-    throw new Error(`Unable to pan ${scroller} to the ${to}.`);
-  }
-  // Pans a horizontally scrolling table until the given button sits in the middle of it.
-  async function panToward(scroller: string, button: string) {
-    const first = await panState(scroller, button);
-    if (!first) throw new Error(`Unable to find ${scroller} on the page.`);
-    await moveTo(first.x, first.y);
-    for (let attempt = 0; attempt < 300; attempt++) {
-      const state = (await panState(scroller, button))!;
-      if (state.buttonX === null) throw new Error(`Unable to find ${button} on the page.`);
-      const delta = state.buttonX - state.centreX;
-      if (Math.abs(delta) < 12) return;
-      // Near either end the button can't reach the middle, so stop at the limit.
-      if ((delta < 0 && state.scrollLeft <= 0) || (delta > 0 && state.scrollLeft >= state.max - 1)) return;
-      await wheel(0, Math.sign(delta) * Math.min(Math.abs(delta), 30));
-    }
-    throw new Error(`Unable to centre ${button} in ${scroller}.`);
-  }
-  const boxOf = (finder: string) => evaluate<Box | null>(client, `(() => { const element = ${finder}; if (!element) return null; const { top, left, width, height } = element.getBoundingClientRect(); return { top, left, width, height }; })()`);
-  // Scrolls with the wheel until the element's top sits between minTop and maxTop, then returns its box.
-  async function scrollUntil(finder: string, minTop: number, maxTop: number): Promise<Box> {
-    let last: Box | null = null;
-    for (let attempt = 0; attempt < 300; attempt++) {
-      const box = await boxOf(finder);
-      if (!box) throw new Error(`Unable to find ${finder} on the page.`);
-      last = box;
-      if (box.top >= minTop && box.top <= maxTop) return box;
-      const target = (minTop + maxTop) / 2;
-      await wheel(Math.sign(box.top - target) * Math.min(Math.abs(box.top - target), 30));
-    }
-    throw new Error(`Unable to scroll ${finder} into ${minTop}-${maxTop}px; last top ${last?.top}.`);
-  }
-  const centreOf = (box: Box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
-  const caption = async (text: string) => {
-    if (onCaption) onCaption(Date.now() / 1000, text);
-    else await evaluate(client, `window.__demo.caption(${JSON.stringify(text)})`);
-  };
-  async function clickButton(finder: string, minTop: number, maxTop: number) {
-    const centre = centreOf(await scrollUntil(finder, minTop, maxTop));
-    await moveTo(centre.x, centre.y);
-    await sleep(400);
-    await click();
-  }
-  return { moveTo, click, wheel, panAcross, panToward, boxOf, scrollUntil, centreOf, caption, clickButton };
-}
-
-function requireFfmpeg() {
-  const ffmpeg = process.env.FFMPEG ?? 'ffmpeg';
-  try { execFileSync(ffmpeg, ['-version'], { stdio: 'ignore' }); }
-  catch { throw new Error('ffmpeg is required to encode the video. Install it, or set FFMPEG to its path.'); }
-  return ffmpeg;
-}
-
-// Frames arrive only when the page changes, so each one is kept with its timestamp for encodeVideo to hold it for the right time.
-function captureFrames(client: Client, frameDir: string) {
-  fs.rmSync(frameDir, { recursive: true, force: true });
-  fs.mkdirSync(frameDir, { recursive: true });
-  const timestamps: number[] = [];
-  client.onScreencastFrame((frame) => {
-    fs.writeFileSync(path.join(frameDir, `${String(timestamps.length).padStart(6, '0')}.jpg`), Buffer.from(frame.data, 'base64'));
-    timestamps.push(frame.metadata.timestamp ?? 0);
-    void client.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => undefined);
-  });
-  return timestamps;
-}
-
-// Waits for the compact PDF to download, then checks it is a real PDF with the expected name.
-// Names in `seen` are earlier downloads, so several exports can share one download folder.
-async function waitForCompactPdf(downloadDir: string, seen = new Set<string>()) {
-  // Chrome writes a .crdownload file and renames it on completion, so a .pdf name means the download is complete.
-  let file: string | undefined;
-  for (let attempt = 0; attempt < 600 && !file; attempt++) {
-    file = fs.readdirSync(downloadDir).find((name) => name.endsWith('.pdf') && !seen.has(name));
-    if (!file) await sleep(100);
-  }
-  if (!file) throw new Error('The compact PDF did not download.');
-  seen.add(file);
-  const bytes = fs.readFileSync(path.join(downloadDir, file));
-  if (bytes.length < 1000 || bytes.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error(`${file} is not a valid PDF.`);
-  if (!/-compact-overview-.+\.pdf$/.test(file)) throw new Error(`Unexpected download name ${file}.`);
-  console.log(`Compact PDF downloaded: ${file} (${(bytes.length / 1024).toFixed(0)} KB)`);
-  return path.join(downloadDir, file);
-}
-
 // Renders the first page of the compact PDF so the video can show what the club receives.
 async function rasterisePdfPage(pdfPath: string): Promise<string> {
   return `data:image/png;base64,${(await rasterisePdfPng(pdfPath, 1.4)).toString('base64')}`;
-}
-
-async function rasterisePdfPng(pdfPath: string, scale: number): Promise<Buffer> {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const { createCanvas } = await import('@napi-rs/canvas');
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)), useSystemFonts: true, isEvalSupported: false }).promise;
-  const page = await doc.getPage(1);
-  const viewport = page.getViewport({ scale });
-  const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
-  await page.render({ canvasContext: canvas.getContext('2d') as never, viewport }).promise;
-  return canvas.toBuffer('image/png');
 }
 
 // Records the club-schedule share video: the club card, the staff share link, the overview calendars, then the compact PDF export.
@@ -703,7 +342,7 @@ const promoPace = {
   outro: 3.2,
   beats: {
     added: 1, details: 2.6, reorder: 1.6, overview: 2, sorted: 2.4, clash: 1.8, clashPanel: 2,
-    highlight: 2.2, otherTitle: 1.2, kits: 2.8, copied: 1.6, exported: 2,
+    highlight: 2.2, otherTitle: 1.2, kits: 2.8, share: 0.9, copied: 1.6, exported: 2,
   },
 };
 
@@ -752,14 +391,35 @@ async function recordPromo(client: Client) {
   const topRanked = built.shared.titles.find((title) => title.id === detailsId)!.name;
   const clubName = built.shared.clubs.find((club) => club.id === clubId)!.name;
   const flaggedCell = "[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || '').includes('needs review'))";
-  const sortButton = buttonLabelled(`Sort titles by ${clubName} ranking`);
+  // Each club's column header opens a menu, which sorts the titles by that club's ranking.
+  const buttonStarting = (start: string) => `[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || '').startsWith(${JSON.stringify(start)}))`;
+  const sortButton = buttonLabelled(`${clubName}. Club actions`);
   // The table's scroll container is the nearest ancestor of the sort button that overflows horizontally.
   const tableScroller = `(() => { let element = ${sortButton}; while (element && !(element.scrollWidth > element.clientWidth + 4)) element = element.parentElement; return element; })()`;
-  // The sorted club's header cell. Once sorted, the button's label also gives its direction, so it is found by its start.
-  const sortedHeader = `(() => { const button = [...document.querySelectorAll('[role=button]')].find((item) => (item.getAttribute('aria-label') || '').startsWith(${JSON.stringify(`Sort titles by ${clubName} ranking`)})); return button && button.parentElement && button.parentElement.parentElement; })()`;
+  // Once sorted, the header's label also gives its direction.
+  const sortedHeader = buttonStarting(`${clubName}, sorted`);
   const highlightButton = "[...document.querySelectorAll('[role=button]')].find((button) => button.innerText.trim().startsWith('Highlight title'))";
-  // The details panel a flagged meeting opens: the nearest ancestor of its Highlight button that explains the clash.
-  const clashPanel = `(() => { let element = ${highlightButton}; while (element && element !== document.body && !(element.innerText || '').toLowerCase().includes('needs review')) element = element.parentElement; return element === document.body ? null : element; })()`;
+  // The panel a flagged meeting opens: the nearest ancestor of its Highlight button that also shows the loan's dates.
+  const clashPanel = `(() => { let element = ${highlightButton}; while (element && element !== document.body && !/pickup[^]*return/i.test(element.innerText || '')) element = element.parentElement; return element === document.body ? null : element; })()`;
+  // Menu rows are menuitems labelled "<title>" or "<title>, <detail>".
+  const menuItemNamed = (text: string) => `[...document.querySelectorAll('[role=menuitem]')].find((item) => (item.getAttribute('aria-label') || '').split(', ')[0] === ${JSON.stringify(text)})`;
+  // Staff share a member's schedule from its Share button. The compact PDF is in the member's own Export panel, which staff
+  // do not have. An ordinary member stands in for the club, so the link is not a leader's.
+  const memberOfClub = (id: string) => {
+    const memberships = built.shared.memberships.filter((item) => item.clubId === id);
+    return built.members.find((person) => person.id === (memberships.find((item) => !item.leader) ?? memberships[0]).personId)!;
+  };
+  const memberViewUrl = (id: string) => `${base}/schedule?serviceId=${serviceId}&personId=${memberOfClub(id).id}&clubId=${id}`;
+  const shareToolButton = buttonStarting('Share ');
+  // The part of the Share panel with the link and its Copy button, which reads "Link copied" once pressed.
+  const linkSection = `(() => { let element = [...document.querySelectorAll('[role=button]')].find((button) => /^(Copy link|Link copied)$/.test(button.innerText.trim())); while (element && !(element.innerText || '').includes('signed in as')) element = element.parentElement; return element; })()`;
+  const scheduleActions = buttonLabelled('Schedule actions');
+  async function openMemberExport() {
+    await evaluate(client, `${scheduleActions}.click()`);
+    await waitFor(client, `${menuItemNamed('Export')} !== undefined`, 'schedule actions');
+    await evaluate(client, `${menuItemNamed('Export')}.click()`);
+    await waitFor(client, `${buttonNamed('Export compact PDF')} !== undefined`, 'compact PDF export');
+  }
   const descriptionHeading = "[...document.querySelectorAll('h3')].find((heading) => heading.innerText.trim().toLowerCase() === 'description')";
   // Grid cells are labelled "<club>, <title>, <month>…", so a title's cell is found by its title between two commas.
   const cellFor = (title: string) => `[...document.querySelectorAll('[role=button]')].find((button) => (button.getAttribute('aria-label') || '').includes(${JSON.stringify(`, ${title}, `)}))`;
@@ -805,14 +465,35 @@ async function recordPromo(client: Client) {
     if (marketingPromo) await evaluate(client, 'window.__demo && window.__demo.spot(null)');
   }
 
+  // Moves to another page within a chapter. A card would start a new clip, so the navigation is only left out of the recording.
+  async function jump(navigate: () => Promise<void>) {
+    setSpeed(1);
+    await unfocus();
+    const from = timestamps.length;
+    const at = Date.now() / 1000;
+    await navigate();
+    // Anything opened by script rather than the mouse would show a keyboard focus ring.
+    await evaluate(client, 'document.activeElement && document.activeElement.blur(); true');
+    await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
+    await evaluate(client, demoOverlay);
+    await evaluate(client, setVeil(false));
+    await sleep(900);
+    await stillFrame();
+    hidden.push({ from, to: timestamps.length - 1, at });
+  }
+
   const showCard = (title: string | null, text = '') => evaluate(client, `window.__demo.card(${JSON.stringify(title)}, ${JSON.stringify(text)})`);
-  // A marketing cut is a still of the page held for the card's length; its title is added as a Resolve title instead of being drawn here.
-  async function cutFrame(card: Card) {
+  // Adds a still of the page to the recording, for a moment when the screencast may have sent no frame. Returns its index.
+  async function stillFrame() {
     const shot = (await client.send('Page.captureScreenshot', { format: 'jpeg', quality: 90 })) as { data: string };
     const index = timestamps.length;
     fs.writeFileSync(path.join(frameDir, `${String(index).padStart(6, '0')}.jpg`), Buffer.from(shot.data, 'base64'));
     timestamps.push(Date.now() / 1000);
-    cutFrames.push(index);
+    return index;
+  }
+  // A marketing cut is a still of the page held for the card's length; its title is added as a Resolve title instead of being drawn here.
+  async function cutFrame(card: Card) {
+    cutFrames.push(await stillFrame());
     cutCards.push(card);
   }
   // Chapters inside a page fade the card in and out; the fade-out finishes before the next action.
@@ -842,6 +523,8 @@ async function recordPromo(client: Client) {
       await sleep(500);
       await evaluate(client, demoOverlay);
       await evaluate(client, setVeil(false));
+      // The card's still also covers the dissolve into this page, so it is taken once the veil has lifted.
+      await sleep(900);
       await cutFrame(card);
       hidden.push({ from: hiddenFrom, to: timestamps.length - 1, at: hiddenAt });
       return;
@@ -863,16 +546,17 @@ async function recordPromo(client: Client) {
   await client.send('Emulation.setDeviceMetricsOverride', { width: promoDesktop.width, height: promoDesktop.height, deviceScaleFactor: promoDesktop.scale, mobile: false });
   await client.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
   // The marketing cut ends on a flick through several clubs' PDFs. They are exported before recording starts, through
-  // the same staff page and fixture data as the recorded export, and kept as page renders for the timeline.
+  // the same member page and fixture data as the recorded export, and kept as page renders for the timeline.
   const seenPdfs = new Set<string>();
   const pdfPages: { name: string; png: Buffer }[] = [];
   if (marketingPromo) {
     const scheduled = new Set(built.shared.assignments.map((assignment) => assignment.clubId));
     const flickClubs = [clubId, ...built.shared.clubs.map((club) => club.id).filter((id) => id !== clubId && scheduled.has(id))].slice(0, flickClubCount);
-    await reset(client, true);
+    await reset(client, false);
     for (const [index, id] of flickClubs.entries()) {
-      await open(client, `${base}/club-schedule?serviceId=${serviceId}&clubId=${id}`);
-      await waitFor(client, "document.body.innerText.includes('Export compact PDF')", `club schedule ${id}`);
+      await open(client, memberViewUrl(id));
+      await waitFor(client, `${scheduleActions} !== undefined`, `member schedule ${id}`);
+      await openMemberExport();
       await evaluate(client, `${buttonNamed('Export compact PDF')}.click()`);
       const pdf = await waitForCompactPdf(downloadDir, seenPdfs);
       pdfPages.push({ name: `${String(index + 1).padStart(2, '0')}-${id}.png`, png: await rasterisePdfPng(pdf, 2) });
@@ -886,14 +570,14 @@ async function recordPromo(client: Client) {
   // Registered after reset so its navigations are not veiled; every page the promo navigates to then starts dark, before its first paint.
   await client.send('Page.addScriptToEvaluateOnNewDocument', { source: demoVeilScript });
   await open(client, `${base}/preferences?serviceId=${serviceId}&personId=${memberId}`);
-  await waitFor(client, "document.body.innerText.includes('Your ranked choices')", 'member preferences');
+  await waitFor(client, "document.body.innerText.includes('Ranking (')", 'member preferences');
   await waitFor(client, '[...document.images].every((image) => image.complete)', 'images');
   await evaluate(client, setVeil(false));
   await sleep(800);
 
   if (marketingPromo) {
     // On a phone the palette is long, so the title added is the unranked one nearest the top of the page.
-    const nearest = await evaluate<string | null>(client, `(() => { const found = [...document.querySelectorAll('[role=button]')].map((button) => ({ label: (button.getAttribute('aria-label') || '').replace(/, activate for \\w+$/, ''), top: button.getBoundingClientRect().top + scrollY })).filter((item) => item.label.startsWith('Add ') && item.top > 0).sort((a, b) => a.top - b.top)[0]; return found ? found.label.slice(4) : null; })()`);
+    const nearest = await evaluate<string | null>(client, `(() => { const found = [...document.querySelectorAll('[role=button]')].map((button) => ({ label: (button.getAttribute('aria-label') || '').replace(/, activate for \\w+$/, ''), top: button.getBoundingClientRect().top + scrollY })).filter((item) => item.label.startsWith('Add ') && !item.label.startsWith('Add titles') && item.top > 0).sort((a, b) => a.top - b.top)[0]; return found ? found.label.slice(4) : null; })()`);
     if (nearest) added = nearest;
     // The cursor starts in the middle of the screen, so the wheel scrolls the page from the first step.
     await moveTo(view.width / 2, view.height / 2, 16);
@@ -916,10 +600,10 @@ async function recordPromo(client: Client) {
     }
     await clickButton(buttonLabelled(`Add ${added}`), 120, 600);
     await sleep(1800);
-    // Scrolls back to the ranking, where the new cover now sits, and lets it be seen before the details.
-    setSpeed(marketingPromo ? pace.scroll : 1);
+    // On a phone the ranking has its own tab, so it is opened and seen before the details. A wide page shows it alongside.
+    const rankingTab = buttonStarting('Ranking (');
+    if (await boxOf(rankingTab)) await clickButton(rankingTab, 0, 600);
     await moveTo(view.width * 0.78, view.height * 0.62);
-    await scrollUntil(`[...document.querySelectorAll('*')].filter((element) => (element.innerText || '').trim().startsWith('Your ranked choices')).pop()`, 110, 150);
     setSpeed(1);
     await hold(600, pace.beats.added);
     await callout('Details show the synopsis and title labels', 'Preview every book before you vote');
@@ -951,10 +635,9 @@ async function recordPromo(client: Client) {
     await caption('');
 
     await signInAsAdmin(client);
-    await arrive(`${base}/preferences`, "document.body.innerText.includes('Export preferences')", { title: 'Compare', text: say('Staff see every club’s ranking side by side', 'Know what every club wants to read'), ms: cardMs(pace.card, 2000), badge: 'compare' }, promoDesktop);
+    await arrive(`${base}/preferences`, "document.body.innerText.includes('Title demand')", { title: 'Compare', text: say('Staff see every club’s ranking side by side', 'Know what every club wants to read'), ms: cardMs(pace.card, 2000), badge: 'compare' }, promoDesktop);
     setSpeed(1);
     await moveTo(view.width * 0.78, view.height * 0.62);
-    await scrollUntil(sortButton, 230, 280);
     await sleep(600);
     await callout('Scan each club’s column for its ranking', 'Every club’s favourites, side by side');
     await sleep(600);
@@ -972,7 +655,10 @@ async function recordPromo(client: Client) {
     await sleep(1000);
     if (scrolls) await panToward(tableScroller, sortButton);
     await sleep(500);
-    await clickButton(sortButton, 120, 600);
+    await clickButton(sortButton, 0, 600);
+    await waitFor(client, `${menuItemNamed('Sort titles by its ranking')} !== undefined`, 'club actions');
+    await clickButton(menuItemNamed('Sort titles by its ranking'), 0, 900);
+    await waitFor(client, `${sortedHeader} !== undefined`, 'sorted club');
     await sleep(300);
     // The sorted column: a ring on its header, and a zoom that takes in the rows under it.
     await focus(sortedHeader, { spot: 'ring', area: { height: 480 }, montage: true });
@@ -1022,12 +708,14 @@ async function recordPromo(client: Client) {
     if (marketingPromo) setSpeed(quick);
     await callout('Switch to Kits to see when each kit is out', 'Know where every kit is, and when it’s back');
     await sleep(1500);
-    await clickButton(buttonNamed('Kits'), 120, 600);
+    await clickButton(buttonNamed('Kits'), 0, 600);
     await sleep(1200);
     const featuredRow = buttonLabelled(`${featured.title}, ${featured.barcode}`);
-    await clickButton(featuredRow, 120, 600);
+    // The list scrolls under a fixed toolbar, so the cursor moves over it before the wheel turns.
+    await moveTo(view.width * 0.5, view.height * 0.6);
+    await clickButton(featuredRow, 170, 600);
     await sleep(600);
-    await scrollUntil(featuredRow, 110, 170);
+    await scrollUntil(featuredRow, 165, 240);
     setSpeed(1);
     // The kit's row and the first months of its loan calendar, which open below it; dimming would hide the bars.
     await focus(featuredRow, { spot: false, area: { height: 360 } });
@@ -1038,17 +726,31 @@ async function recordPromo(client: Client) {
     await caption('');
     await hold(400, pace.release);
 
-    await arrive(`${base}/club-schedule?serviceId=${serviceId}&clubId=${clubId}`, "document.body.innerText.includes('Share with club members') && document.body.innerText.includes('Export compact PDF')", { title: 'Share', text: say('Send each club its schedule, or a compact PDF', 'Keep every club in the loop'), ms: cardMs(pace.card, 2000), badge: 'share' });
+    await arrive(`${base}/schedule?serviceId=${serviceId}&personId=${memberOfClub(clubId).id}`, `${shareToolButton} !== undefined`, { title: 'Share', text: say('Send each club its schedule, or a compact PDF', 'Keep every club in the loop'), ms: cardMs(pace.card, 2000), badge: 'share' });
     setSpeed(quick);
-    await callout('Staff share a link with the club’s members', 'One link keeps every member up to date');
+    await callout('Staff send a member a link to their schedule', 'Send each member a link to their schedule');
     await sleep(600);
-    await scrollUntil(buttonNamed('Copy link'), 60, 500);
     setSpeed(1);
-    await focus(buttonNamed('Copy link'), { spot: 'ring', scale: 1.3 });
+    await focus(shareToolButton, { spot: 'ring', scale: 1.4 });
+    await hold(0, pace.beats.share);
+    setSpeed(quick);
+    await clickButton(shareToolButton, 0, 600);
+    await waitFor(client, `${buttonNamed('Copy link')} !== undefined`, 'share panel');
+    // The link starts with this server's address, so the recording shows the public one, as the window's address bar does.
+    await evaluate(client, `(() => { const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (walker.nextNode()) { const node = walker.currentNode; if (node.data.includes(${JSON.stringify(base)})) node.data = node.data.replace(${JSON.stringify(base)}, 'https://bookclubparadise.app'); } return true; })()`);
+    setSpeed(1);
+    await focus(linkSection, { spot: 'dim', scale: 1.4 });
     await clickButton(buttonNamed('Copy link'), 60, 500);
     await hold(1200, pace.beats.copied);
     await unfocus();
     await hold(0, pace.release);
+    // The link is followed as the member would, signed out, to their own schedule with its Export panel open.
+    await jump(async () => {
+      await signOut(client);
+      await open(client, memberViewUrl(clubId));
+      await waitFor(client, `${scheduleActions} !== undefined`, 'member schedule');
+      await openMemberExport();
+    });
     setSpeed(quick);
     await callout('Export a compact PDF to send to the club', 'Or send a polished one-page PDF');
     await scrollUntil(buttonNamed('Export compact PDF'), 120, 900);
@@ -1077,7 +779,7 @@ async function recordPromo(client: Client) {
 
     setSpeed(1);
     if (marketingPromo) {
-      await cutFrame({ title: 'Your next book club starts here', text: '', ms: cardMs(pace.outro, 2400), badge: 'logo', button: 'bookclubparadise.app' });
+      await cutFrame({ title: 'Your book club headaches are over', text: '', ms: cardMs(pace.outro, 2400), badge: 'logo', button: 'bookclubparadise.app' });
     } else {
       await showCard('Try it yourself', 'bookclubparadise.app');
       await sleep(2000);
@@ -1245,9 +947,13 @@ async function encodeVideo(ffmpeg: string, name: string, frameDir: string, times
     fs.mkdirSync(path.join(sceneDir, sourceDir), { recursive: true });
     const recordings = scenes.flatMap((scene) => (scene.recording ? [scene.recording] : []));
     for (const clip of recordings) {
-      const crop = clip.device === 'phone' ? ['-vf', `crop=${clip.footage!.width}:${clip.footage!.height}:${(frame.width - clip.footage!.width) / 2}:0`] : [];
+      // The handle after a clip would run into the next page, so the clip's own last frame is held through it instead.
+      const length = clip.clipEnd - clip.clipStart;
+      const own = Math.min(length, clip.end - clip.clipStart - 1 / promoFps);
+      const crop = clip.device === 'phone' ? [`crop=${clip.footage!.width}:${clip.footage!.height}:${(frame.width - clip.footage!.width) / 2}:0`] : [];
+      const filters = [...crop, `fps=${promoFps}`, `trim=end=${own.toFixed(3)}`, `tpad=stop_mode=clone:stop_duration=${(length - own).toFixed(3)}`].join(',');
       const source = path.join(sceneDir, sourceDir, path.basename(clip.file));
-      run(['-ss', clip.clipStart.toFixed(3), '-i', raw, '-t', (clip.clipEnd - clip.clipStart).toFixed(3), ...crop, '-an', '-r', String(promoFps), '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', source]);
+      run(['-ss', clip.clipStart.toFixed(3), '-i', raw, '-t', length.toFixed(3), '-vf', filters, '-an', '-r', String(promoFps), '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', source]);
     }
     // The montage opens on the focus moments marked for it, at the middle of each zoom, and on the marked moments, in story order.
     const moments = [...marketing.montage.map(elapsedAt), ...zooms.filter((zoom) => zoom.montage).map((zoom) => (zoom.start + zoom.end) / 2)]
@@ -1269,19 +975,16 @@ async function main() {
   if (marketingPromo && fs.existsSync(path.join(promoDir, timelineFile)) && !process.argv.includes('--replace')) {
     throw new Error(`${path.relative(root, promoDir)} already holds a recording. Commit or copy any timeline.json edits, then rerun with --replace.`);
   }
-  const uncached = snapshot.filter((item) => !fs.existsSync(path.join(coverDir, `${item.isbn}.jpg`)));
-  if (uncached.length) throw new Error(`${uncached.length} covers are not cached. Run: node --import tsx scripts/about-screenshots/snapshot.ts`);
+  requireCovers();
   if (!process.argv.includes('--skip-build')) buildExport();
-  const server = await serve();
+  const server = await serve(createApi(built, { write: keepsBallots ? keepBallots : undefined }));
   if (serveOnly) {
     // Read-only: the fixture API rejects every write. Stop with Ctrl+C.
     console.log(`Serving the fixture app at ${base}${shareShowcase ? `/club-schedule?serviceId=${serviceId}&clubId=${shareShowcase.clubId}` : '/schedule'}`);
     if (showcase) console.log(`SHOWCASE ${JSON.stringify(showcase.showcase)}`);
     await new Promise<void>(() => undefined);
   }
-  const profile = path.join(temp, 'profile');
-  fs.rmSync(profile, { recursive: true, force: true });
-  const chrome = spawn(chromePath(), ['--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', 'about:blank'], { stdio: 'ignore' });
+  const chrome = launchChrome('profile');
   let client: Client | undefined;
   try {
     client = await connect();
@@ -1294,11 +997,7 @@ async function main() {
       const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7);
       for (const shot of shots.filter((item) => !only || item.name === only)) await capture(client, shot);
     }
-    if (mutations.length) throw new Error(`The app attempted to change data: ${mutations.join(', ')}`);
-    if (missingCovers.size) throw new Error(`Covers were requested but not cached: ${[...missingCovers].join(', ')}`);
-    // Real covers must come from the local cache, so any request to another host means something is wrong.
-    if (client.blocked.size) throw new Error(`The page tried to reach external hosts: ${[...client.blocked].join(', ')}`);
-    if (unhandled.size) console.warn(`Unhandled fixture requests: ${[...unhandled].join(', ')}`);
+    checkNetwork(client);
     console.log('Network check passed: no external hosts, no writes, every cover served from the local cache.');
   } finally {
     client?.close();

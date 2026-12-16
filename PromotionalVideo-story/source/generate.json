@@ -1,0 +1,22 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 23.36,
+  "marks": {
+    "empty": 0.51,
+    "open": 2.75,
+    "kits": 4.7,
+    "clubs": 6.53,
+    "press": 8.35,
+    "confirm": 10.19,
+    "filled": 10.87,
+    "covers": 10.89,
+    "close": 12.64,
+    "tour": 14.23,
+    "bottom": 17.1,
+    "meeting": 19.72,
+    "details": 20.76
+  }
+}

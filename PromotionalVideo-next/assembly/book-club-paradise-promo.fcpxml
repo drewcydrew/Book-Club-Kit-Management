@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.9">
+  <resources>
+    <format id="r0" name="FFVideoFormat1920x1080p25" frameDuration="1/25s" width="1920" height="1080"/>
+    <format id="r1" name="FFVideoFormat1920x1200p25" frameDuration="1/25s" width="1920" height="1200"/>
+    <format id="f2" name="FFVideoFormat1920x1080p25" frameDuration="1/25s" width="1920" height="1080"/>
+    <format id="r2" name="FFVideoFormatRateUndefined" width="1920" height="1080"/>
+    <effect id="r3" name="Basic Title" uid=".../Titles.localized/Bumper:Opener.localized/Basic Title.localized/Basic Title.moti"/>
+    <effect id="r4" name="Cross Dissolve" uid="FxPlug:4731E73A-8DAC-4113-9A30-AE85B1761265"/>
+    <asset id="bg" name="Background gradient" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/background-gradient.png"/></asset>
+    <asset id="a1" name="01-gather.mp4" start="0s" duration="337/25s" hasVideo="1" format="f2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/01-gather.mp4"/></asset>
+    <asset id="a2" name="02-compare.mp4" start="0s" duration="224/25s" hasVideo="1" format="f2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/02-compare.mp4"/></asset>
+    <asset id="a3" name="03-schedule.mp4" start="0s" duration="487/25s" hasVideo="1" format="f2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/03-schedule.mp4"/></asset>
+    <asset id="a1p1" name="01-gather-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/01-gather-1.png"/></asset>
+    <asset id="a1p2" name="01-gather-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/01-gather-2.png"/></asset>
+    <asset id="a1p3" name="01-gather-3.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/01-gather-3.png"/></asset>
+    <asset id="a2p1" name="02-compare-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/02-compare-1.png"/></asset>
+    <asset id="a2p2" name="02-compare-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/02-compare-2.png"/></asset>
+    <asset id="a3p1" name="03-schedule-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/03-schedule-1.png"/></asset>
+    <asset id="a3p2" name="03-schedule-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/03-schedule-2.png"/></asset>
+    <asset id="a3p3" name="03-schedule-3.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/03-schedule-3.png"/></asset>
+    <asset id="a4" name="04-share.mp4" start="0s" duration="226/25s" hasVideo="1" format="f2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/04-share.mp4"/></asset>
+    <asset id="a4p1" name="04-share-1.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/04-share-1.png"/></asset>
+    <asset id="a4p2" name="04-share-2.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/04-share-2.png"/></asset>
+    <asset id="s6-1" name="every-club-01.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/flick/every-club-01.png"/></asset>
+    <asset id="s6-1p" name="every-club.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/every-club.png"/></asset>
+    <asset id="s6-2" name="every-club-02.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/flick/every-club-02.png"/></asset>
+    <asset id="s6-3" name="every-club-03.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/flick/every-club-03.png"/></asset>
+    <asset id="s6-4" name="every-club-04.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/flick/every-club-04.png"/></asset>
+    <asset id="s6-5" name="every-club-05.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/flick/every-club-05.png"/></asset>
+    <asset id="s6-6" name="every-club-06.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/flick/every-club-06.png"/></asset>
+    <asset id="k7p" name="your-next-book-club-starts-here-button.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/callouts/your-next-book-club-starts-here-button.png"/></asset>
+    <asset id="b1" name="logo.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/logo.png"/></asset>
+    <asset id="b2" name="badge-01-ranking.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/badge-01-ranking.png"/></asset>
+    <asset id="b3" name="badge-02-compare.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/badge-02-compare.png"/></asset>
+    <asset id="b4" name="badge-03-calendar.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/badge-03-calendar.png"/></asset>
+    <asset id="b5" name="badge-04-share.png" start="0s" duration="0s" hasVideo="1" format="r2"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/PromotionalVideo-next/assembly/badge-04-share.png"/></asset>
+  </resources>
+  <library>
+    <event name="Book Club Paradise">
+      <project name="Book Club Paradise promo (next)">
+        <sequence format="r0" duration="1797/25s" tcStart="0s" tcFormat="NDF">
+          <spine>
+            <gap name="Gap" offset="0/25s" start="3600s" duration="20/25s">
+              <video ref="bg" lane="-2" name="Background gradient" offset="3600s" start="0s" duration="1797/25s"/>
+            </gap>
+            <transition name="Cross Dissolve" offset="9/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <asset-clip ref="a1" name="Montage" offset="20/25s" start="100/25s" duration="24/25s" format="f2" tcFormat="NDF">
+              <adjust-transform position="0 0" scale="1 1"/>
+            </asset-clip>
+            <transition name="Cross Dissolve" offset="40/25s" duration="8/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <asset-clip ref="a2" name="Montage" offset="44/25s" start="60/25s" duration="24/25s" format="f2" tcFormat="NDF">
+              <adjust-transform position="0 0" scale="1 1"/>
+            </asset-clip>
+            <transition name="Cross Dissolve" offset="64/25s" duration="8/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <asset-clip ref="a3" name="Montage" offset="68/25s" start="150/25s" duration="24/25s" format="f2" tcFormat="NDF">
+              <adjust-transform position="0 0" scale="1 1"/>
+            </asset-clip>
+            <transition name="Cross Dissolve" offset="88/25s" duration="8/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <asset-clip ref="a3" name="Montage" offset="92/25s" start="300/25s" duration="24/25s" format="f2" tcFormat="NDF">
+              <adjust-transform position="0 0" scale="1 1"/>
+            </asset-clip>
+            <transition name="Cross Dissolve" offset="105/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <title ref="r3" name="Book Club Paradise" offset="116/25s" start="3600s" duration="75/25s">
+              <text><text-style ref="ts1a">Book Club Paradise</text-style><text-style ref="ts1b">
+Book club kits, sorted. From first vote to final meeting.</text-style></text>
+              <text-style-def id="ts1a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="ts1b"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.9" alignment="center"/></text-style-def>
+              <asset-clip ref="b1" lane="-1" name="Logo" offset="89989/25s" start="0s" duration="97/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="75/25s" value="1"/><keyframe time="97/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <marker start="3600s" duration="1/25s" value="Book Club Paradise"/>
+            </title>
+            <transition name="Cross Dissolve" offset="180/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <title ref="r3" name="Gather" offset="191/25s" start="3600s" duration="60/25s">
+              <text><text-style ref="ts2a">Gather</text-style><text-style ref="ts2b">
+Every member gets a say, right from their phone</text-style></text>
+              <text-style-def id="ts2a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="ts2b"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.9" alignment="center"/></text-style-def>
+              <asset-clip ref="b2" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="60/25s" value="1"/><keyframe time="82/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <marker start="3600s" duration="1/25s" value="Gather"/>
+            </title>
+            <transition name="Cross Dissolve" offset="240/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <asset-clip ref="a1" name="Gather" offset="251/25s" start="12/25s" duration="302/25s" format="f2" tcFormat="NDF">
+              <adjust-transform position="0 0" scale="1 1"/>
+              <asset-clip ref="a1p1" lane="1" name="Callout" offset="12/25s" start="0s" duration="101/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="95/25s" value="1"/><keyframe time="101/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a1p2" lane="1" name="Callout" offset="113/25s" start="0s" duration="100/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="94/25s" value="1"/><keyframe time="100/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a1p3" lane="1" name="Callout" offset="213/25s" start="0s" duration="101/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="95/25s" value="1"/><keyframe time="101/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+            </asset-clip>
+            <transition name="Cross Dissolve" offset="542/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <title ref="r3" name="Compare" offset="553/25s" start="3600s" duration="60/25s">
+              <text><text-style ref="ts3a">Compare</text-style><text-style ref="ts3b">
+Know what every club wants to read</text-style></text>
+              <text-style-def id="ts3a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="ts3b"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.9" alignment="center"/></text-style-def>
+              <asset-clip ref="b3" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="60/25s" value="1"/><keyframe time="82/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <marker start="3600s" duration="1/25s" value="Compare"/>
+            </title>
+            <transition name="Cross Dissolve" offset="602/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <asset-clip ref="a2" name="Compare" offset="613/25s" start="12/25s" duration="189/25s" format="f2" tcFormat="NDF">
+              <adjust-transform position="0 0" scale="1 1"/>
+              <asset-clip ref="a2p1" lane="1" name="Callout" offset="12/25s" start="0s" duration="126/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="120/25s" value="1"/><keyframe time="126/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a2p2" lane="1" name="Callout" offset="138/25s" start="0s" duration="63/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="57/25s" value="1"/><keyframe time="63/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+            </asset-clip>
+            <transition name="Cross Dissolve" offset="791/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <title ref="r3" name="Schedule" offset="802/25s" start="3600s" duration="60/25s">
+              <text><text-style ref="ts4a">Schedule</text-style><text-style ref="ts4b">
+Every meeting, every kit, one view</text-style></text>
+              <text-style-def id="ts4a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="ts4b"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.9" alignment="center"/></text-style-def>
+              <asset-clip ref="b4" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="60/25s" value="1"/><keyframe time="82/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <marker start="3600s" duration="1/25s" value="Schedule"/>
+            </title>
+            <transition name="Cross Dissolve" offset="851/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <asset-clip ref="a3" name="Schedule" offset="862/25s" start="12/25s" duration="452/25s" format="f2" tcFormat="NDF">
+              <adjust-transform position="0 0" scale="1 1"/>
+              <asset-clip ref="a3p1" lane="1" name="Callout" offset="12/25s" start="0s" duration="152/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="146/25s" value="1"/><keyframe time="152/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a3p2" lane="1" name="Callout" offset="164/25s" start="0s" duration="152/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="146/25s" value="1"/><keyframe time="152/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a3p3" lane="1" name="Callout" offset="316/25s" start="0s" duration="148/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="142/25s" value="1"/><keyframe time="148/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+            </asset-clip>
+            <transition name="Cross Dissolve" offset="1303/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <title ref="r3" name="Share" offset="1314/25s" start="3600s" duration="60/25s">
+              <text><text-style ref="ts5a">Share</text-style><text-style ref="ts5b">
+Keep every club in the loop</text-style></text>
+              <text-style-def id="ts5a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <text-style-def id="ts5b"><text-style font="DM Sans" fontSize="48" fontFace="Regular" fontColor="1 1 1 0.9" alignment="center"/></text-style-def>
+              <asset-clip ref="b5" lane="-1" name="Chapter badge" offset="89989/25s" start="0s" duration="82/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="60/25s" value="1"/><keyframe time="82/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <marker start="3600s" duration="1/25s" value="Share"/>
+            </title>
+            <transition name="Cross Dissolve" offset="1363/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <asset-clip ref="a4" name="Share" offset="1374/25s" start="12/25s" duration="191/25s" format="f2" tcFormat="NDF">
+              <adjust-transform position="0 0" scale="1 1"/>
+              <asset-clip ref="a4p1" lane="1" name="Callout" offset="12/25s" start="0s" duration="101/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="95/25s" value="1"/><keyframe time="101/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="a4p2" lane="1" name="Callout" offset="113/25s" start="0s" duration="90/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="84/25s" value="1"/><keyframe time="90/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+            </asset-clip>
+            <transition name="Cross Dissolve" offset="1554/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <gap name="Gap" offset="1565/25s" start="3600s" duration="22/25s"></gap>
+            <transition name="Cross Dissolve" offset="1576/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <video ref="s6-1" name="PDF" offset="1587/25s" start="0s" duration="11/25s">
+              <asset-clip ref="s6-1p" lane="1" name="Callout" offset="11/25s" start="0s" duration="88/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="6/25s" value="1"/><keyframe time="82/25s" value="1"/><keyframe time="88/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+            </video>
+            <video ref="s6-2" name="PDF" offset="1598/25s" start="0s" duration="11/25s"/>
+            <video ref="s6-3" name="PDF" offset="1609/25s" start="0s" duration="11/25s"/>
+            <video ref="s6-4" name="PDF" offset="1620/25s" start="0s" duration="11/25s"/>
+            <video ref="s6-5" name="PDF" offset="1631/25s" start="0s" duration="11/25s"/>
+            <video ref="s6-6" name="PDF" offset="1642/25s" start="0s" duration="55/25s"/>
+            <transition name="Cross Dissolve" offset="1686/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <title ref="r3" name="Your next book club starts here" offset="1697/25s" start="3600s" duration="80/25s">
+              <text><text-style ref="ts7a">Your next book club starts here</text-style></text>
+              <text-style-def id="ts7a"><text-style font="DM Sans" fontSize="96" fontFace="Bold" fontColor="1 1 1 1" alignment="center"/></text-style-def>
+              <asset-clip ref="b1" lane="-1" name="Logo" offset="89989/25s" start="0s" duration="102/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="80/25s" value="1"/><keyframe time="102/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <asset-clip ref="k7p" lane="1" name="Button" offset="89989/25s" start="0s" duration="102/25s" format="r2" tcFormat="NDF"><adjust-blend><param name="amount"><keyframeAnimation><keyframe time="0/25s" value="0"/><keyframe time="22/25s" value="1"/><keyframe time="80/25s" value="1"/><keyframe time="102/25s" value="0"/></keyframeAnimation></param></adjust-blend></asset-clip>
+              <marker start="3600s" duration="1/25s" value="Your next book club starts here"/>
+            </title>
+            <transition name="Cross Dissolve" offset="1766/25s" duration="22/25s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <gap name="Gap" offset="1777/25s" start="3600s" duration="20/25s"></gap>
+          </spine>
+        </sequence>
+      </project>
+    </event>
+  </library>
+</fcpxml>

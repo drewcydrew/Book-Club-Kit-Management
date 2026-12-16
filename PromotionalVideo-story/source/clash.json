@@ -1,0 +1,29 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 34.08,
+  "marks": {
+    "grid": 0.51,
+    "open": 2.22,
+    "conflict": 4.49,
+    "why": 6.28,
+    "meeting": 8.3,
+    "trace": 10.61,
+    "traced": 12.35,
+    "other": 14.71,
+    "edit": 16.55,
+    "pick": 18.56,
+    "options": 19.9,
+    "book": 21.33,
+    "kits": 22.52,
+    "kit": 23.34,
+    "save": 25.39,
+    "saved": 26.8,
+    "shut": 27.63,
+    "clear": 29.45,
+    "none": 31.41,
+    "clear0": 32.87
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "view": "phone",
+  "width": 828,
+  "height": 1792,
+  "fps": 50,
+  "seconds": 26.81,
+  "marks": {
+    "browse": 0.51,
+    "details": 4.92,
+    "synopsis": 7.62,
+    "closed": 10.91,
+    "add": 12.56,
+    "ranking": 14.6,
+    "atBottom": 17.3,
+    "up1": 17.83,
+    "up2": 19.65,
+    "up3": 20.74,
+    "up4": 22.54,
+    "up5": 23.6,
+    "moved": 25.31
+  }
+}
