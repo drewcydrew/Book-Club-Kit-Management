@@ -36,7 +36,10 @@ export class ApiError extends Error {
 
 let tokenProvider: (() => Promise<string | null>) | null = null;
 let onUnauthorized: ((token: string) => void) | null = null;
+// A device that joined with a club code sends this instead, when no account is signed in.
+let memberSession: { token: string; onEnded: (message: string) => void } | null = null;
 let libraryServiceId = '';
+export function setApiMemberSession(session: typeof memberSession): void { memberSession = session; }
 export function setApiLibraryService(id: string): void { libraryServiceId = id; }
 export function setApiAuthentication(provider: (() => Promise<string | null>) | null, unauthorized: ((token: string) => void) | null): void {
   tokenProvider = provider;
@@ -143,16 +146,18 @@ async function request(path: string, method = 'GET', body?: unknown, revision?: 
   let base: URL;
   try { base = new URL(configured); } catch { throw new Error('EXPO_PUBLIC_API_URL must be an absolute URL.'); }
   if (!['http:', 'https:'].includes(base.protocol)) throw new Error('EXPO_PUBLIC_API_URL must use HTTP or HTTPS.');
+  const sentAs = memberSession;
   const token = tokenProvider ? await tokenProvider() : null;
-  if (token && base.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) {
-    throw new Error('Firebase sign-in requires an HTTPS API URL.');
+  const credential = token ? `Bearer ${token}` : sentAs ? `Member ${sentAs.token}` : null;
+  if (credential && base.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) {
+    throw new Error('Signing in requires an HTTPS API URL.');
   }
   let response: Response;
   try {
     response = await fetch(`${configured.replace(/\/+$/, '')}${path}`, {
       method,
       signal,
-      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(revision === undefined ? {} : { 'If-Match': String(revision) }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(serviceId ? { 'X-Library-Service-Id': serviceId } : {}) },
+      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(revision === undefined ? {} : { 'If-Match': String(revision) }), ...(credential ? { Authorization: credential } : {}), ...(serviceId ? { 'X-Library-Service-Id': serviceId } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch { throw new Error('Unable to reach the shared-data server. Check your connection and API URL.'); }
@@ -162,6 +167,7 @@ async function request(path: string, method = 'GET', body?: unknown, revision?: 
   if (!response.ok) {
     if (response.status === 401 && token) onUnauthorized?.(token);
     const message = isObject(value) && typeof value.error === 'string' ? value.error : `Request failed (HTTP ${response.status}).`;
+    if (response.status === 401 && !token && sentAs && memberSession === sentAs) sentAs.onEnded(message);
     throw new ApiError(message, response.status);
   }
   return value;
@@ -172,11 +178,12 @@ export type LibrarySetup = {
   requestId: string;
   name: string;
   branches: string[];
-  cycle: { name: string; deadline: string; startsOn: string; endsOn: string };
-  titles: { name: string; author: string; isbn: string; copies: number }[];
-  club: { name: string; branch: string; size: number } | null;
-  member: { name: string } | null;
+  titles: { name: string; author: string; isbn: string; copies: number; pages?: number; genres?: string; coverUrl?: string }[];
+  clubs: { id: string; name: string; branch: string; size: number; meetingWeekday: number; meetingOccurrence: number }[];
+  plan: { name: string; startsOn: string; endsOn: string; openVoting: boolean; deadline: string | null; slots: Slot[] } | null;
 };
+// A library just set up, with each club's code to share.
+export type CreatedLibrary = LibraryService & { clubs: { id: string; name: string; code: string }[] };
 export type ServiceDeletionPreview = {
   service: LibraryService;
   counts: Record<string, number>;
@@ -193,22 +200,82 @@ export async function loadLibraryServices(): Promise<LibraryService[]> {
   if (!Array.isArray(value) || !value.every(isLibraryService)) throw new Error('Server returned invalid library services.');
   return value;
 }
-export async function createLibraryService(name: string, branch: string): Promise<LibraryService> {
-  const value = await request('/api/library-services', 'POST', { name, branch });
-  if (!isLibraryService(value)) throw new Error('Server returned an invalid library service.');
+function requireCreated(value: unknown): CreatedLibrary {
+  if (!isLibraryService(value) || !('clubs' in value) || !Array.isArray(value.clubs) ||
+      !value.clubs.every((club) => isObject(club) && isString(club.id) && isString(club.name) && isString(club.code))) {
+    throw new Error('Server returned an invalid library.');
+  }
+  return value as CreatedLibrary;
+}
+
+// Safe to repeat with the same requestId: the library is only created once.
+export async function createLibrary(setup: LibrarySetup): Promise<CreatedLibrary> {
+  return requireCreated(await request('/api/library-services/setup', 'POST', setup));
+}
+
+// The library an earlier setup request created, or null if it didn't create one.
+export async function findCreatedLibrary(requestId: string): Promise<CreatedLibrary | null> {
+  try { return requireCreated(await request(`/api/library-services/setup/${encodeURIComponent(requestId)}`)); }
+  catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export type CodePreview = { kind: 'staff'; library: string } |
+  { kind: 'club'; library: string; serviceId: string; club: string; members: { id: string; name: string }[] };
+export type JoinedMember = { token: string; service: LibraryService; person: Person; votingOpen: boolean };
+
+export async function previewCode(code: string): Promise<CodePreview> {
+  const value = await request('/api/access-codes/preview', 'POST', { code });
+  if (isObject(value) && isString(value.library)) {
+    if (value.kind === 'staff') return { kind: 'staff', library: value.library };
+    if (value.kind === 'club' && isString(value.club) && isString(value.serviceId) && Array.isArray(value.members) &&
+        value.members.every((member) => isObject(member) && isString(member.id) && isString(member.name))) return value as CodePreview;
+  }
+  throw new Error('Server returned an invalid code.');
+}
+// Joins a club as someone already in it, or as a new member.
+export async function joinClub(code: string, who: { personId: string } | { name: string }): Promise<JoinedMember> {
+  const value = await request('/api/member-sessions', 'POST', { code, ...who });
+  if (!isObject(value) || !isString(value.token) || !isLibraryService(value.service) || !isPerson(value.person) || typeof value.votingOpen !== 'boolean') {
+    throw new Error('Server returned an invalid membership. Try again.');
+  }
+  return { token: value.token, service: value.service, person: value.person, votingOpen: value.votingOpen };
+}
+export async function joinAnotherClub(code: string): Promise<{ id: string; name: string }> {
+  const value = await request('/api/member-session/clubs', 'POST', { code });
+  if (!isLibraryService(value)) throw new Error('Server returned an invalid club; refresh to continue.');
+  return value;
+}
+export async function endMemberSession(): Promise<void> { await request('/api/member-session', 'DELETE'); }
+// Links the signed-in account to a library.
+export async function redeemStaffCode(code: string): Promise<LibraryService> {
+  const value = await request('/api/access-codes/redeem', 'POST', { code });
+  if (!isLibraryService(value)) throw new Error('Server returned an invalid library.');
   return value;
 }
 
-export async function createGuidedLibraryService(setup: LibrarySetup): Promise<LibraryService> {
-  const value = await request('/api/library-services/setup', 'POST', setup);
-  if (!isLibraryService(value)) throw new Error('Server returned an invalid library service.');
+// A club's code, created on first use. Resetting it signs out everyone who joined with the old one.
+export async function loadClubCode(clubId: string, reset = false): Promise<string> {
+  const value = await request(`/api/clubs/${encodeURIComponent(clubId)}/access-code`, 'POST', { reset });
+  if (!isObject(value) || !isString(value.code)) throw new Error('Server returned an invalid club code.');
+  return value.code;
+}
+export async function createStaffInvite(): Promise<{ code: string; expiresAt: string }> {
+  const value = await request('/api/staff-invites', 'POST', {});
+  if (!isObject(value) || !isString(value.code) || !isString(value.expiresAt)) throw new Error('Server returned an invalid invite.');
+  return { code: value.code, expiresAt: value.expiresAt };
+}
+export type LibraryAccount = { uid: string; email: string | null; createdAt: string; you: boolean };
+export async function loadLibraryAccess(): Promise<LibraryAccount[]> {
+  const value = await request('/api/library-access');
+  if (!Array.isArray(value) || !value.every((item) => isObject(item) && isString(item.uid) && (item.email === null || isString(item.email)) &&
+      isString(item.createdAt) && typeof item.you === 'boolean')) throw new Error('Server returned invalid accounts.');
   return value;
 }
-
-export async function findLibrarySetup(requestId: string): Promise<LibraryService> {
-  const value = await request(`/api/library-services/setup/${encodeURIComponent(requestId)}`);
-  if (!isLibraryService(value)) throw new Error('Server returned an invalid library service.');
-  return value;
+export async function removeLibraryAccess(uid: string): Promise<void> {
+  await request(`/api/library-access/${encodeURIComponent(uid)}`, 'DELETE');
 }
 
 export async function previewLibraryServiceDeletion(serviceId: string): Promise<ServiceDeletionPreview> {
@@ -300,17 +367,6 @@ export async function loadLeaderReview(personId: string, clubId: string, cycleId
   const value = await request(path, 'GET', undefined, undefined, signal);
   if (!Array.isArray(value) || !value.every(isBallot) || value.some((ballot) => ballot.clubId !== clubId || ballot.cycleId !== cycleId)) {
     throw new Error('Server returned invalid leader review data.');
-  }
-  return value;
-}
-
-export type EnrolmentClub = { id: string; name: string; revision: number; enrolled: boolean };
-export async function loadEnrolment(personId: string, signal?: AbortSignal): Promise<EnrolmentClub[]> {
-  const path = `/api/users/${encodeURIComponent(personId)}/enrolment`;
-  const value = await request(path, 'GET', undefined, undefined, signal);
-  if (!Array.isArray(value) || !value.every((club) => isObject(club) && isString(club.id) && isString(club.name) &&
-      Number.isSafeInteger(club.revision) && typeof club.revision === 'number' && club.revision >= 0 && typeof club.enrolled === 'boolean')) {
-    throw new Error('Server returned invalid enrolment data.');
   }
   return value;
 }

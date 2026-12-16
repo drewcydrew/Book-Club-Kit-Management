@@ -119,4 +119,4 @@ router.put('/:id/discussion-notes', async (req, res) => {
 });
 router.delete('/:id', removeTitle);
 
-module.exports = router;
+module.exports = { router, coverUrl };

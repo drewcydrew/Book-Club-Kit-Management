@@ -2,21 +2,71 @@
 
 This Expo prototype uses a separate Express API and PostgreSQL for shared users, club memberships, clubs, titles, kits, preferences, plans and schedules. A club–kit link is an undated association, **not** a pickup; one kit can be linked to multiple clubs. Refresh the relevant screen to see changes made elsewhere.
 
-**Public demo only:** Firebase sign-in is required for staff and administrator operations, but demo members and leaders are unauthenticated and impersonable. Anyone who can reach the API can act as a demo member, read member-accessible data, change member ballots and enrolments, and finalize leader rankings. Use fictional data only; do not enter real names, addresses or other sensitive information. CORS is not an access control.
+**Who can see what:** each library is private. Staff sign in with an account that has been linked to the library, and members join with their club’s code. Everything else is refused. See [Access](#access) for how this works and where its limits are.
 
-Users can belong to multiple clubs and have separate preferences for each club. Leaders are assigned per club. Reading history, lending settings, kit status and circulation events are shared within the selected library service because schedules depend on them. Open **Account settings** with the person icon at the top right of any page to choose a library service, then choose a demo member or sign in. Standard members manage club enrolment on Home and see only their enrolled clubs in Preferences. Clubs, Catalog & kits, Circulation and Admin are hidden from members. Previous locally created users, preferences, plans and schedules are not imported.
+Users can belong to multiple clubs and have separate preferences for each club. Leaders are assigned per club. Reading history, lending settings, kit status and circulation events are shared within the selected library service because schedules depend on them. **Account settings**, the person icon at the top right of any page, shows who is signed in and switches between an account’s libraries. Members join and leave clubs on Home and see only their own clubs in Preferences. Clubs, Catalog & kits, Circulation and Admin are hidden from members. Previous locally created users, preferences, plans and schedules are not imported.
+
+## Access
+
+There are two ways in, and Home offers both.
+
+**Staff use an account.** Anyone can create one, but a new account can open nothing. It is linked to a library by creating one or by using a staff invite. An account sees only the libraries it is linked to; any other library behaves as if it doesn't exist. Everyone linked to a library is an administrator of it, so they can edit everything, invite and remove people, and delete the library.
+
+- **Staff invites** come from **Admin → People with access**. Each works once, within 7 days, and is shown only when it is created.
+- **Removing someone** there ends their access immediately and cancels invites they haven't used. The last person can't be removed. Someone who was removed may still know a club's code, so reset those if it matters.
+
+**Members use their club's code.** Every club has one code, with a link of the form `/join?code=XXXXX-XXXXX`. Members open it, then pick their name if staff already added them, or type it. They don't need an account. The device stays signed in as that member, in that library only, until they sign out or the code is reset. Members join further clubs in the same library with those clubs' codes.
+
+- Find a club's code on **Clubs** (open the club), or with **Share with members** in Schedule.
+- **Reset code** replaces it. The old code and link stop working, and everyone who joined with it has to join again. Their votes are kept, as long as they pick the same name.
+
+**Limits to know about:**
+
+- A club code is shared by the whole club, so anyone who has it can pick any member's name, including the leader's. They then see that person's other clubs in the same library.
+- Codes are guessable only in theory (10 random characters, with attempts limited per address), but a leaked one works until it is reset.
+- Email addresses are sent a confirmation link, but confirming isn't required.
+
+The rules live in `server/src/auth.js` and `server/src/access.js`. Links made by earlier versions, which named a library and a member, no longer open anything; Home asks the visitor to get a new one.
 
 ## Library services
 
-Each library service has its own catalogue, members, clubs, ballots, schedules, circulation and lending settings. A signed-in administrator can open Admin and create a service even without an existing service selected. The guided setup requires a name and at least one branch, a plan with a future voting deadline, and at least one title and kit. Choose suggested books or enter your own; each gets a kit at the first branch with an editable copy count and a generated placeholder barcode. Correct the barcode and other kit details in Catalog & kits, and add further titles and kits there later.
+Each library service has its own catalogue, members, clubs, ballots, schedules, circulation and lending settings.
 
-Creating a club and a fictional demo member is optional; when both are supplied, the member joins that club. The new plan opens for voting immediately. Members select the library and their demo user in **Account settings**, then go to Preferences to vote; setup does not create direct voting links. Complete setup before the service is created. If the result is uncertain, use **Check previous setup** before clearing the pending request or starting another, to avoid duplicates.
+**Create a library** on Home, or in **Account settings**, opens a setup wizard:
 
-Any signed-in administrator can preview and permanently delete the selected service on Admin by typing its exact name. This destroys its catalogue, clubs, members, votes, schedules and circulation history, including active loan information and service-local Firebase identity mappings; Firebase accounts remain. This is not a production-safe circulation or audit workflow. Recovery requires a backup.
+1. **Your library:** its name and branches. This is the only step that is required.
+2. **Books:** choose from a palette of popular titles (`src/domain/starter-titles.ts`), search by title, or type one in. Each becomes a kit at the first branch, with the number of copies you enter and a generated placeholder barcode. Correct barcodes, and add more books at any time, in Catalog & kits.
+3. **Clubs:** name, size, branch and meeting day.
+4. **Dates and voting:** the plan's months, and whether voting opens now and until when. The plan gets a meeting for each club in each month.
+5. **Review**, then create it.
 
-**Access limitation:** Every signed-in Firebase administrator can select, manage and delete every service; per-service administrator permissions are not available. Service names are public, and demo members and leaders remain unauthenticated and impersonable. Separation of datasets is not privacy or member authentication; use fictional data only.
+The last page shows each club's code, ready to send. An unfinished setup is kept on the device. If the connection drops while the library is being created, trying again finds it rather than making a second one. An account can create up to 5 libraries. Searching by title needs `ISBNDB_API_KEY`.
 
-Migration `018_library_services.sql` preserves the existing shared records and Firebase identities in a service named Hume. Before upgrading, stop all API instances and other writers, verify the target database, take a restorable backup and rehearse the migration on an isolated copy. Deploy the updated API and app together; old clients without a service selection cannot use service-dependent endpoints. No migration runs at server startup.
+Anyone with access to a library can preview and permanently delete it on Admin by typing its exact name. This destroys its catalogue, clubs, members, votes, schedules and circulation history, including active loan information. Accounts are kept. Recovery requires a backup.
+
+### Upgrade an existing deployment to private libraries
+
+Before migration `031_library_access.sql`, every Firebase account could manage every library, and members needed no credential. After it, **nobody can open an existing library until their account is linked**, so do this in one sitting:
+
+1. Keep sign-up turned off in Firebase (Authentication → Settings → User actions) until the last step.
+2. Back up the database, then stop the API.
+3. From `server`, run `npm run migrate`.
+4. Link the existing accounts. Both commands only list what they would do until you add `--apply`. Check the list: a Firebase project can hold accounts made by other apps.
+
+   ```powershell
+   npm run grant-library-access -- --all-firebase-users --service hume --exclude someone@example.com
+   npm run grant-library-access -- --email you@example.com --all-services
+   ```
+
+5. Deploy the API and the web app together. Older versions of the app can't use the new API.
+6. Sign in with an account that should only see one library and check that it does. Then turn on sign-up in Firebase.
+7. Send each club its new code. Members must join again and should pick their existing name, which keeps their votes.
+
+The commands need `DATABASE_URL` for the migration role and the API's Firebase settings. Links are added, never removed; remove people on Admin.
+
+### Database notes
+
+Migration `018_library_services.sql` preserves the existing shared records and Firebase identities in a service named Hume. Before upgrading, stop all API instances and other writers, verify the target database, take a restorable backup and rehearse the migration on an isolated copy. No migration runs at server startup.
 
 Guided setup requires migration `019_library_service_setup.sql`, applied separately with the migration role using `npm run migrate` from `server`. Back up and verify the database first. Before enabling deletion, deploy the transaction-local service isolation and deletion-lock changes to **all** API instances; stop older instances and pause external writers that do not follow the same lock protocol. Scoped multi-query reads serialize with other operations on the same service to keep views consistent while deletion is possible. Deletion temporarily disables the circulation append-only trigger inside its transaction, so the restricted API role must own `circulation_events`. Test the upgrade and deletion on an isolated copy before production use.
 
@@ -28,15 +78,15 @@ The legacy seed, import, enrichment, kit creation, reconciliation and schema-rep
 
 ## Configure Firebase sign-in
 
-Use an existing Firebase project with Email/Password authentication enabled and register a Firebase web app for its public configuration. Every successfully authenticated account in this project is an administrator, including accounts created through other applications. Restrict account creation in the Firebase project before deployment: omitting a registration screen here does not prevent sign-ups through Firebase APIs. Manage accounts and revoke access in Firebase; this app does not create, delete or reset Firebase accounts.
+Use a Firebase project with Email/Password authentication enabled and register a Firebase web app for its public configuration. To let new people sign up, allow account creation under Authentication → Settings → User actions. An account on its own opens nothing (see [Access](#access)), including accounts created through other apps in the same project. The app creates accounts and sends password-reset and confirmation emails; disable or delete accounts in Firebase.
 
 Set `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID` and `EXPO_PUBLIC_FIREBASE_APP_ID` to the corresponding web app configuration values in the Expo environment. These values and `EXPO_PUBLIC_API_URL` are embedded in the app and are not secrets. Never put private credentials, passwords or service-account keys in these variables, the repository or chat.
 
 For the API, you can copy `FIREBASE_PUBLIC_CONFIG_JSON` and `FIREBASE_SERVICE_ACCOUNT_JSON` from the existing project into the Render API service's environment. The public JSON must be an object containing `projectId`; other Firebase web configuration fields are ignored by the API. The service-account JSON must contain `project_id`, `client_email` and `private_key` (or their camelCase equivalents). Its account needs permission to look up Firebase Auth users for revocation and disabled-account checks, such as Firebase Authentication Viewer. Treat the entire service-account JSON as a secret: never put it in the Expo app, source control or chat, and rotate exposed keys.
 
-The API derives its Firebase project ID from either JSON value or the existing `FIREBASE_PROJECT_ID` setting; all IDs supplied must match. If service-account JSON is absent, the API continues to use [Application Default Credentials](https://firebase.google.com/docs/admin/setup#initialize_the_sdk_in_non-google_environments), such as a protected server-side `GOOGLE_APPLICATION_CREDENTIALS` file. Invalid supplied JSON fails closed rather than falling back. `SESSION_SECRET` is not used or required: authentication uses Firebase ID tokens, not server-side sessions. The Expo app still needs its separate public variables above, matching the API's project. The API rejects protected requests when verification is unavailable. Use an HTTPS API endpoint for deployed apps; authenticated HTTP requests are allowed only to loopback addresses for local development. Physical devices therefore need a reachable HTTPS endpoint.
+The API derives its Firebase project ID from either JSON value or the existing `FIREBASE_PROJECT_ID` setting; all IDs supplied must match. If service-account JSON is absent, the API continues to use [Application Default Credentials](https://firebase.google.com/docs/admin/setup#initialize_the_sdk_in_non-google_environments), such as a protected server-side `GOOGLE_APPLICATION_CREDENTIALS` file. Invalid supplied JSON fails closed rather than falling back. `SESSION_SECRET` is not used or required: accounts use Firebase ID tokens, and member sessions are random tokens stored only as hashes. The Expo app still needs its separate public variables above, matching the API's project. The API rejects protected requests when verification is unavailable. Use an HTTPS API endpoint for deployed apps; signed-in HTTP requests, including members’, are allowed only to loopback addresses for local development. Physical devices therefore need a reachable HTTPS endpoint.
 
-Back up and verify the target database before running migrations, including `017_firebase_identities.sql`. A first verified sign-in creates a dedicated admin person linked to the Firebase UID; it does not merge or delete legacy demo people. Firebase-managed people cannot be edited or deleted via the demo user editor. Sessions persist across restarts; signing out clears the app's selected identity and in-memory views. Deploy the protected API and updated app together.
+Back up and verify the target database before running migrations, including `017_firebase_identities.sql`. The first time an account opens a library, it gets an administrator in that library, named after the account. Those people can’t be edited or deleted under **Members and staff** on Admin. Sessions persist across restarts; signing out clears the app's selected identity and in-memory views. Deploy the protected API and updated app together.
 
 ## Set up the backend
 
@@ -138,7 +188,7 @@ Review the preview's new clubs, titles and kits, selected ballot members, compre
 
 The importer matches existing titles by ISBN or unambiguous title and author, using the reviewed aliases in `server/src/import-demo-preferences.js` and `server/data/titles-import.tsv`. Check the preview and resolve ambiguous catalog or club matches before retrying. Missing selected titles are added with known metadata or empty ISBN and zero pages; an absent author is recorded as `Unknown author`. Numbered sets are treated as the same title, not a kit-specific preference. Each preferred title without a kit receives one available 10-copy demo kit at the first configured branch, with a `demo-2027-` barcode. Existing kits and reading history are not changed. The import is transactional and runs once; later runs do not overwrite edits. A conflicting cycle ID without the import marker stops the import.
 
-After importing, refresh the app, sign in as an administrator, and select **Demo preferences 2027** on Preferences and Schedule. Individual ballots appear when selecting the chosen member in **Account settings**. The cycle is collecting with a 2026-12-15 preference deadline; after that date voting is closed unless administrators adjust the deadline and any incompatible meeting dates on Cycles. On Schedule, use **Generate locally**, review warnings and unassigned slots, then save the draft. Undated slots use each club's meeting rule, which defaults to the first Monday. Previously read titles are excluded from priority views and scheduling even though their ballots remain; kit status, other schedules, turnaround buffers and limited kit supply can also leave slots unfilled. Adjust kits or slots manually as needed.
+After importing, refresh the app, sign in as an administrator, and select **Demo preferences 2027** on Preferences and Schedule. Individual ballots appear when choosing that member on Preferences. The cycle is collecting with a 2026-12-15 preference deadline; after that date voting is closed unless administrators adjust the deadline and any incompatible meeting dates on Cycles. On Schedule, use **Generate locally**, review warnings and unassigned slots, then save the draft. Undated slots use each club's meeting rule, which defaults to the first Monday. Previously read titles are excluded from priority views and scheduling even though their ballots remain; kit status, other schedules, turnaround buffers and limited kit supply can also leave slots unfilled. Adjust kits or slots manually as needed.
 
 ### Demo cycles (migrations 010 to 012)
 
@@ -206,7 +256,7 @@ node --env-file=..\.env src\seed.js
 
 ### Copy the Hume library service for testing
 
-`npm run copy-hume-library-service -- "Hume Development"` creates an independent library service with the given name from the `hume` service. It copies every scoped row for `hume` (titles, kits, clubs, people, memberships, cycles, meeting slots, ballots, schedule assignments, circulation history, Firebase sign-in links and so on), remapping IDs so the copy shares nothing with Hume. Hume itself is only read. The copy runs in one transaction under the same write lock the API uses. Names are trimmed and must be unique (case-insensitive). The script refuses to run if any migration is pending, and needs a database role that bypasses row-level security (the migration role, not the API role).
+`npm run copy-hume-library-service -- "Hume Development"` creates an independent library service with the given name from the `hume` service. It copies every scoped row for `hume` (titles, kits, clubs, people, memberships, cycles, meeting slots, ballots, schedule assignments, circulation history, Firebase sign-in links and so on), remapping IDs so the copy shares nothing with Hume. It doesn't copy who has access or any codes, so link your own account to the copy with `npm run grant-library-access`. Hume itself is only read. The copy runs in one transaction under the same write lock the API uses. Names are trimmed and must be unique (case-insensitive). The script refuses to run if any migration is pending, and needs a database role that bypasses row-level security (the migration role, not the API role).
 
 ```powershell
 cd server
@@ -255,17 +305,15 @@ For a physical device, use a reachable HTTPS server address, not `localhost`. Ex
 
 Plans in Admin use native date pickers on Android and iOS, and browser date controls on web. Existing custom development builds must be rebuilt to include the date-picker native module; it is included in Expo Go.
 
-Choose a demo member, sign in with an existing Firebase account, change library or sign out in **Account settings**, opened with the person icon at the top right of any page. If the page has unsaved edits, the app asks before discarding them. The chosen demo member is remembered on the device, across reloads and later visits, until someone signs out, an administrator signs in, or the member is removed. Once a user is chosen, Home opens with links to their main tasks. For members, Home first shows each club's next meeting and its book, with the pickup and return dates from the published schedule, any earlier book still to return, and the following pickup once the next meeting's book can be collected. The kit's circulation status marks a book as ready, picked up or returned. A return is shown as late only while the kit is out and within the buffer days after its due date, because after that another club may have the kit. Sign-in exposes the Admin tab and other staff workflows; a restored Firebase session signs the user back in automatically. Member pages load enrolled-club data and the catalogue needed for voting; the club directory and leader review load when opened. Administrator pages load the data their workflows require, including cross-cycle constraints for scheduling. Loaded page data is held in memory until an identity change and is refreshed with the refresh button beside the page title; shared data is not saved in device storage. Switching or clearing the selection discards that user's in-memory data, not shared database records. Pending saves must finish and unsaved edits may need confirmation before leaving a page.
+Sign in, sign out, change library or use a code from Home or **Account settings**, opened with the person icon at the top right of any page. If the page has unsaved edits, the app asks before discarding them. A member stays signed in on the device until they sign out, an account signs in, their club’s code is reset, or they are removed. Once someone is signed in, Home opens with links to their main tasks. For members, Home first shows each club's next meeting and its book, with the pickup and return dates from the published schedule, any earlier book still to return, and the following pickup once the next meeting's book can be collected. The kit's circulation status marks a book as ready, picked up or returned. A return is shown as late only while the kit is out and within the buffer days after its due date, because after that another club may have the kit. Sign-in exposes the Admin tab and other staff workflows; a restored Firebase session signs the user back in automatically. Member pages load enrolled-club data and the catalogue needed for voting; leader review loads when opened. Administrator pages load the data their workflows require, including cross-cycle constraints for scheduling. Loaded page data is held in memory until an identity change and is refreshed with the refresh button beside the page title; shared data is not saved in device storage. Switching or clearing the selection discards that user's in-memory data, not shared database records. Pending saves must finish and unsaved edits may need confirmation before leaving a page.
 
-### Share a member's schedule
+### Share with members
 
-On Schedule in a browser, staff create a link that signs a new device in as one member and opens their schedule. Use **Share link** in a club's `⋯` menu, **Share** in the **Member** view, or **Share link** in the page's `⋯` menu. For a club with several members, choose which member the link uses; leaders are marked. **View as a member** in a club's menu shows that club's schedule as a member sees it. Only published schedules appear.
+Members see their schedule after joining with their club’s code, so sharing a schedule means sending that code. Use **Share with members** in a club’s `⋯` menu or in the page’s `⋯` menu on Schedule, or **Share** in the **Member** view, which lists the codes for each of that member’s clubs. The link is offered in a browser; the phone apps share the code. **View as a member** in a club’s menu shows that club’s schedule as a member sees it. Members see only the active plan.
 
-Links have the form `/schedule?serviceId=…&personId=…`, with an optional `clubId` to show one of the member's clubs first; `/preferences` links use the same form. The member is removed from the address once signed in. A link is not a password: anyone who has it acts as that member, and it cannot be cancelled on its own. An administrator who opens one stays signed in as themselves and sees the **Member** view. Links to the former `/club-schedule` page open Home with their library selected and ask the visitor to choose a user.
+The server’s `/api/club-schedules` endpoints now need a signed-in account. Nothing in the app uses them.
 
-The server's public `/api/club-schedules` endpoints remain for the About page's catalogue snapshot and for browsers still running the earlier version.
-
-Demo members and leaders can be impersonated by anyone with API access. Scoped requests reduce data transfer but do not authenticate demo members. Create demo users and manage their club memberships on the Admin tab; members use **Manage enrolment** on Home, then choose one of their clubs in Preferences to set cycle preferences. Refresh the relevant screens on a second device to see changes. Conflicting edits require a refresh before retrying. If a selected user is removed or their role changes elsewhere, open **Account settings** and refresh the user list.
+Members appear under **Members and staff** on Admin when they join. Staff can also add them first, from Clubs or Admin, so that they only have to pick their name. Refresh the relevant screens on a second device to see changes. Conflicting edits require a refresh before retrying.
 
 Admins can preview and permanently delete a club on Clubs. This also removes its memberships, kit links, reading history, preferences, finalized rankings, meetings and assignments, including locked and published assignments; other clubs and the plans remain. Kits, kit statuses and circulation events are retained, and reserved or picked-up kits are highlighted for manual follow-up. The active plan can be left with no meetings. This development workflow is not a production-safe circulation or audit process.
 
@@ -355,7 +403,7 @@ Share **https://bookclubparadise.app/about** to introduce Book Club Paradise to 
 
 The page loads DM Sans and Source Serif 4 (from `@expo-google-fonts`) only on `/about`, and shows the wording "Developed with Hume Libraries" with the Hume logo. Confirm that wording and logo use with Hume Libraries; it is the `hume` entry in `src/components/about/content.ts`.
 
-In **Account settings** (the person icon at the top right), choose a library service, then select an available fictional demo member or sign in with an existing administrator account. Public demo access does not grant staff management access. Use fictional data only; the prototype's access limitations described above still apply.
+**Try app** opens Home, where visitors create an account or enter a code. See [Access](#access).
 
 ### Regenerate the About page screenshots
 
@@ -368,7 +416,7 @@ node --import tsx scripts/about-screenshots/snapshot.ts
 node --import tsx scripts/about-screenshots/capture.ts
 ```
 
-`snapshot.ts` makes only unauthenticated `GET` requests to the public club-schedule endpoints named in `EXPO_PUBLIC_API_URL`, so it cannot change anything. It keeps a whitelist of catalogue fields (title, author, ISBN, pages, a single derived genre, publisher, publication date, large-print and audio flags, cover URL) and a count of how many clubs scheduled each title, and saves them to `scripts/about-screenshots/data/titles.json`. It saves no synopsis, club, member, ballot or schedule data. It only picks books whose cover loads as a JPEG at least 250 px wide with normal book proportions, and downloads the covers to `.expo/about-screenshots/covers` (git-ignored). **Cover images are never committed**; they appear only, at small size, inside the five screenshots.
+**`snapshot.ts` can’t read the catalogue any more**, because those endpoints are no longer public; the saved `titles.json` still works. It made only unauthenticated `GET` requests to the public club-schedule endpoints named in `EXPO_PUBLIC_API_URL`, so it cannot change anything. It keeps a whitelist of catalogue fields (title, author, ISBN, pages, a single derived genre, publisher, publication date, large-print and audio flags, cover URL) and a count of how many clubs scheduled each title, and saves them to `scripts/about-screenshots/data/titles.json`. It saves no synopsis, club, member, ballot or schedule data. It only picks books whose cover loads as a JPEG at least 250 px wide with normal book proportions, and downloads the covers to `.expo/about-screenshots/covers` (git-ignored). **Cover images are never committed**; they appear only, at small size, inside the five screenshots.
 
 `capture.ts` builds the web app against a local API, serves `scripts/about-screenshots/fixtures.ts` and the cached covers, signs in a fabricated administrator for the staff screens, and writes five WebP files. It fails if any cover is not cached, if the page contacts any external host, or if the app attempts a write. Add `--skip-build` to reuse the last build, `--only=<name>` for one image, `--quality=<n>` to change WebP quality (default 80), or `--discover` to write PNGs to `.expo/about-screenshots/discover` for review. Builds, browser profiles and recording frames go in `book-club-about-screenshots` in the system temp folder, because a running Expo server watches the project folder and slows down badly when many files there are deleted. `metro.config.js` also excludes `.expo/about-screenshots` from that watching. The fixtures use the app's own scheduling code, and `npm test` checks that every meeting is assigned with no flagged or over-length loan.
 
@@ -507,6 +555,7 @@ Connect the repository to a Node web service with:
 - `NODE_VERSION=22.22.0`
 - `DATABASE_URL` set privately in Render's environment settings
 - `ISBNDB_API_KEY` set privately in Render's environment settings (optional, enables cover thumbnails)
+- `TRUST_PROXY_HOPS`, only if the number of proxies in front of the API isn't 1. Wrong codes are counted per visitor address, which depends on it
 - `ALLOWED_ORIGINS` set to the exact deployed web origin and any other permitted browser origins
 
 Render supplies `PORT`. Run migrations deliberately against the intended database, then deploy the updated API and app together. The `/api/shared` endpoint requires a selected service, as do other service-dependent endpoints; older clients without service context cannot use them. The legacy seed is unavailable after migration 018. Render's root directory contains only `server`, so it does not depend on root Expo files.

@@ -25,6 +25,7 @@ test('archiving clubs and plans hides them, keeps their data and restores it', {
   });
   await require('../src/migrate').migrate(pool);
   await require('../src/seed').seed(pool);
+  await require('../test-support/authenticated-app').grantTestAccess(pool);
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;

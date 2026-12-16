@@ -26,6 +26,7 @@ test('scoped views load only relevant member data and retain complete staff sche
   });
   await require('../src/migrate').migrate(pool);
   await require('../src/seed').seed(pool);
+  await require('../test-support/authenticated-app').grantTestAccess(pool);
   await pool.query(`INSERT INTO kit_labels(id,category,name) VALUES
     ('schedule-genre','genre','Scheduled genre'),('schedule-vibe','vibe','Scheduled vibe'),('other-label','genre','Other genre')`);
   await pool.query(`INSERT INTO title_label_assignments(title_id,label_id) VALUES
@@ -59,10 +60,6 @@ test('scoped views load only relevant member data and retain complete staff sche
   assert.deepEqual(home.cycles, []);
   assert.deepEqual(home.kits, []);
   assert.deepEqual(home.ballots, []);
-  const enrolment = await get('/api/users/p4/enrolment');
-  assert.ok(enrolment.some((club) => club.id === 'c2' && !club.enrolled));
-  assert.ok(enrolment.some((club) => club.id === 'c1' && club.enrolled));
-  assert.deepEqual(Object.keys(enrolment[0]).sort(), ['enrolled', 'id', 'name', 'revision']);
 
   const preferences = await get('/api/users/p4/views/preferences');
   assert.deepEqual(preferences.clubs.map((club) => club.id), ['c1']);

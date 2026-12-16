@@ -35,10 +35,10 @@ test('library services isolate records and reject cross-service references', { s
     await pool.end();
   });
   const base = `http://127.0.0.1:${server.address().port}/api`;
-  const request = (path, { method = 'GET', body, service, auth = true } = {}) => fetch(base + path, {
+  const request = (path, { method = 'GET', body, service, auth = true, member } = {}) => fetch(base + path, {
     method,
     headers: {
-      ...(auth ? { Authorization: 'Bearer test-token' } : {}),
+      ...(member ? { Authorization: `Member ${member}` } : auth ? { Authorization: 'Bearer test-token' } : {}),
       ...(service ? { 'X-Library-Service-Id': service } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
@@ -100,35 +100,40 @@ test('library services isolate records and reject cross-service references', { s
   } });
   assert.equal(updatedKit.status, 200);
   assert.equal((await updatedKit.json()).extras, 'Updated');
-  assert.equal((await request('/users', { service: first.id, auth: false })).status, 200);
+  assert.equal((await request('/users', { service: first.id, auth: false })).status, 401);
   const memberResponse = await request('/users', { method: 'POST', service: first.id, body: { name: 'Fictional member', role: 'member' } });
   assert.equal(memberResponse.status, 201);
   const member = await memberResponse.json();
-  const preferences = await request(`/users/${member.id}/views/preferences`, { service: first.id, auth: false });
-  assert.equal(preferences.status, 200);
-  assert.equal((await preferences.json()).library.name, first.name);
   const clubResponse = await request('/clubs', { method: 'POST', service: first.id, body: {
     name: 'Fictional club', branch: 'Main', size: 5, cadence: 1,
     meetingWeekday: 1, meetingOccurrence: 1, pickupOffsetDays: -7, skipMonths: 0, pickup: 'pickup', address: '',
   } });
   assert.equal(clubResponse.status, 201);
   const club = await clubResponse.json();
-  assert.equal((await request(`/users/${member.id}/clubs/${club.id}`, {
-    method: 'PUT', service: first.id, auth: false, body: { revision: 0 },
-  })).status, 200);
+  assert.equal((await request(`/users/${member.id}/clubs/${club.id}`, { method: 'PUT', service: first.id, body: { revision: 0 } })).status, 200);
+  const { code } = await (await request(`/clubs/${club.id}/access-code`, { method: 'POST', service: first.id, body: {} })).json();
+  const joined = await request('/member-sessions', { method: 'POST', auth: false, body: { code, personId: member.id } });
+  assert.equal(joined.status, 201);
+  const { token } = await joined.json();
+  const preferences = await request(`/users/${member.id}/views/preferences`, { member: token });
+  assert.equal(preferences.status, 200);
+  assert.equal((await preferences.json()).library.name, first.name);
   const cycleResponse = await request('/cycles', { method: 'POST', service: first.id, body: {
-    name: 'Fictional cycle', deadline: '2099-01-01', startsOn: '2099-02-01',
-    endsOn: '2099-02-28', status: 'collecting', slots: [],
+    name: 'Fictional cycle', startsOn: '2099-02-01', endsOn: '2099-02-28', slots: [],
   } });
   assert.equal(cycleResponse.status, 201);
   const cycle = await cycleResponse.json();
+  assert.equal((await request(`/cycles/${cycle.id}/voting`, { method: 'POST', service: first.id,
+    body: { revision: cycle.revision, open: true, deadline: '2099-01-01', replace: false } })).status, 200);
   assert.deepEqual((await (await request('/cycles', { service: first.id })).json()).map((item) => item.id), [cycle.id]);
   assert.deepEqual(await (await request('/cycles', { service: second.id })).json(), []);
   assert.equal((await request(`/cycles/${cycle.id}`, { service: second.id })).status, 404);
   const ballot = await request(`/cycles/${cycle.id}/clubs/${club.id}/ballots/${member.id}`, {
-    method: 'PUT', service: first.id, auth: false, body: { revision: 0, marks: { [title.id]: 'selected' }, ranking: [title.id] },
+    method: 'PUT', member: token, body: { revision: 0, marks: { [title.id]: 'selected' }, ranking: [title.id] },
   });
   assert.equal(ballot.status, 200);
   assert.deepEqual((await ballot.json()).ranking, [title.id]);
-  assert.equal((await request(`/users/${member.id}/views/preferences`, { service: second.id, auth: false })).status, 403);
+  // The session keeps to its own library, whatever the header asks for.
+  const redirected = await request(`/users/${member.id}/views/preferences`, { service: second.id, member: token });
+  assert.equal((await redirected.json()).library.name, first.name);
 });

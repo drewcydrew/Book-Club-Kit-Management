@@ -1,7 +1,7 @@
 import { useFonts } from 'expo-font';
-import { Redirect, Slot, usePathname } from 'expo-router';
+import { Redirect, router, Slot, useGlobalSearchParams, usePathname, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 import { NavigationGuardProvider } from '../components/navigation-guard';
 import { AccountPanelProvider } from '../components/shell/account-panel-state';
@@ -14,6 +14,8 @@ import { SharedProvider, useSharedStatus } from '../state/shared';
 import type { ViewScope } from '../state/api';
 import { AuthProvider, useAuth } from '../state/auth';
 import { LibraryServiceProvider, useLibraryService } from '../state/library-service';
+import { isRetiredLink } from '../state/member-link';
+import { MemberSessionProvider, useMemberSession } from '../state/member-session';
 
 const scopes: Record<string, ViewScope> = {
   '/': 'home', '/catalog': 'catalog', '/clubs': 'clubs',
@@ -21,17 +23,43 @@ const scopes: Record<string, ViewScope> = {
 };
 // /cycles is an old address that now opens Admin.
 const staffOnlyRoutes = ['/catalog', '/clubs', '/cycles', '/circulation', '/admin'];
+// Reachable before a library is open, and they load nothing from one.
+const openRoutes = ['/join', '/setup'];
+
+// The page last shown, kept above everything that restarts with the identity or library.
+const LastAddress = createContext<React.RefObject<string | null>>({ current: null });
+
+// A restart sends the router back to the first page that was opened. This returns to the page someone was on.
+function useKeptAddress() {
+  const lastRef = useContext(LastAddress);
+  const pathname = usePathname();
+  const query = new URLSearchParams(useGlobalSearchParams<Record<string, string>>()).toString();
+  const address = query ? `${pathname}?${query}` : pathname;
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!restored.current) {
+      restored.current = true;
+      if (lastRef.current && lastRef.current !== address) { router.replace(lastRef.current as Href); return; }
+    }
+    lastRef.current = address;
+  }, [address, lastRef]);
+}
 
 function SelectedShell() {
   const { person } = useSelection();
   const { service } = useLibraryService();
   const { user } = useAuth();
   const pathname = usePathname();
+  const params = useGlobalSearchParams<Record<string, string | string[]>>();
   const { saving } = useSharedStatus();
+  useKeptAddress();
   const member = person?.role === 'member';
-  if (!service && pathname !== '/' && !(pathname === '/admin' && user)) return <Redirect href="/" />;
-  const items = navItems({ hasPerson: !!person, member, signedIn: !!user });
-  return <AppShell items={items} library={service?.name ?? 'No library selected'} person={person ? `${person.name} · ${person.role}` : 'No user selected'} saving={saving}>
+  if (!service && pathname !== '/' && !openRoutes.includes(pathname)) {
+    // Redirecting at startup restarts this layout, so the address tells Home why someone with an old link is there.
+    return <Redirect href={!user && isRetiredLink(pathname, params) ? '/?link=old' : '/'} />;
+  }
+  const items = navItems({ hasPerson: !!person, member });
+  return <AppShell items={items} library={service?.name ?? 'Book Club Paradise'} person={person ? person.name : user ? user.email ?? 'Signed in' : 'Not signed in'} saving={saving}>
     <Slot />
   </AppShell>;
 }
@@ -43,17 +71,26 @@ function Shell() {
   // A member's Home shows their next meetings and loans, which come with the schedule.
   const scope = member && staffOnlyRoutes.includes(pathname) ? 'preferences' : member && pathname === '/' ? 'schedule' : scopes[pathname] ?? 'home';
   return <SharedProvider key={`${person?.id ?? ''}:${person?.role ?? ''}`} personId={person?.id ?? ''} scope={scope}
-    enabled={!(pathname === '/' && person && person.role !== 'member')}>
+    enabled={!openRoutes.includes(pathname) && !(pathname === '/' && person && person.role !== 'member')}>
     <SelectedShell />
   </SharedProvider>;
 }
 
-function AuthenticatedLayout() {
+// Everything below restarts when the identity changes, so nothing one person loaded is left for the next.
+function IdentityLayout() {
   const { user, loading } = useAuth();
+  const member = useMemberSession();
+  const lastAddress = useRef<string | null>(null);
+  if (loading || member.loading) return <LoadingScreen message="Restoring session..." />;
+  return <LastAddress value={lastAddress}>
+    <LibraryServiceProvider key={user?.uid ?? member.session?.token ?? 'guest'}><LibraryLayout /></LibraryServiceProvider>
+  </LastAddress>;
+}
+
+function LibraryLayout() {
   const library = useLibraryService();
-  if (loading) return <LoadingScreen message="Restoring session..." />;
-  if (library.loading) return <LoadingScreen message="Loading library services..." />;
-  return <SelectionProvider key={`${user?.uid ?? 'guest'}:${library.service?.id ?? ''}`}><NavigationGuardProvider><Shell /></NavigationGuardProvider></SelectionProvider>;
+  if (library.loading) return <LoadingScreen message="Loading your library..." />;
+  return <SelectionProvider key={library.service?.id ?? ''}><NavigationGuardProvider><Shell /></NavigationGuardProvider></SelectionProvider>;
 }
 
 function ThemedApp() {
@@ -63,7 +100,7 @@ function ThemedApp() {
   if (Platform.OS !== 'web' && !loaded && !fontError) return null;
   return <>
     <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-    <AccountPanelProvider><AuthProvider><LibraryServiceProvider><AuthenticatedLayout /></LibraryServiceProvider></AuthProvider></AccountPanelProvider>
+    <AccountPanelProvider><AuthProvider><MemberSessionProvider><IdentityLayout /></MemberSessionProvider></AuthProvider></AccountPanelProvider>
   </>;
 }
 

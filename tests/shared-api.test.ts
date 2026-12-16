@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seed } from '../src/domain/seed';
 import {
-  activatePlan, ApiError, createPlan, duplicatePlan, openVoting, previewActivation, savePlan, validateDraft, deleteClub, deleteCycle, deleteUser, finalizeRanking, loadEnrolment, loadLeaderReview, loadShared, loadUsers, loadView, previewClubDeletion, saveBallot, saveEvent,
-  saveHistory, saveMemberships, saveSchedule, saveSettings, saveUser, previewKitLabelDeletion, setApiAuthentication, setApiLibraryService,
+  activatePlan, ApiError, createPlan, duplicatePlan, openVoting, previewActivation, savePlan, validateDraft, deleteClub, deleteCycle, deleteUser, finalizeRanking, loadLeaderReview, loadShared, loadUsers, loadView, previewClubDeletion, saveBallot, saveEvent,
+  saveHistory, saveMemberships, saveSchedule, saveSettings, saveUser, previewKitLabelDeletion, setApiAuthentication, setApiLibraryService, setApiMemberSession,
 } from '../src/state/api';
 
 const demo = seed();
@@ -50,6 +50,37 @@ test('authenticated requests attach tokens only over secure API connections', as
   }
 });
 
+test('a member session is sent when no account is signed in, and ends when the server refuses it', async () => {
+  const oldUrl = process.env.EXPO_PUBLIC_API_URL;
+  const oldFetch = globalThis.fetch;
+  process.env.EXPO_PUBLIC_API_URL = 'https://demo.example';
+  const sent: (string | null)[] = [];
+  let status = 200;
+  let ended = '';
+  globalThis.fetch = async (_input, init) => {
+    sent.push(new Headers(init?.headers).get('Authorization'));
+    return new Response(JSON.stringify(status === 200 ? demo.people : { error: 'Join again.' }), { status });
+  };
+  try {
+    setApiMemberSession({ token: 'member-token', onEnded: (message) => { ended = message; } });
+    await loadUsers();
+    setApiAuthentication(async () => 'firebase-token', null);
+    await loadUsers();
+    assert.deepEqual(sent, ['Member member-token', 'Bearer firebase-token']);
+    status = 401;
+    await assert.rejects(loadUsers(), /Join again/);
+    assert.equal(ended, '');
+    setApiAuthentication(null, null);
+    await assert.rejects(loadUsers(), /Join again/);
+    assert.equal(ended, 'Join again.');
+  } finally {
+    setApiAuthentication(null, null);
+    setApiMemberSession(null);
+    globalThis.fetch = oldFetch;
+    if (oldUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL; else process.env.EXPO_PUBLIC_API_URL = oldUrl;
+  }
+});
+
 test('a pending request retains the library selected when it started', async () => {
   const oldUrl = process.env.EXPO_PUBLIC_API_URL;
   const oldFetch = globalThis.fetch;
@@ -83,22 +114,18 @@ test('bootstrap and scoped loaders request only the chosen resources and validat
     const path = new URL(String(input)).pathname;
     paths.push(path);
     const result = path === '/api/users' ? demo.people :
-      path.endsWith('/enrolment') ? [{ id: 'c1', name: 'Club', revision: 0, enrolled: true }] :
-        path.endsWith('/review') ? [demo.ballots[0]] : { ...payload, people: [demo.people.find((person) => person.id === 'p3')] };
+      path.endsWith('/review') ? [demo.ballots[0]] : { ...payload, people: [demo.people.find((person) => person.id === 'p3')] };
     return new Response(JSON.stringify(result), { status: 200 });
   };
   try {
     assert.equal((await loadUsers()).length, demo.people.length);
     assert.equal((await loadView('p3', 'home')).people[0].id, 'p3');
-    assert.equal((await loadEnrolment('p3'))[0].enrolled, true);
     const ballot = demo.ballots[0];
     assert.deepEqual(await loadLeaderReview('p3', ballot.clubId, ballot.cycleId), [ballot]);
-    assert.deepEqual(paths, ['/api/users', '/api/users/p3/views/home', '/api/users/p3/enrolment',
+    assert.deepEqual(paths, ['/api/users', '/api/users/p3/views/home',
       `/api/users/p3/clubs/${ballot.clubId}/cycles/${ballot.cycleId}/review`]);
     await assert.rejects(loadView('p4', 'home'), /invalid user/);
     await assert.rejects(loadLeaderReview('p3', 'other', ballot.cycleId), /invalid leader review/);
-    globalThis.fetch = async () => new Response(JSON.stringify([{ id: 'c1', name: 'Club', revision: -1, enrolled: true }]), { status: 200 });
-    await assert.rejects(loadEnrolment('p3'), /invalid enrolment/);
   } finally {
     globalThis.fetch = oldFetch;
     if (oldUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL; else process.env.EXPO_PUBLIC_API_URL = oldUrl;

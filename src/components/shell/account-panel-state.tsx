@@ -3,7 +3,7 @@ import React, { createContext, useContext, useMemo, useState } from 'react';
 type AccountPanelState = { open: boolean; show: () => void; close: () => void };
 const Context = createContext<AccountPanelState | null>(null);
 
-// Kept above everything that restarts when the library or user changes, so choosing a library leaves the panel open for choosing a user.
+// Kept above everything that restarts when the library or user changes, so switching doesn't reset the panel halfway through.
 export function AccountPanelProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const value = useMemo(() => ({ open, show: () => setOpen(true), close: () => setOpen(false) }), [open]);

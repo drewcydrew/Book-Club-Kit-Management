@@ -72,6 +72,7 @@ export type WriteHandler = (request: http.IncomingMessage, response: http.Server
 export function createApi(built: Built, { write, draft }: { write?: WriteHandler; draft?: () => unknown } = {}) {
   return function handleApi(request: http.IncomingMessage, response: http.ServerResponse, pathname: string) {
     if (request.method !== 'GET' && write?.(request, response, pathname)) return undefined;
+    if (request.method === 'POST' && /^\/api\/clubs\/[^/]+\/access-code$/.test(pathname)) return json(response, 200, { code: 'READ5-B00KS' });
     if (request.method !== 'GET') {
       mutations.push(`${request.method} ${pathname}`);
       return json(response, 405, { error: 'Read-only fixture server.' });
@@ -81,10 +82,6 @@ export function createApi(built: Built, { write, draft }: { write?: WriteHandler
     if (pathname === '/api/session') return json(response, 200, admin);
     if (pathname === '/api/users') return json(response, 200, built.shared.people);
     if (parts[1] === 'users' && parts[3] === 'views') return json(response, 200, viewFor(built, decodeURIComponent(parts[2])));
-    if (parts[1] === 'users' && parts[3] === 'enrolment') {
-      const own = new Set(built.shared.memberships.filter((item) => item.personId === decodeURIComponent(parts[2])).map((item) => item.clubId));
-      return json(response, 200, built.shared.clubs.map((club) => ({ id: club.id, name: club.name, revision: 1, enrolled: own.has(club.id) })));
-    }
     if (pathname === '/api/club-schedules') return json(response, 200, built.shared.clubs.map((club) => ({ id: club.id, name: club.name, branch: club.branch })));
     if (parts[1] === 'club-schedules' && parts[2]) {
       const schedule = clubSchedule(built, decodeURIComponent(parts[2]));
@@ -214,8 +211,18 @@ export async function waitFor(client: Client, expression: string, label: string)
   throw new Error(`Timed out waiting for ${label}. Page text: ${text.slice(0, 400)}`);
 }
 
+// `serviceId` and `personId` in an address name who to open it as. The app itself only knows members by a session from
+// a club code, so one is made up here and the two are dropped. It is ignored while an administrator is signed in.
 export async function open(client: Client, url: string) {
-  await client.send('Page.navigate', { url });
+  const target = new URL(url);
+  const personId = target.searchParams.get('personId');
+  target.searchParams.delete('serviceId');
+  target.searchParams.delete('personId');
+  if (personId) {
+    const session = JSON.stringify({ token: 'fixture-member', service: services[0], person: { id: personId, name: 'Member', role: 'member', revision: 1 } });
+    await evaluate(client, `localStorage.setItem('member-session', ${JSON.stringify(session)})`);
+  }
+  await client.send('Page.navigate', { url: target.href });
   await waitFor(client, "document.readyState === 'complete'", 'page load');
 }
 

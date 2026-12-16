@@ -5,6 +5,7 @@ import { meetingRuleLabel, pickupOffsetLabel } from '../../domain/meeting-rule';
 import type { Club, Data } from '../../domain/model';
 import type { PickerOption } from '../../domain/search';
 import { makeStyles } from '../../theme/make-styles';
+import { ClubInvite } from '../access/club-invite';
 import { SearchPicker } from '../search-picker';
 import { Text } from '../text';
 import { TitleCover } from '../title-cover';
@@ -31,6 +32,7 @@ export function ClubDetail({ club, data, kitIds, kitOptions, staff, disabled, on
     <View style={styles.facts}>{facts.map(([label, value]) => <View key={label} style={styles.fact}>
       <Text style={styles.label}>{label}</Text><Text style={styles.value}>{value}</Text>
     </View>)}</View>
+    {staff && <PanelSection title="Share with members"><ClubInvite clubId={club.id} clubName={club.name} /></PanelSection>}
     <PanelSection title={`Members (${members.length})`}>
       {members.length === 0 && <Note>No members yet.</Note>}
       <View>{members.map((member) => <View key={member.personId} style={styles.row}>

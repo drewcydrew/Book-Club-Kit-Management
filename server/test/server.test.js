@@ -55,7 +55,7 @@ test('unavailable database returns a sanitized error', async (t) => {
     if (previous === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = previous;
   });
   await once(server, 'listening');
-  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/users`);
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/users`, { headers: { Authorization: 'Member any-token' } });
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { error: 'Database unavailable.' });
 });

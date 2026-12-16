@@ -147,22 +147,10 @@ async function loadView(c, personId, view) {
 router.get('/users/:personId/views/:view', async (req, res) => {
   const personId = id(req.params.personId, 'personId');
   const data = await withTransaction(async (c) => {
-    if (!req.auth) await require('../auth').requireDemoMember(personId, c);
+    if (req.member) await require('../auth').requireMember(personId, c);
     return loadView(c, personId, req.params.view);
   }, { readOnly: true });
   res.json(data);
-});
-
-router.get('/users/:personId/enrolment', async (req, res) => {
-  const personId = id(req.params.personId, 'personId');
-  const clubs = await withTransaction(async (c) => {
-    const person = await one(c, 'SELECT role FROM people WHERE id=$1', [personId], 'User');
-    if (person.role !== 'member') throw new HttpError(409, 'Enrolment is unavailable for this user. Refresh the user list.');
-    return (await c.query(`SELECT c.id,c.name,COALESCE(v.revision,0) AS revision,
-      EXISTS (SELECT 1 FROM memberships m WHERE m.club_id=c.id AND m.person_id=$1) AS enrolled
-      FROM clubs c LEFT JOIN membership_versions v ON v.club_id=c.id WHERE c.archived_at IS NULL ORDER BY c.id`, [personId])).rows;
-  }, { readOnly: true });
-  res.json(clubs);
 });
 
 router.get('/users/:personId/clubs/:clubId/cycles/:cycleId/review', async (req, res) => {
@@ -170,7 +158,7 @@ router.get('/users/:personId/clubs/:clubId/cycles/:cycleId/review', async (req, 
   const clubId = id(req.params.clubId, 'clubId');
   const cycleId = id(req.params.cycleId, 'cycleId');
   const ballots = await withTransaction(async (c) => {
-    if (!req.auth) await require('../auth').requireDemoMember(personId, c);
+    if (req.member) await require('../auth').requireMember(personId, c);
     await one(c, 'SELECT 1 FROM memberships WHERE person_id=$1 AND club_id=$2 AND leader=true', [personId, clubId], 'Club leader');
     await one(c, 'SELECT id FROM cycles WHERE id=$1 AND voting_open', [cycleId], 'Plan open for voting');
     return loadBallots(c, ' WHERE b.club_id=$1 AND b.cycle_id=$2', [clubId, cycleId]);

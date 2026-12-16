@@ -39,7 +39,7 @@ function PreferencesContent() {
   const member = useMemberPreferences({ data, shared, person, cycle, club, isMember: !!club, isLeader, editable: !!voting?.open });
 
   if (!person || !cycle || !voting) return <WorkspacePage title="Preferences" banner={<LostChoices controller={member} />}>
-    <Note>{!person ? "No demo user is selected on this device. Choose a shared user on Home; no user is selected automatically."
+    <Note>{!person ? "Sign in on Home to see preferences."
       : staff ? "No plans yet. Create one in Admin, then open voting on it." : "No plan is open for voting at the moment."}</Note>
   </WorkspacePage>;
 
@@ -47,7 +47,7 @@ function PreferencesContent() {
 
   const change = (apply: () => void) => { member.resetContext(); apply(); };
   if (!club) return <WorkspacePage title="Preferences">
-    {clubs.length === 0 ? <Note>This user has no club memberships. Manage enrolment on Home.</Note> : <>
+    {clubs.length === 0 ? <Note>You aren’t in a club yet. Join one on Home with its code.</Note> : <>
       <Note>Choose a club. You have a separate ranking for each one.</Note>
       <ClubPicker clubs={clubs} isSelected={() => false} onPress={(value) => change(() => setClubId(value.id))} />
     </>}

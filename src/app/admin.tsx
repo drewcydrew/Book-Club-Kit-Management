@@ -3,10 +3,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
 import { useNavigationGuard } from '../components/navigation-guard';
 import { SearchPicker } from '../components/search-picker';
-import { LibraryServiceSetup } from '../components/library-service-setup';
+import { AccessCard } from '../components/access/access-card';
 import { MenuHost } from '../components/menu';
 import { PlansSection } from '../components/plans/plans-section';
-import { Action, Actions, Card, Field, Label, Note, Page, useUiStyles } from '../components/ui';
+import { Action, Actions, Card, Field, Label, Note, Page } from '../components/ui';
 import { id } from '../domain/logic';
 import type { Library, Person, Role } from '../domain/model';
 import type { PickerOption } from '../domain/search';
@@ -16,7 +16,6 @@ import { useStore } from '../state/store';
 import { ScreenGate } from '../components/screen-gate';
 import { useAuth } from '../state/auth';
 import { useLibraryService } from '../state/library-service';
-import { useSelection } from '../state/selection';
 import { makeStyles } from '../theme/make-styles';
 import { Message } from '../components/message';
 import { Text } from '../components/text';
@@ -30,19 +29,6 @@ function userSnapshot(name: string, role: Role) {
 }
 
 export default function Admin() {
-  const uiStyles = useUiStyles();
-  const { user } = useAuth();
-  const { service } = useLibraryService();
-  const { person, loading, error, refreshUsers } = useSelection();
-  if (user && (!service || !person)) return <ScrollView keyboardShouldPersistTaps="handled">
-    <View style={uiStyles.page}>
-      <Text accessibilityRole="header" style={uiStyles.heading}>Admin</Text>
-      <LibraryServiceSetup />
-      {service && loading && <Note>Loading administrator access...</Note>}
-      {service && error && <><Message>{error}</Message>
-        <Action title="Retry" onPress={() => { void refreshUsers().catch(() => undefined); }} /></>}
-    </View>
-  </ScrollView>;
   return <ScreenGate staffOnly><MenuHost><AdminContent /></MenuHost></ScreenGate>;
 }
 
@@ -61,7 +47,7 @@ function AdminContent() {
   const person = data.people.find((p) => p.id === data.selectedPersonId);
   const managed = data.people.find((p) => p.id === managedId);
   const canManage = person?.role === 'admin';
-  const personOptions = useMemo<PickerOption[]>(() => data.people.map((value) => ({ id: value.id, label: `${value.name} · ${value.firebaseManaged ? 'Firebase account' : value.role}`, detail: value.role, group: value.role })), [data.people]);
+  const personOptions = useMemo<PickerOption[]>(() => data.people.map((value) => ({ id: value.id, label: `${value.name} · ${value.firebaseManaged ? 'account' : value.role}`, detail: value.role, group: value.role })), [data.people]);
   const navigationGuard = useNavigationGuard();
   const [formOpen, setFormOpen] = useState(false);
   const [formError, setFormError] = useState('');
@@ -121,7 +107,7 @@ function AdminContent() {
   }
 
   function savePerson() {
-    if (!userName.trim()) { setFormError('Enter a fictional user name.'); return; }
+    if (!userName.trim()) { setFormError('Enter a name.'); return; }
     const value = editing
       ? { id: editing.id, name: userName.trim(), role: userRole, revision: editing.revision }
       : { id: id(), name: userName.trim(), role: userRole };
@@ -130,7 +116,7 @@ function AdminContent() {
       .then(() => {
         setFormOpen(false);
         setEditing(null);
-        setMessage(editing ? 'Shared user updated.' : 'Shared user created.');
+        setMessage(editing ? 'Saved.' : 'Member added.');
       })
       .catch((error: unknown) => setFormError(error instanceof Error ? error.message : 'Unable to save user.'));
   }
@@ -149,29 +135,29 @@ function AdminContent() {
     {person && <PlansSection data={data} admin={false} />}
     <Card>
       <Label>Users and lending settings</Label>
-      <Note>{person ? 'Only administrators can change these. Sign in from Account settings, at the top right, with an administrator account.' : 'Choose a user on Home.'}</Note>
+      <Note>{person ? 'Only administrators can change these.' : 'Sign in on Home.'}</Note>
     </Card>
     {message ? <Text>{message}</Text> : null}
   </Page>;
 
   return <Page title="Admin">
     <PlansSection data={data} admin />
-    {user && <LibraryServiceSetup />}
+    {user && <AccessCard />}
     <Card>
-      <Label>Shared users · {data.people.length} users</Label>
-      <Note>Demo roles do not grant sign-in access.</Note>
-      <Actions><Action tone="primary" title="Add user" disabled={busy} onPress={() => openUserForm()} /></Actions>
-      <SearchPicker label="Shared user" options={personOptions} selectedId={managedId} groups={roleGroups} summary="Select a user to edit or delete" disabled={busy}
+      <Label>Members and staff · {data.people.length}</Label>
+      <Note>Everyone who votes or works in this library. Members appear here when they join with a club’s code.</Note>
+      <Actions><Action tone="primary" title="Add member" disabled={busy} onPress={() => openUserForm()} /></Actions>
+      <SearchPicker label="Person" options={personOptions} selectedId={managedId} groups={roleGroups} summary="Select someone to edit or delete" disabled={busy}
         onSelect={(value) => { setManagedId(value); setDeleting(null); }} />
       {managed && <Actions>
-        {managed.firebaseManaged ? <Note>Firebase accounts are managed in Firebase.</Note> : <Action title="Edit" disabled={busy} onPress={() => openUserForm(managed)} />}
+        {managed.firebaseManaged ? <Note>This person signs in with an account. Manage it under People with access.</Note> : <Action title="Edit" disabled={busy} onPress={() => openUserForm(managed)} />}
         {!managed.firebaseManaged && <Action tone="danger" title="Delete" disabled={busy} onPress={() => setDeleting(managed)} />}
       </Actions>}
       {deleting && <><Note>Delete {deleting.name}? Existing preferences, memberships and history may restrict deletion.</Note>
         <Actions><Action tone="danger" title="Confirm delete" onPress={() => removePerson(deleting)} /><Action title="Cancel" onPress={() => setDeleting(null)} /></Actions></>}
     </Card>
     {formOpen && <Modal transparent visible onRequestClose={confirmDiscard ? () => { setConfirmDiscard(false); setPendingNavigation(null); } : closeUserForm}
-      accessibilityLabel={editing ? 'Edit user' : 'Add user'}>
+      accessibilityLabel={editing ? 'Edit person' : 'Add member'}>
       <KeyboardAvoidingView style={modalStyles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={modalStyles.dialog}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={modalStyles.content}>
@@ -180,11 +166,13 @@ function AdminContent() {
               <Actions><Action tone="danger" title="Discard changes" onPress={discardUserForm} />
                 <Action title="Keep editing" onPress={() => { setConfirmDiscard(false); setPendingNavigation(null); }} /></Actions>
             </> : <>
-              <Label>{editing ? 'Edit shared user' : 'Add shared user'}</Label>
-              <Field editable={!busy} label={editing ? 'Edit user name' : 'New fictional user name'} value={userName} onChangeText={setUserName} />
-              <Label>Demo role</Label><Actions>{roles.map((role) => <Action key={role} disabled={busy} selected={userRole === role} title={role} onPress={() => setUserRole(role)} />)}</Actions>
+              <Label>{editing ? `Edit ${editing.name}` : 'Add member'}</Label>
+              <Field editable={!busy} label="Name" value={userName} onChangeText={setUserName} />
+              {editing && editing.role !== 'member' && <><Label>Role</Label>
+                <Note>Only members can join with a club’s code. Staff need an account.</Note>
+                <Actions>{roles.map((role) => <Action key={role} disabled={busy} selected={userRole === role} title={role} onPress={() => setUserRole(role)} />)}</Actions></>}
               {formError ? <Text accessibilityRole="alert" style={modalStyles.error}>{formError}</Text> : null}
-              <Actions><Action tone="primary" title={editing ? 'Save user' : 'Create user'} disabled={busy} onPress={savePerson} />
+              <Actions><Action tone="primary" title={editing ? 'Save' : 'Add member'} disabled={busy} onPress={savePerson} />
                 <Action title="Cancel" disabled={busy} onPress={closeUserForm} /></Actions>
             </>}
           </ScrollView>
@@ -217,23 +205,23 @@ function LibraryServiceDeletion({ serviceId }: { serviceId: string }) {
     setBusy(true); setMessage('');
     void library.remove(preview).then(() => router.replace('/')).catch((error: unknown) => {
       setPreview(null);
-      setMessage(`${error instanceof Error ? error.message : 'Unable to delete the service.'} Refresh the service list and review again before retrying.`);
+      setMessage(`${error instanceof Error ? error.message : 'Unable to delete the library.'} Refresh and review again before retrying.`);
     }).finally(() => setBusy(false));
   }
 
-  return <Card><Label>Delete this library service</Label>
-    <Note>Permanently deletes its titles, kits, clubs, members, votes, schedules and circulation history. Only a backup can recover them. Firebase accounts are kept.</Note>
-    {!preview ? <Action title="Review service deletion" tone="danger" disabled={busy || saving} onPress={loadPreview} /> : <>
-      <Note>Deleting {preview.service.name} can remove active loan information and is not a production-safe circulation workflow.</Note>
+  return <Card><Label>Delete this library</Label>
+    <Note>Permanently deletes its titles, kits, clubs, members, votes, schedules and circulation history. Only a backup can recover them. Everyone loses access to it, but their accounts are kept.</Note>
+    {!preview ? <Action title="Review deletion" tone="danger" disabled={busy || saving} onPress={loadPreview} /> : <>
+      <Note>Deleting {preview.service.name} also removes the record of kits that are out on loan now.</Note>
       {Object.entries(preview.counts).filter(([, count]) => count > 0).map(([table, count]) =>
         <Text key={table}>{table.replace(/_/g, ' ')}: {count}</Text>)}
-      <Field label="Type the exact service name to delete" value={name} onChangeText={setName} editable={!busy} />
-      <Actions><Action title="Permanently delete service" tone="danger" disabled={busy || saving || name !== preview.service.name} onPress={remove} />
+      <Field label="Type the library’s exact name to delete it" value={name} onChangeText={setName} editable={!busy} />
+      <Actions><Action title="Permanently delete library" tone="danger" disabled={busy || saving || name !== preview.service.name} onPress={remove} />
         <Action title="Cancel deletion" disabled={busy} onPress={() => { setPreview(null); setName(''); }} /></Actions>
     </>}
     {message ? <Message accessibilityLiveRegion="polite">{message}</Message> : null}
-    {message ? <Action title="Refresh service list" disabled={busy} onPress={() => {
-      void library.refresh().then(() => setMessage('Service list refreshed.')).catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to refresh services.'));
+    {message ? <Action title="Refresh" disabled={busy} onPress={() => {
+      void library.refresh().then(() => setMessage('Refreshed.')).catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to refresh.'));
     }} /> : null}
   </Card>;
 }
@@ -254,16 +242,16 @@ function SharedLibrarySettings({ library }: { library: Library }) {
       return;
     }
     void shared.mutate(() => saveSettings({ ...library, name: name.trim(), branches: branchList, loanDays, bufferDays }))
-      .then(() => setMessage('Shared settings saved.'))
+      .then(() => setMessage('Settings saved.'))
       .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to save settings.'));
   }
-  return <Card><Label>Shared library and lending settings</Label>
+  return <Card><Label>Library and lending settings</Label>
     <Note>Existing assignments keep their loan dates. If a longer buffer conflicts with the active plan, change those meetings in Schedule first.</Note>
     <Field label="Library name" value={name} onChangeText={setName} />
     <Field label="Branches (comma separated)" value={branches} onChangeText={setBranches} />
     <Field label="Loan length in days" value={loan} onChangeText={setLoan} />
     <Field label="Turnaround buffer in days" value={buffer} onChangeText={setBuffer} />
-    <Action tone="primary" title="Save shared settings" disabled={shared.saving} onPress={save} />
+    <Action tone="primary" title="Save settings" disabled={shared.saving} onPress={save} />
     {message ? <Text>{message}</Text> : null}
   </Card>;
 }

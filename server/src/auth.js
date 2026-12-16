@@ -1,6 +1,7 @@
 const { getApps, initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { randomUUID } = require('node:crypto');
+const { findMemberSession } = require('./access');
 const { getPool } = require('./db');
 const { HttpError } = require('./http');
 const { firebaseOptions } = require('./firebase-config');
@@ -22,56 +23,88 @@ async function verifyToken(token) {
   }
 }
 
+// The only routes reachable without signing in. Both need an access code.
 function isPublicRoute(method, path) {
-  if (method === 'GET') return [
-    /^\/library-services$/i,
-    /^\/users$/i,
-    /^\/users\/[^/]+\/views\/(?:home|preferences|schedule)$/i,
-    /^\/users\/[^/]+\/enrolment$/i,
-    /^\/users\/[^/]+\/clubs\/[^/]+\/cycles\/[^/]+\/review$/i,
-    /^\/club-schedules(?:\/[^/]+)?$/i,
-    /^\/covers$/i,
-    /^\/titles\/[^/]+\/discussion-notes$/i,
-  ].some((pattern) => pattern.test(path));
-  if (method === 'PUT' || method === 'DELETE') {
-    if (/^\/users\/[^/]+\/clubs\/[^/]+$/i.test(path)) return true;
-    if (method === 'PUT' && /^\/cycles\/[^/]+\/clubs\/[^/]+\/ballots\/[^/]+$/i.test(path)) return true;
-    if (method === 'PUT' && /^\/cycles\/[^/]+\/clubs\/[^/]+\/ranking$/i.test(path)) return true;
-  }
-  return false;
+  return method === 'POST' && /^\/(?:access-codes\/preview|member-sessions)$/i.test(path);
 }
 
-function authenticate(verify = verifyToken) {
+// Everything a signed-in member can reach. Where a route names a person, it must be them.
+const memberRoutes = {
+  GET: [
+    /^\/member-session$/i,
+    /^\/users$/i,
+    /^\/users\/(?<person>[^/]+)\/views\/(?:home|preferences|schedule)$/i,
+    /^\/users\/(?<person>[^/]+)\/clubs\/[^/]+\/cycles\/[^/]+\/review$/i,
+    /^\/covers$/i,
+    /^\/titles\/[^/]+\/discussion-notes$/i,
+  ],
+  POST: [/^\/member-session\/clubs$/i],
+  PUT: [
+    /^\/cycles\/[^/]+\/clubs\/[^/]+\/ballots\/(?<person>[^/]+)$/i,
+    /^\/cycles\/[^/]+\/clubs\/[^/]+\/ranking$/i,
+  ],
+  DELETE: [
+    /^\/member-session$/i,
+    /^\/users\/(?<person>[^/]+)\/clubs\/[^/]+$/i,
+  ],
+};
+function memberMayUse(method, path, personId) {
+  return (memberRoutes[method] ?? []).some((pattern) => {
+    const match = pattern.exec(path);
+    if (!match) return false;
+    const person = match.groups?.person;
+    if (person === undefined) return true;
+    try { return decodeURIComponent(person) === personId; } catch { return false; }
+  });
+}
+
+// Sets req.auth for a Firebase account, or req.member for a device that joined with a club code.
+function authenticate(verify = verifyToken, findMember = findMemberSession) {
   return async (req, _res, next) => {
     const header = req.get('Authorization');
+    const path = req.path.replace(/\/+$/, '') || '/';
     if (header) {
-      const match = /^Bearer ([^\s]+)$/i.exec(header);
+      const match = /^(Bearer|Member) ([^\s]+)$/i.exec(header);
       if (!match) throw new HttpError(401, 'A valid bearer token is required.');
-      req.auth = await verify(match[1]);
-    } else if (!isPublicRoute(req.method, req.path.replace(/\/+$/, '') || '/')) {
+      if (match[1].toLowerCase() === 'bearer') {
+        req.auth = await verify(match[2]);
+      } else {
+        const member = await findMember(match[2]);
+        if (!member) {
+          if (isPublicRoute(req.method, path)) return next();
+          throw new HttpError(401, 'You have been signed out. Use your club’s code to join again.');
+        }
+        if (!isPublicRoute(req.method, path) && !memberMayUse(req.method, path, member.personId)) {
+          throw new HttpError(403, 'Members can’t do this.');
+        }
+        req.member = member;
+      }
+    } else if (!isPublicRoute(req.method, path)) {
       throw new HttpError(401, 'Sign in to perform this action.');
     }
     next();
   };
 }
 
-async function requireDemoMember(personId, client = getPool()) {
+// A member session is tied to a person, whose role staff can change later. Only members may keep using one.
+async function requireMember(personId, client = getPool()) {
   const result = await client.query("SELECT 1 FROM people WHERE id=$1 AND role='member'", [personId]);
-  if (!result.rowCount) throw new HttpError(403, 'This demo action requires a member.');
+  if (!result.rowCount) throw new HttpError(403, 'This action requires a member.');
 }
 
-async function provisionPerson(uid) {
+// The person an account acts as in the selected library. Callers check the account has access first.
+async function provisionPerson({ uid, name, email }) {
   return transaction(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [uid]);
     const existing = await client.query(`SELECT p.id,p.name,p.role,p.revision,true AS "firebaseManaged"
       FROM firebase_identities f JOIN people p ON p.id=f.person_id WHERE f.uid=$1`, [uid]);
     if (existing.rowCount) return existing.rows[0];
     const personId = randomUUID();
-    const result = await client.query(`INSERT INTO people(id,name,role) VALUES($1,'Firebase administrator','admin')
-      RETURNING id,name,role,revision,true AS "firebaseManaged"`, [personId]);
+    const result = await client.query(`INSERT INTO people(id,name,role) VALUES($1,$2,'admin')
+      RETURNING id,name,role,revision,true AS "firebaseManaged"`, [personId, (name?.trim() || email || 'Administrator').slice(0, 200)]);
     await client.query('INSERT INTO firebase_identities(uid,person_id) VALUES($1,$2)', [uid, personId]);
     return result.rows[0];
   });
 }
 
-module.exports = { authenticate, isPublicRoute, provisionPerson, requireDemoMember };
+module.exports = { authenticate, isPublicRoute, memberMayUse, provisionPerson, requireMember };

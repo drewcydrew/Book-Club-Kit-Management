@@ -51,6 +51,7 @@ test('title labels and legacy kit edits remain atomic and revision-safe', { skip
   t.after(async () => { if (server) await new Promise((resolve) => server.close(resolve)); await pool.end(); await admin.query(`DROP SCHEMA "${schema}" CASCADE`); await admin.end(); });
   await require('../src/migrate').migrate(pool);
   await require('../src/seed').seed(pool);
+  await require('../test-support/authenticated-app').grantTestAccess(pool);
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;

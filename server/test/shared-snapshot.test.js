@@ -23,6 +23,7 @@ test('shared snapshot keeps catalog, club revision and history consistent across
   });
   await require('../src/migrate').migrate(pool);
   await require('../src/seed').seed(pool);
+  await require('../test-support/authenticated-app').grantTestAccess(pool);
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;

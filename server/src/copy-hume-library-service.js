@@ -7,7 +7,9 @@ const MAX_NAME_LENGTH = 200;
 const MIGRATIONS_DIR = path.join(__dirname, '..', 'migrations');
 const TEXT_TYPES = new Set(['text', 'character varying']);
 // Checkpoints and working drafts hold ids inside JSON payloads that a copy would not remap, so a new service starts without them.
-const UNSHARED_TABLES = new Set(['library_services', 'schema_migrations', 'schedule_checkpoints', 'cycle_working_drafts']);
+const UNSHARED_TABLES = new Set(['library_services', 'schema_migrations', 'schedule_checkpoints', 'cycle_working_drafts',
+  // A copy starts with no access: nobody who can open Hume can open the copy until they are granted it.
+  'library_access', 'access_codes', 'member_sessions']);
 // Some databases have these links without foreign keys. Without them the copy would not remap the columns, and copied rows would collide with Hume's primary keys.
 const IMPLIED_FOREIGN_KEYS = [
   { child_table: 'kit_label_assignments', child_column: 'kit_id', parent_table: 'kits', parent_column: 'id' },
@@ -286,6 +288,7 @@ if (require.main === module) {
     .then((result) => {
       const total = Object.values(result.counts).reduce((sum, count) => sum + count, 0);
       console.log(`Created library service "${result.name}" (${result.id}) with ${total} rows across ${Object.keys(result.counts).length} tables.`);
+      console.log(`Nobody can open it yet. Grant access with: npm run grant-library-access -- --service ${result.id} --email <account email> --apply`);
     })
     .catch((error) => {
       console.error(error.message);

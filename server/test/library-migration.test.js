@@ -56,14 +56,16 @@ test('library migration preserves existing records and Firebase identities in Hu
 test('the API refuses database roles that bypass isolation', { skip: !enabled }, async (t) => {
   process.env.DATABASE_URL = databaseUrl;
   const { getPool } = require('../src/db');
-  const app = require('../src/app').createApp();
+  const app = require('../src/app').createApp(async () => ({ uid: 'bypass' }));
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));
     await getPool().end();
   });
-  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/library-services`);
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/library-services`, {
+    method: 'POST', headers: { Authorization: 'Bearer token', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Refused', branch: 'Main' }),
+  });
   assert.equal(response.status, 503);
   assert.match((await response.json()).error, /must not bypass row-level security/);
 });

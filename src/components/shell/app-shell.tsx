@@ -36,11 +36,11 @@ export function AppShell({ items, library, person, saving, children }: ShellProp
   const hidden = { accessibilityElementsHidden: account.open, importantForAccessibility: account.open ? 'no-hide-descendants' as const : 'auto' as const };
   const context = <View style={styles.context}>
     <Text numberOfLines={hasRail ? 1 : 2} style={styles.library}>{library}</Text>
-    <Text numberOfLines={2} style={styles.person}>{person} · Demo members are public</Text>
+    <Text numberOfLines={2} style={styles.person}>{person}</Text>
   </View>;
   const status = saving && <View accessibilityLiveRegion="polite" style={styles.saving}>
     <Spinner size="small" />
-    <Text style={styles.savingText}>Saving changes; wait before changing pages or users.</Text>
+    <Text style={styles.savingText}>Saving changes; wait before changing pages.</Text>
   </View>;
   // The page keeps one position in the tree, so crossing the breakpoint never remounts it and loses unsaved work.
   return <View style={[styles.shell, hasRail && styles.shellWide, { paddingTop: hasRail ? insets.top : 0, paddingLeft: insets.left, paddingRight: insets.right }]}>

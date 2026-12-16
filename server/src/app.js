@@ -1,12 +1,18 @@
 const express = require('express');
 const { errorHandler } = require('./http');
 const { authenticate, provisionPerson } = require('./auth');
+const { grantAccess, listLibraries, requireAccess } = require('./access');
 const { getPool, withLibraryService, withTransaction } = require('./db');
 const { HttpError, object, text } = require('./http');
+const { rateLimit } = require('./rate-limit');
+const accessCodes = require('./routes/access-codes');
+const libraryServices = require('./routes/library-services');
 const { randomUUID } = require('node:crypto');
 
 function createApp(verifyToken) {
 const app = express();
+// How many proxies sit in front of the API (one on Render), so wrong codes are counted per visitor.
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
 
 app.use((request, response, next) => {
   const origin = request.get('Origin');
@@ -26,6 +32,7 @@ app.post('/api/cycles/:cycleId/duplicate', express.json({ limit: '2mb' }));
 app.put('/api/cycles/:cycleId/schedule', express.json({ limit: '2mb' }));
 app.post('/api/cycles/:cycleId/schedule/validate', express.json({ limit: '2mb' }));
 app.put('/api/cycles/:cycleId/draft', express.json({ limit: '2mb' }));
+app.post('/api/library-services/setup', express.json({ limit: '1mb' }));
 app.use(express.json({ limit: '64kb' }));
 
 app.get('/health', (_request, response) => {
@@ -40,9 +47,19 @@ app.use('/api', async (_request, _response, next) => {
   }
   next();
 });
-app.get('/api/library-services', async (_request, response) => {
-  const result = await getPool().query('SELECT id,name FROM library_services ORDER BY lower(name),id');
-  response.json(result.rows);
+app.use('/api', accessCodes.open);
+app.use('/api', require('./routes/covers'));
+// Book lookups don't depend on a library, and setup needs them before one exists.
+const lookups = rateLimit({ max: 60, windowMs: 60 * 1000, message: 'Too many searches. Wait a minute and try again.' });
+app.use(['/api/isbn-lookup', '/api/isbn-search'], (request, _response, next) => {
+  lookups.check(request.auth.uid);
+  lookups.add(request.auth.uid);
+  next();
+});
+app.use('/api', require('./routes/isbn-lookup'));
+app.use('/api', require('./routes/isbn-search'));
+app.get('/api/library-services', async (request, response) => {
+  response.json(await listLibraries(request.auth.uid));
 });
 app.post('/api/library-services', async (request, response) => {
   const body = object(request.body);
@@ -51,36 +68,36 @@ app.post('/api/library-services', async (request, response) => {
   const serviceId = randomUUID();
   const service = await withLibraryService(serviceId, () =>
     withTransaction(async (client) => {
+      await libraryServices.checkLibraryLimit(client, request.auth.uid);
       const created = await client.query('INSERT INTO library_services(id,name,created_by) VALUES($1,$2,$3) RETURNING id,name',
         [serviceId, name, request.auth.uid]);
       await client.query('INSERT INTO lending_settings(name,branches,loan_days,buffer_days) VALUES($1,$2,28,3)', [name, [branch]]);
+      await grantAccess(client, { uid: request.auth.uid, email: request.auth.email ?? null, serviceId, grantedBy: 'creator' });
       return created.rows[0];
     }, { allowMissingService: true }));
   response.status(201).json(service);
 });
-app.use('/api', require('./routes/library-services'));
+app.use('/api', libraryServices.router);
+// Everything after this runs inside one library: the one a member joined, or one the account can open.
 app.use('/api', async (request, _response, next) => {
-  if (request.method === 'GET' && request.path === '/covers') return next();
-  const serviceId = request.get('X-Library-Service-Id');
+  const serviceId = request.member?.serviceId ?? request.get('X-Library-Service-Id');
   if (!serviceId || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$/.test(serviceId)) {
     throw new HttpError(400, 'Select a library service.');
   }
-  const found = await getPool().query('SELECT 1 FROM library_services WHERE id=$1', [serviceId]);
-  if (!found.rowCount) throw new HttpError(404, 'Library service not found.');
+  if (!request.member) await requireAccess(request.auth.uid, serviceId);
+  request.serviceId = serviceId;
   withLibraryService(serviceId, next);
 });
 app.get('/api/session', async (request, response) => {
-  response.json(await provisionPerson(request.auth.uid));
+  response.json(await provisionPerson(request.auth));
 });
 
-app.use('/api/titles', require('./routes/titles'));
+app.use('/api/titles', require('./routes/titles').router);
 app.use('/api/kits', require('./routes/kits'));
 app.use('/api/kit-labels', require('./routes/kit-labels'));
 app.use('/api/clubs', require('./routes/clubs'));
 app.use('/api', require('./routes/club-kits'));
-app.use('/api', require('./routes/covers'));
-app.use('/api', require('./routes/isbn-lookup'));
-app.use('/api', require('./routes/isbn-search'));
+app.use('/api', accessCodes.scoped);
 app.use('/api', require('./routes/users'));
 app.use('/api', require('./routes/scoped'));
 app.use('/api', require('./routes/cycles').router);

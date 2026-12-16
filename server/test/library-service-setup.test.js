@@ -26,26 +26,40 @@ test('guided setup and deletion are atomic, scoped and retry-safe', { skip: !ena
   });
   const setup = {
     requestId: randomUUID(), name: 'Test library', branches: ['Main'],
-    cycle: { name: 'Test cycle', deadline: '2099-01-01', startsOn: '2099-02-01', endsOn: '2099-12-31' },
     titles: [{ name: 'Fictional title', author: 'Fictional author', isbn: '', copies: 10 }],
-    club: { name: 'Test club', branch: 'Main', size: 10 }, member: { name: 'Fictional member' },
+    clubs: [{ id: randomUUID(), name: 'Test club', branch: 'Main', size: 10, meetingWeekday: 2, meetingOccurrence: -1 }],
+  };
+  const slot = { id: randomUUID(), clubId: setup.clubs[0].id, month: '2099-02', meeting: null };
+  setup.plan = { name: 'Test plan', startsOn: '2099-02-01', endsOn: '2099-12-31', deadline: '2099-01-01', openVoting: true, slots: [slot] };
+  // Ids are unique across libraries, so a second library needs its own.
+  const other = (changes = {}) => {
+    const clubId = randomUUID();
+    return { ...setup, requestId: randomUUID(), clubs: [{ ...setup.clubs[0], id: clubId }],
+      plan: { ...setup.plan, slots: [{ ...slot, id: randomUUID(), clubId }] }, ...changes };
   };
   assert.equal((await call('/library-services/setup', { method: 'POST', auth: false, body: setup })).status, 401);
-  assert.equal((await call('/library-services/setup', { method: 'POST', body: { ...setup, titles: [] } })).status, 400);
-  assert.equal((await call('/library-services/setup', { method: 'POST', body: {
-    ...setup, cycle: { ...setup.cycle, deadline: '2099-12-31' },
-  } })).status, 400);
+  for (const bad of [{ titles: [] }, { branches: [] }, { clubs: [] }, { clubs: [{ ...setup.clubs[0], branch: 'Elsewhere' }] },
+    { plan: { ...setup.plan, deadline: null } }, { plan: { ...setup.plan, deadline: '2000-01-01' } },
+    { plan: { ...setup.plan, slots: [{ ...slot, clubId: 'another-club' }] } }]) {
+    assert.equal((await call('/library-services/setup', { method: 'POST', body: { ...setup, ...bad } })).status, 400, JSON.stringify(bad));
+  }
   const firstResponse = await call('/library-services/setup', { method: 'POST', body: setup });
   assert.equal(firstResponse.status, 201);
   const first = await firstResponse.json();
+  assert.equal(first.clubs.length, 1);
+  assert.match(first.clubs[0].code, /^[0-9A-Z]{5}-[0-9A-Z]{5}$/);
   const retry = await call('/library-services/setup', { method: 'POST', body: setup });
   assert.equal(retry.status, 200);
   assert.deepEqual(await retry.json(), first);
   assert.equal((await call('/library-services/setup', { method: 'POST', body: { ...setup, name: 'Changed' } })).status, 409);
   assert.deepEqual(await (await call(`/library-services/setup/${setup.requestId}`)).json(), first);
-  const secondResponse = await call('/library-services/setup', { method: 'POST', body: { ...setup, requestId: randomUUID(), name: 'Other library' } });
+  const secondResponse = await call('/library-services/setup', { method: 'POST', body: other({ name: 'Other library' }) });
   assert.equal(secondResponse.status, 201);
   const second = await secondResponse.json();
+  const bare = await call('/library-services/setup', { method: 'POST', body: { ...setup, requestId: randomUUID(), titles: [], clubs: [], plan: null } });
+  assert.equal(bare.status, 201);
+  const bareService = await bare.json();
+  assert.deepEqual(bareService.clubs, []);
   await t.test('a waiting read rejects a service deleted before its lock is acquired', async () => {
     const transientId = randomUUID();
     await pool.query('INSERT INTO library_services(id,name) VALUES($1,$2)', [transientId, 'Transient']);
@@ -70,7 +84,10 @@ test('guided setup and deletion are atomic, scoped and retry-safe', { skip: !ena
   assert.equal(kits.length, 1);
   assert.equal(kits[0].copies, 10);
   assert.match(kits[0].barcode, /^starter-/);
-  assert.equal(cycles[0].status, 'collecting');
+  assert.equal(cycles[0].votingOpen, true);
+  assert.deepEqual(cycles[0].slots.map(({ clubId, month }) => [clubId, month]), [[setup.clubs[0].id, '2099-02']]);
+  const club = (await (await call('/clubs', { service: first.id })).json())[0];
+  assert.deepEqual([club.meetingWeekday, club.meetingOccurrence], [2, -1]);
   assert.equal((await call(`/kits/${kits[0].id}/events`, { method: 'POST', service: first.id,
     body: { action: 'reserved', at: '2099-01-01T00:00:00Z', notes: '', revision: kits[0].revision } })).status, 201);
   const previewPath = `/library-services/${first.id}/deletion-preview`;
@@ -127,6 +144,14 @@ test('guided setup and deletion are atomic, scoped and retry-safe', { skip: !ena
   assert.equal((await deleting).status, 204);
   assert.equal((await call('/kits', { service: first.id })).status, 404);
   assert.equal((await (await call('/kits', { service: second.id })).json()).length, 1);
-  const other = await (await call(`/library-services/${second.id}/deletion-preview`, { method: 'POST' })).json();
-  assert.equal((await call(`/library-services/${second.id}`, { method: 'DELETE', body: { name: second.name, token: other.token, acknowledge: true } })).status, 204);
+  const remove = async (service) => {
+    const { token } = await (await call(`/library-services/${service.id}/deletion-preview`, { method: 'POST' })).json();
+    assert.equal((await call(`/library-services/${service.id}`, { method: 'DELETE', body: { name: service.name, token, acknowledge: true } })).status, 204);
+  };
+  for (const service of [second, bareService]) await remove(service);
+  const made = [];
+  for (let index = 0; index < 5; index++) made.push(await (await call('/library-services', { method: 'POST', body: { name: 'Limit', branch: 'Main' } })).json());
+  assert.equal((await call('/library-services', { method: 'POST', body: { name: 'Limit', branch: 'Main' } })).status, 409);
+  assert.equal((await call('/library-services/setup', { method: 'POST', body: other() })).status, 409);
+  for (const service of made) await remove(service);
 });

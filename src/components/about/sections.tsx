@@ -48,7 +48,7 @@ export function Hero({ layout, onExplore }: { layout: Layout; onExplore: () => v
           <Pill variant="white" href="/" label="Try app" arrow stretch={narrow} />
           <Pill variant="outline" onPress={onExplore} label="See how it works" stretch={narrow} />
         </View>
-        <Text style={styles.heroNote}>Made for library staff. Explore it now with fictional demo data.</Text>
+        <Text style={styles.heroNote}>Made for library staff. Create an account and set up your library in minutes.</Text>
       </View>
       <View style={[styles.heroVisual, wide ? styles.heroVisualWide : styles.heroVisualStacked]}>
         <VideoCard shot={screenshots.promoVideo} video={promoVideo} />
@@ -136,10 +136,10 @@ export function Partner({ layout }: { layout: Layout }) {
 export function ClosingCta({ layout }: { layout: Layout }) {
   return <Container gutter={layout.gutter}>
     <View style={[styles.cta, layout.narrow && styles.ctaSmall]}>
-      <Heading level={2} style={[styles.ctaTitle, layout.narrow && styles.ctaTitleSmall]}>Take a look around</Heading>
-      <Text style={styles.ctaText}>Open the app, choose a library service and explore as a fictional demo member. Staff management features need an administrator sign-in.</Text>
+      <Heading level={2} style={[styles.ctaTitle, layout.narrow && styles.ctaTitleSmall]}>Set up your library</Heading>
+      <Text style={styles.ctaText}>Create an account, choose a few books and add your clubs. Then send each club its code, and members can start voting without an account of their own.</Text>
       <Pill variant="accent" href="/" label="Try app" arrow center />
-      <Text style={styles.ctaNote}>A public prototype. Demo members are publicly selectable, so use fictional data only and never enter real names or sensitive information.</Text>
+      <Text style={styles.ctaNote}>Your library is only visible to the people you invite and the members who have a club’s code.</Text>
     </View>
   </Container>;
 }

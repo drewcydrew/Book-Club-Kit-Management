@@ -1,40 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Data, Person } from '../src/domain/model';
-import { clubMembers, memberLinkUrl, readStartupLink, startingMember } from '../src/state/member-link';
+import { clubMembers, isRetiredLink, joinUrl, readCode } from '../src/state/member-link';
 
 const person = (id: string, name = id, role: Person['role'] = 'member'): Person => ({ id, name, role, revision: 1 });
 
-test('a shared link reads back as it was built', () => {
-  const url = new URL(memberLinkUrl('https://app.example', 'schedule', { serviceId: 'a&b', personId: 'p 1', clubId: 'c/1' }));
-  assert.equal(url.pathname, '/schedule');
-  assert.equal(url.searchParams.get('clubId'), 'c/1');
-  assert.deepEqual(readStartupLink(url.pathname, Object.fromEntries(url.searchParams)), { kind: 'member', link: { serviceId: 'a&b', personId: 'p 1' } });
-  assert.equal(memberLinkUrl('', 'preferences', { serviceId: 's', personId: 'p' }), '/preferences?serviceId=s&personId=p');
+test('a join link carries its code, and reads back as it was built', () => {
+  const url = new URL(joinUrl('https://app.example', 'ABCDE-12345'));
+  assert.equal(url.pathname, '/join');
+  assert.equal(readCode(url.searchParams.get('code') ?? undefined), 'ABCDE-12345');
+  assert.equal(joinUrl('', 'ABCDE-12345'), '/join?code=ABCDE-12345');
+  assert.equal(readCode(undefined), '');
+  assert.equal(readCode(['a', 'b']), '');
 });
 
-test('ordinary addresses are not links, and incomplete or repeated details are refused', () => {
-  assert.equal(readStartupLink('/schedule', {}), null);
-  assert.equal(readStartupLink('/schedule', { cycle: '2027' }), null);
-  assert.equal(readStartupLink('/catalog', { serviceId: 's', personId: 'p' }), null);
-  assert.deepEqual(readStartupLink('/schedule', { personId: 'p' }), { kind: 'invalid' });
-  assert.deepEqual(readStartupLink('/schedule', { serviceId: 's', personId: '' }), { kind: 'invalid' });
-  assert.deepEqual(readStartupLink('/schedule', { serviceId: ['s', 't'], personId: 'p' }), { kind: 'invalid' });
-  assert.deepEqual(readStartupLink('/preferences', { serviceId: 's' }), { kind: 'member', link: { serviceId: 's', personId: undefined } });
-});
-
-test('old club schedule links keep only their library', () => {
-  assert.deepEqual(readStartupLink('/club-schedule', { serviceId: 's', clubId: 'c' }), { kind: 'club', serviceId: 's' });
-  assert.deepEqual(readStartupLink('/club-schedule', { clubId: 'c' }), { kind: 'club', serviceId: undefined });
-  assert.equal(readStartupLink('/club-schedule', {}), null);
-});
-
-test('a device starts as the linked member, then the chosen one, then the remembered one', () => {
-  const people = [person('a'), person('b'), person('c'), person('staff', 'Staff', 'admin')];
-  assert.equal(startingMember(people, 'a', 'b', 'c'), 'a');
-  assert.equal(startingMember(people, undefined, 'b', 'c'), 'b');
-  assert.equal(startingMember(people, 'gone', '', 'c'), 'c');
-  assert.equal(startingMember(people, 'staff', '', 'gone'), '');
+test('links that named a library or member are recognised, and ordinary addresses are not', () => {
+  assert.equal(isRetiredLink('/schedule', { serviceId: 's', personId: 'p' }), true);
+  assert.equal(isRetiredLink('/preferences', { serviceId: 's' }), true);
+  assert.equal(isRetiredLink('/club-schedule', { clubId: 'c' }), true);
+  assert.equal(isRetiredLink('/schedule', { clubId: 'c' }), false);
+  assert.equal(isRetiredLink('/schedule', {}), false);
+  assert.equal(isRetiredLink('/catalog', { serviceId: 's', personId: 'p' }), false);
 });
 
 test('club members exclude staff and mark leaders', () => {

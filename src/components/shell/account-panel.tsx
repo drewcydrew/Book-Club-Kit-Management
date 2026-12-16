@@ -4,6 +4,7 @@ import { BackHandler, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../state/auth';
 import { useLibraryService } from '../../state/library-service';
+import { useMemberSession } from '../../state/member-session';
 import { useSelection } from '../../state/selection';
 import { useSharedStatus } from '../../state/shared';
 import { useHasRail } from '../../theme/layout';
@@ -11,8 +12,9 @@ import { makeStyles } from '../../theme/make-styles';
 import { Message } from '../message';
 import { useNavigationGuard } from '../navigation-guard';
 import { Text } from '../text';
-import { Action, Actions, Input, Label, Note } from '../ui';
-import { UserSelection } from '../user-selection';
+import { AuthForm } from '../access/auth-form';
+import { CodeEntry } from '../access/code-entry';
+import { Action, Actions, Note } from '../ui';
 import { PanelFrame, PanelSection, panelWidth } from '../workspace-page';
 import { useAccountPanel } from './account-panel-state';
 
@@ -52,17 +54,15 @@ export function AccountPanel() {
 }
 
 function AccountSettings() {
-  const { person, select, loading, error, refreshUsers } = useSelection();
+  const { person, loading, error, refreshUsers } = useSelection();
   const auth = useAuth();
+  const member = useMemberSession();
   const library = useLibraryService();
   const { saving } = useSharedStatus();
   const guard = useNavigationGuard();
   const { close } = useAccountPanel();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [changingLibrary, setChangingLibrary] = useState(false);
   const disabled = saving || busy;
 
   // The page behind may have unsaved work. Once someone agrees to discard it, they leave that page, so it is
@@ -76,64 +76,37 @@ function AccountSettings() {
       setBusy(true);
       setMessage('');
       void action().catch((reason: unknown) => {
-        setMessage(reason instanceof Error ? reason.message : 'Authentication failed.');
+        setMessage(reason instanceof Error ? reason.message : 'Something went wrong. Try again.');
       }).finally(() => setBusy(false));
     });
   }
-  const signIn = () => {
-    if (disabled || !email.trim() || !password || !auth.available) return;
-    run(async () => { await auth.signIn(email, password); setPassword(''); close(); });
-  };
-  const signOut = () => {
-    if (auth.user) run(async () => { await auth.signOut(); close(); router.navigate('/'); });
-    else leavePage(() => { select(''); close(); router.navigate('/'); });
-  };
-  const chooseUser = (personId: string) => leavePage(() => {
-    select(personId);
-    close();
-  });
-  const chooseLibrary = changingLibrary || !library.service || !!library.error;
+  const signOut = () => run(async () => { await (auth.user ? auth.signOut() : member.signOut()); close(); router.navigate('/'); });
+  const go = (action: () => void) => leavePage(() => { close(); action(); });
 
   return <>
-    {(auth.user || person) && <PanelSection title="Signed in">
+    {(auth.user || member.session) && <PanelSection title="Signed in">
       <View>
-        <Text style={{ fontWeight: '600' }}>{person?.name ?? auth.user?.email ?? 'Administrator'}</Text>
-        <Note>{auth.user ? `${person?.role ?? 'administrator'} · ${auth.user.email ?? 'Firebase user'}` : 'Demo member. Anyone can use this account, so use fictional data only.'}</Note>
+        <Text style={{ fontWeight: '600' }}>{person?.name ?? member.session?.person.name ?? auth.user?.email ?? 'Your account'}</Text>
+        <Note>{auth.user ? auth.user.email ?? 'Library staff' : `Member of ${library.service?.name ?? 'this library'}. To come back after signing out, use your club’s code and pick your name.`}</Note>
       </View>
-      {auth.user && loading && <Note>Loading administrator access...</Note>}
-      {auth.user && error && <><Message>{error}</Message><Action title="Retry" onPress={() => { void refreshUsers().catch(() => undefined); }} /></>}
+      {auth.user && library.service && loading && <Note>Opening your library...</Note>}
+      {error && <><Message>{error}</Message><Action title="Retry" onPress={() => { void refreshUsers().catch(() => undefined); }} /></>}
       <Actions><Action title="Sign out" disabled={disabled} onPress={signOut} /></Actions>
     </PanelSection>}
 
-    <PanelSection title="Library">
-      {library.service && <Text style={{ fontWeight: '600' }}>{library.service.name}</Text>}
-      {library.service && library.services.length > 1 && !library.error && <Actions><Action title={changingLibrary ? 'Keep this library' : 'Change library'} expanded={changingLibrary} disabled={disabled} onPress={() => setChangingLibrary(!changingLibrary)} /></Actions>}
-      {chooseLibrary && <>
-        <Note>Library names are public. Signed-in administrators can manage every library.</Note>
-        {library.error && <><Message>{library.error}</Message><Action title="Retry" onPress={() => { void library.refresh().catch(() => undefined); }} /></>}
-        {!library.error && library.services.length === 0 && <Note>No libraries are available yet.</Note>}
-        <Actions>{library.services.map((service) => <Action key={service.id} title={service.name} selected={library.service?.id === service.id} disabled={disabled}
-          onPress={() => {
-            if (service.id === library.service?.id) { setChangingLibrary(false); return; }
-            // Demo members choose a user next, so the panel stays open for them.
-            run(async () => { await library.select(service.id); setChangingLibrary(false); if (auth.user) close(); });
-          }} />)}</Actions>
-      </>}
-    </PanelSection>
-
-    {!auth.user && library.service && <PanelSection title={person ? 'Change demo user' : 'Use a demo user'}>
-      <UserSelection disabled={disabled} onSelect={chooseUser} />
+    {auth.user && <PanelSection title={library.services.length > 1 ? 'Your libraries' : 'Your library'}>
+      {library.error && <><Message>{library.error}</Message><Action title="Retry" onPress={() => { void library.refresh().catch(() => undefined); }} /></>}
+      {!library.error && library.services.length === 0 && <Note>You aren’t in a library yet.</Note>}
+      {library.services.length === 1 && <Text style={{ fontWeight: '600' }}>{library.services[0].name}</Text>}
+      {library.services.length > 1 && <Actions>{library.services.map((service) => <Action key={service.id} title={service.name} selected={library.service?.id === service.id} disabled={disabled}
+        onPress={() => { if (service.id !== library.service?.id) run(async () => { await library.select(service.id); close(); }); }} />)}</Actions>}
+      <Actions><Action title="Create a library" disabled={disabled} onPress={() => go(() => { library.clearCreated(); router.navigate('/setup'); })} /></Actions>
     </PanelSection>}
 
-    {!auth.user && <PanelSection title="Administrator sign-in">
-      <Label>Email</Label>
-      <Input accessibilityLabel="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" editable={!busy} />
-      <Label>Password</Label>
-      <Input accessibilityLabel="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" editable={!busy} onSubmitEditing={signIn} />
-      <Actions><Action title={busy ? 'Signing in...' : 'Sign in'} tone="primary" disabled={disabled || !email.trim() || !password || !auth.available} onPress={signIn} /></Actions>
-    </PanelSection>}
-    {(message || auth.error) && <Message accessibilityLiveRegion="polite">{message || auth.error}</Message>}
-    {saving && <Note>Wait for the shared change to finish before changing users.</Note>}
+    {!auth.user && <PanelSection title="Library staff"><AuthForm disabled={disabled} run={leavePage} onDone={close} /></PanelSection>}
+    <PanelSection title={auth.user ? 'Use an invite code' : member.session ? 'Join another club' : 'Use a code'}><CodeEntry run={go} /></PanelSection>
+    {message ? <Message accessibilityLiveRegion="polite">{message}</Message> : null}
+    {saving && <Note>Wait for the change to finish saving first.</Note>}
   </>;
 }
 

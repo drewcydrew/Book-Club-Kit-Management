@@ -129,7 +129,7 @@ function CirculationContent() {
     banner={message ? <Notice onDismiss={() => setMessage('')}>{message}</Notice> : null}>
     {navigationConfirmation}
     <KitTable rows={shown} openId={openId} onOpen={(kitId) => { if (kitId !== openId) show(kitId); }}
-      empty={rows.length ? 'No kits match.' : 'No shared kits are available. Staff can create kits in the Catalog, or an administrator can run the demo seed.'} />
+      empty={rows.length ? 'No kits match.' : 'No kits yet. Staff can add them in the Catalog.'} />
     <Modal transparent visible={!!leaving} onRequestClose={() => setLeaving(null)} accessibilityLabel="Discard unsaved changes"><DialogFrame>
       <Label>Discard unsaved changes?</Label><Note>Your notes or inspection have not been saved.</Note>
       <Actions><Action tone="danger" title="Discard changes" onPress={() => { const next = leaving; setLeaving(null); next?.(); }} /><Action title="Keep editing" onPress={() => setLeaving(null)} /></Actions>

@@ -1,8 +1,8 @@
 import {
-  onIdTokenChanged, signInWithEmailAndPassword, signOut, type User,
+  createUserWithEmailAndPassword, onIdTokenChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile, type User,
 } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { setApiAuthentication } from './api';
 import { createAuth } from './firebase-client';
 
@@ -12,8 +12,28 @@ type AuthState = {
   error: string | null;
   available: boolean;
   signIn: (email: string, password: string) => Promise<void>;
+  signUp: (name: string, email: string, password: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
+
+const messages: Record<string, string> = {
+  'auth/email-already-in-use': 'There is already an account with this email. Sign in instead.',
+  'auth/invalid-credential': 'The email or password isn’t right.',
+  'auth/wrong-password': 'The email or password isn’t right.',
+  'auth/user-not-found': 'The email or password isn’t right.',
+  'auth/invalid-email': 'Enter a valid email address.',
+  'auth/network-request-failed': 'Unable to reach the sign-in service. Check your connection.',
+  'auth/operation-not-allowed': 'New accounts can’t be created at the moment.',
+  'auth/admin-restricted-operation': 'New accounts can’t be created at the moment.',
+  'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
+  'auth/user-disabled': 'This account has been disabled.',
+  'auth/weak-password': 'Choose a longer password, with at least 6 characters.',
+};
+function readable(reason: unknown): Error {
+  if (reason instanceof FirebaseError) return new Error(messages[reason.code] ?? reason.message);
+  return reason instanceof Error ? reason : new Error('Unable to sign in.');
+}
 
 const Context = createContext<AuthState | null>(null);
 
@@ -25,6 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(!!setup.auth);
   const [error, setError] = useState<string | null>(setup.error);
+  const creating = useRef(false);
   const [observerFailed, setObserverFailed] = useState(false);
 
   useEffect(() => {
@@ -57,6 +78,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
     );
     const unsubscribe = onIdTokenChanged(auth, (next) => {
+      // A new account is only signed in here once it has its name, so nothing is saved without it.
+      if (creating.current) return;
       setUser(next);
       setLoading(false);
     }, (reason) => {
@@ -75,7 +98,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signIn: async (email, password) => {
       if (!setup.auth) throw new Error(setup.error || 'Firebase sign-in is unavailable.');
       setError(null);
-      await signInWithEmailAndPassword(setup.auth, email.trim(), password);
+      await signInWithEmailAndPassword(setup.auth, email.trim(), password).catch((reason: unknown) => { throw readable(reason); });
+    },
+    signUp: async (name, email, password) => {
+      if (!setup.auth) throw new Error(setup.error || 'Firebase sign-in is unavailable.');
+      setError(null);
+      creating.current = true;
+      try {
+        const { user: created } = await createUserWithEmailAndPassword(setup.auth, email.trim(), password);
+        // The account works without these, so a failure here doesn't stop them.
+        await updateProfile(created, { displayName: name.trim() }).then(() => created.getIdToken(true))
+          .catch((reason: unknown) => console.error('Unable to save the account name:', reason));
+        void sendEmailVerification(created).catch((reason: unknown) => console.error('Unable to send the verification email:', reason));
+      } catch (reason) { throw readable(reason); }
+      finally {
+        creating.current = false;
+        setUser(setup.auth.currentUser);
+      }
+    },
+    resetPassword: async (email) => {
+      if (!setup.auth) throw new Error(setup.error || 'Firebase sign-in is unavailable.');
+      await sendPasswordResetEmail(setup.auth, email.trim()).catch((reason: unknown) => {
+        // Whether an email has an account isn't anyone else's business.
+        if (!(reason instanceof FirebaseError && reason.code === 'auth/user-not-found')) throw readable(reason);
+      });
     },
     signOut: async () => {
       if (!setup.auth) throw new Error('Firebase sign-in is unavailable.');

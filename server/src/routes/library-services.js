@@ -1,8 +1,12 @@
 const express = require('express');
 const { createHash, randomUUID } = require('node:crypto');
-const { HttpError, object, text, integer } = require('../http');
+const { HttpError, object, text, integer, boolean } = require('../http');
 const { date, id, list, unique } = require('./workflow-util');
+const { clubCode, clubCodes, grantAccess, requireAccess } = require('../access');
 const { withLibraryService, withTransaction } = require('../db');
+const { clubRule } = require('./club-rule');
+const { validatePlan } = require('./cycles');
+const { coverUrl } = require('./titles');
 
 const router = express.Router();
 const tables = [
@@ -12,89 +16,114 @@ const tables = [
   'circulation_events', 'kits', 'titles', 'kit_labels', 'cycles', 'clubs', 'lending_settings',
 ];
 
+const maxLibraries = 5;
+async function checkLibraryLimit(c, uid) {
+  // Held until the transaction ends, so simultaneous requests can't pass the limit together.
+  await c.query('SELECT pg_advisory_xact_lock(180313025, hashtext($1))', [uid]);
+  const created = (await c.query('SELECT count(*)::int AS count FROM library_services WHERE created_by=$1', [uid])).rows[0].count;
+  if (created >= maxLibraries) throw new HttpError(409, `You have already created ${maxLibraries} libraries. Delete one from its Admin page first.`);
+}
+
+// Only the name and branches are needed. Books, clubs and a plan can all be added later.
 function setupInput(value) {
   const b = object(value);
   const requestId = id(b.requestId, 'requestId');
   const name = text(b.name, 'name', true, 200);
   const branches = unique(list(b.branches, 'branches', 100).map((branch) => text(branch, 'branch', true, 200)), 'branches');
   if (!branches.length) throw new HttpError(400, 'Add at least one branch.');
-  const cycle = object(b.cycle);
-  const startsOn = date(cycle.startsOn, 'startsOn');
-  const endsOn = date(cycle.endsOn, 'endsOn');
-  if (startsOn > endsOn) throw new HttpError(400, 'The plan must start on or before it ends.');
-  const deadline = date(cycle.deadline, 'deadline');
-  if (deadline >= endsOn) throw new HttpError(400, 'The plan must end after the voting deadline.');
-  const validatedCycle = { name: text(cycle.name, 'plan name', true, 200), deadline, startsOn, endsOn };
   const titles = list(b.titles, 'titles', 100).map((item) => {
     const title = object(item);
     const copies = integer(title.copies, 'copies', 1);
     if (copies > 10000) throw new HttpError(400, 'copies is invalid.');
     return { name: text(title.name, 'title name', true, 200), author: text(title.author, 'author', true, 200),
-      isbn: text(title.isbn, 'isbn', false, 40), copies };
+      isbn: text(title.isbn, 'isbn', false, 40), copies, pages: title.pages === undefined ? 0 : integer(title.pages, 'pages', 0),
+      genres: title.genres === undefined ? '' : text(title.genres, 'genres', false, 2000), coverUrl: coverUrl(title.coverUrl) };
   });
-  if (!titles.length) throw new HttpError(400, 'Add at least one title and kit.');
-  const club = b.club === null ? null : object(b.club);
-  const validatedClub = club ? { name: text(club.name, 'club name', true, 200), size: integer(club.size, 'club size', 1),
-    branch: text(club.branch, 'club branch', true, 200) } : null;
-  if (validatedClub && !branches.includes(validatedClub.branch)) throw new HttpError(400, 'The club branch must be a selected branch.');
-  const member = b.member === null ? null : object(b.member);
-  const validatedMember = member ? { name: text(member.name, 'member name', true, 200) } : null;
-  return { requestId, name, branches, cycle: validatedCycle, titles, club: validatedClub, member: validatedMember };
+  const clubs = list(b.clubs, 'clubs', 50).map((item) => {
+    const club = object(item);
+    const branch = text(club.branch, 'club branch', true, 200);
+    if (!branches.includes(branch)) throw new HttpError(400, 'Each club must use one of the library’s branches.');
+    return { id: id(club.id, 'club id'), name: text(club.name, 'club name', true, 200), size: integer(club.size, 'club size', 1), branch,
+      rule: clubRule({ cadence: 1, pickupOffsetDays: -7, skipMonths: 0, meetingWeekday: club.meetingWeekday, meetingOccurrence: club.meetingOccurrence }) };
+  });
+  unique(clubs.map((club) => club.id), 'clubs');
+  return { requestId, name, branches, titles, clubs, plan: b.plan === null ? null : planInput(b.plan, titles, clubs) };
+}
+function planInput(value, titles, clubs) {
+  const plan = { ...validatePlan(value, { requireSlots: true }), deadline: null };
+  if (plan.slots.some((slot) => !clubs.some((club) => club.id === slot.clubId))) throw new HttpError(400, 'Every meeting must belong to one of the clubs.');
+  if (!boolean(value.openVoting, 'openVoting')) return plan;
+  if (!titles.length || !clubs.length) throw new HttpError(400, 'Voting needs at least one book and one club.');
+  return { ...plan, deadline: date(value.deadline, 'deadline') };
+}
+
+// What the last step of setup shows: the new library, and each club's code to share.
+async function setupResult(serviceId) {
+  return withLibraryService(serviceId, () => withTransaction(async (c) => {
+    const service = (await c.query('SELECT id,name FROM library_services WHERE id=$1', [serviceId])).rows[0];
+    const codes = new Map((await clubCodes(c, serviceId)).map((row) => [row.clubId, row.code]));
+    const clubs = (await c.query('SELECT id,name FROM clubs WHERE archived_at IS NULL ORDER BY lower(name),id')).rows;
+    return { ...service, clubs: clubs.filter((club) => codes.has(club.id)).map((club) => ({ ...club, code: codes.get(club.id) })) };
+  }));
 }
 
 router.post('/library-services/setup', async (req, res) => {
   const b = setupInput(req.body);
   const hash = createHash('sha256').update(JSON.stringify(b)).digest('hex');
   const serviceId = randomUUID();
+  const { uid, email = null } = req.auth;
   const result = await withLibraryService(serviceId, () => withTransaction(async (c) => {
-    await c.query('SELECT pg_advisory_xact_lock(180313024, hashtext($1))', [`${req.auth.uid}:${b.requestId}`]);
-    const previous = await c.query('SELECT id,name,setup_payload_hash FROM library_services WHERE created_by=$1 AND setup_request_id=$2', [req.auth.uid, b.requestId]);
+    await c.query('SELECT pg_advisory_xact_lock(180313024, hashtext($1))', [`${uid}:${b.requestId}`]);
+    const previous = await c.query('SELECT id,setup_payload_hash FROM library_services WHERE created_by=$1 AND setup_request_id=$2', [uid, b.requestId]);
     if (previous.rowCount) {
       if (previous.rows[0].setup_payload_hash !== hash) throw new HttpError(409, 'This setup request was already used with different details.');
-      return { id: previous.rows[0].id, name: previous.rows[0].name, existing: true };
+      await requireAccess(uid, previous.rows[0].id, c);
+      return { id: previous.rows[0].id, existing: true };
     }
-    if (!(await c.query('SELECT $1::date > CURRENT_DATE AS valid', [b.cycle.deadline])).rows[0].valid) {
-      throw new HttpError(400, 'The voting deadline must be in the future.');
+    await checkLibraryLimit(c, uid);
+    if (b.plan?.deadline && !(await c.query('SELECT $1::date >= CURRENT_DATE AS valid', [b.plan.deadline])).rows[0].valid) {
+      throw new HttpError(400, 'The voting deadline must be today or later.');
     }
     await c.query('INSERT INTO library_services(id,name,created_by,setup_request_id,setup_payload_hash) VALUES($1,$2,$3,$4,$5)',
-      [serviceId, b.name, req.auth.uid, b.requestId, hash]);
+      [serviceId, b.name, uid, b.requestId, hash]);
+    await grantAccess(c, { uid, email, serviceId, grantedBy: 'creator' });
     await c.query('INSERT INTO lending_settings(name,branches,loan_days,buffer_days) VALUES($1,$2,28,3)', [b.name, b.branches]);
-    await c.query("INSERT INTO cycles(id,name,deadline,starts_on,ends_on,status,voting_open) VALUES($1,$2,$3,$4,$5,'collecting',true)",
-      [randomUUID(), b.cycle.name, b.cycle.deadline, b.cycle.startsOn, b.cycle.endsOn]);
     for (const title of b.titles) {
       const titleId = randomUUID();
       const kitId = randomUUID();
-      await c.query('INSERT INTO titles(id,name,author,isbn,pages) VALUES($1,$2,$3,$4,0)', [titleId, title.name, title.author, title.isbn]);
+      await c.query('INSERT INTO titles(id,name,author,isbn,pages,genres,cover_url) VALUES($1,$2,$3,$4,$5,$6,$7)',
+        [titleId, title.name, title.author, title.isbn, title.pages, title.genres, title.coverUrl]);
       await c.query("INSERT INTO kits(id,title_id,branch,copies,extras) VALUES($1,$2,$3,$4,'')", [kitId, titleId, b.branches[0], title.copies]);
       await c.query("INSERT INTO kit_identifiers(kit_id,identifier,kind) VALUES($1,$2,'kit')", [kitId, `starter-${kitId}`]);
     }
-    let clubId;
-    if (b.club) {
-      clubId = randomUUID();
-      await c.query("INSERT INTO clubs(id,name,branch,size,cadence,meeting_weekday,meeting_occurrence,pickup_offset_days,skip_months,pickup,address) VALUES($1,$2,$3,$4,1,1,1,-7,0,'pickup','')",
-        [clubId, b.club.name, b.club.branch, b.club.size]);
+    for (const club of b.clubs) {
+      await c.query(`INSERT INTO clubs(id,name,branch,size,cadence,meeting_weekday,meeting_occurrence,pickup_offset_days,skip_months,pickup,address)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'pickup','')`, [club.id, club.name, club.branch, club.size, ...club.rule]);
+      await clubCode(c, { serviceId, clubId: club.id, createdBy: uid });
     }
-    if (b.member) {
-      const personId = randomUUID();
-      await c.query("INSERT INTO people(id,name,role) VALUES($1,$2,'member')", [personId, b.member.name]);
-      if (clubId) {
-        await c.query('INSERT INTO memberships(club_id,person_id) VALUES($1,$2)', [clubId, personId]);
-        await c.query('INSERT INTO membership_versions(club_id,revision) VALUES($1,1)', [clubId]);
+    if (b.plan) {
+      const planId = randomUUID();
+      await c.query("INSERT INTO cycles(id,name,deadline,starts_on,ends_on,status,voting_open) VALUES($1,$2,$3,$4,$5,'drafted',$6)",
+        [planId, b.plan.name, b.plan.deadline, b.plan.startsOn, b.plan.endsOn, b.plan.deadline !== null]);
+      for (const slot of b.plan.slots) {
+        await c.query('INSERT INTO meeting_slots(id,cycle_id,club_id,month,meeting) VALUES($1,$2,$3,$4,$5)', [slot.id, planId, slot.clubId, slot.month, slot.meeting]);
       }
     }
-    return { id: serviceId, name: b.name, existing: false };
+    return { id: serviceId, existing: false };
   }, { allowMissingService: true }));
-  res.status(result.existing ? 200 : 201).json({ id: result.id, name: result.name });
+  res.status(result.existing ? 200 : 201).json(await setupResult(result.id));
 });
 
 router.get('/library-services/setup/:requestId', async (req, res) => {
   const requestId = id(req.params.requestId, 'requestId');
-  const result = await withTransaction(async (c) => {
+  const found = await withTransaction(async (c) => {
     await c.query('SELECT pg_advisory_xact_lock(180313024, hashtext($1))', [`${req.auth.uid}:${requestId}`]);
-    return c.query('SELECT id,name FROM library_services WHERE created_by=$1 AND setup_request_id=$2', [req.auth.uid, requestId]);
+    const result = await c.query('SELECT id FROM library_services WHERE created_by=$1 AND setup_request_id=$2', [req.auth.uid, requestId]);
+    if (!result.rowCount) throw new HttpError(404, 'Setup result not found.');
+    await requireAccess(req.auth.uid, result.rows[0].id, c);
+    return result.rows[0].id;
   });
-  if (!result.rowCount) throw new HttpError(404, 'Setup result not found.');
-  res.json(result.rows[0]);
+  res.json(await setupResult(found));
 });
 
 async function deletionSnapshot(c, serviceId) {
@@ -119,6 +148,7 @@ async function deletionSnapshot(c, serviceId) {
 
 router.post('/library-services/:serviceId/deletion-preview', async (req, res) => {
   const serviceId = id(req.params.serviceId, 'serviceId');
+  await requireAccess(req.auth.uid, serviceId);
   const preview = await withLibraryService(serviceId, () => withTransaction(
     (c) => deletionSnapshot(c, serviceId), { exclusiveService: true }));
   res.json({ service: preview.service, counts: preview.counts, token: preview.token });
@@ -126,6 +156,7 @@ router.post('/library-services/:serviceId/deletion-preview', async (req, res) =>
 
 router.delete('/library-services/:serviceId', async (req, res) => {
   const serviceId = id(req.params.serviceId, 'serviceId');
+  await requireAccess(req.auth.uid, serviceId);
   const body = object(req.body);
   if (body.acknowledge !== true || typeof body.token !== 'string' || !/^[a-f0-9]{64}$/.test(body.token)) {
     throw new HttpError(400, 'Review and confirm the service deletion preview first.');
@@ -149,4 +180,4 @@ router.delete('/library-services/:serviceId', async (req, res) => {
   res.status(204).end();
 });
 
-module.exports = router;
+module.exports = { router, checkLibraryLimit };

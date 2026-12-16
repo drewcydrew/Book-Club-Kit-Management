@@ -32,7 +32,7 @@ export function PageAlerts() {
   return <>
     {error ? <Message>Unable to save: {error}</Message> : null}
     {shared.error ? <Message>{shared.error}</Message> : null}
-    {missingSharedReferences ? <Message>Some shared records reference unavailable users, clubs, titles or kits. Refresh or contact the demo administrator.</Message> : null}
+    {missingSharedReferences ? <Message>Some shared records reference unavailable users, clubs, titles or kits. Refresh the page, and tell your library if this stays.</Message> : null}
   </>;
 }
 

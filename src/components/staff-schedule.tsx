@@ -21,7 +21,7 @@ import { ActivatePlanDialog } from './plans/activate-plan';
 import { MeetingEditor } from './schedule/meeting-editor';
 import { MeetingPanel } from './schedule/meeting-panel';
 import { StaffMemberSchedule } from './schedule/member-view';
-import { canShareLinks, SharePanel } from './schedule/share-panel';
+import { SharePanel } from './schedule/share-panel';
 import { StaffMeetingCalendar } from './staff-meeting-calendar';
 import { Text } from './text';
 import { Segmented, StatusChip, Toolbar, ToolButton, type ChipTone } from './toolbar';
@@ -265,8 +265,8 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
     <OverflowMenu label="Schedule actions" items={[
       ...(!cycle.active && editor.hasDraft ? [{ title: 'Save draft to plan', icon: 'check' as const, detail: 'Members see it only once the plan is active', disabled: locked || editor.stale, onPress: () => { void publish(); } }] : []),
       { title: 'Export and handouts', icon: 'download', onPress: () => show('export') },
-      ...(canShareLinks ? [{ title: 'Share link', icon: 'share' as const, disabled: !viewedMember && !shareClub,
-        detail: viewedMember?.name ?? shareClub?.name ?? (memberMode ? 'Choose a member first' : "Show one club first, or use a club's own menu"), onPress: () => share(shareClub?.id ?? null) }] : []),
+      { title: 'Share with members', icon: 'share', disabled: !viewedMember && !shareClub,
+        detail: viewedMember?.name ?? shareClub?.name ?? (memberMode ? 'Choose a member first' : "Show one club first, or use a club's own menu"), onPress: () => share(shareClub?.id ?? null) },
       { title: 'History', icon: 'history', detail: 'Compare and restore earlier versions', onPress: () => show('history') },
       { title: 'How this works', icon: 'help', onPress: () => show('help') },
       discardItem,
@@ -277,7 +277,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
     <Segmented label="Schedule view" options={viewOptions} value={view} onChange={changeView} />
     {memberMode ? <>
       <MemberPicker data={data} personId={memberId} onChange={setMemberId} />
-      {canShareLinks && viewedMember && <ToolButton title="Share" icon="share" label={`Share ${viewedMember.name}'s schedule`} open={openPanel === 'share'} onPress={() => openPanel === 'share' ? closePanel() : share(null)} />}
+      {viewedMember && <ToolButton title="Share" icon="share" label={`Share ${viewedMember.name}'s schedule`} open={openPanel === 'share'} onPress={() => openPanel === 'share' ? closePanel() : share(null)} />}
       <Segmented label="Member schedule view" options={memberViews} value={memberView} onChange={setMemberView} />
     </> : <>
       <ToolButton title="Clubs" icon="filter" count={clubCount(shownClubs.length, viewData.clubs.length)} active={shownClubs.length !== viewData.clubs.length} open={openPanel === 'clubs'} onPress={() => toggle('clubs')} />
@@ -315,7 +315,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
     { title: 'Show only this club', icon: 'filter', disabled: locked, onPress: () => updateClubs([clubId]) },
     { title: 'Hide club', icon: 'close', disabled: locked, onPress: () => updateClubs(shownClubIds.filter((value) => value !== clubId)) },
       { title: 'View as a member', icon: 'user', disabled: !example, detail: example ? example.person.name : 'This club has no members yet', onPress: () => { changeView('member'); setMemberId(example.person.id); } },
-      ...(canShareLinks ? [{ title: 'Share link', icon: 'share' as const, onPress: () => share(clubId) }] : []),
+      { title: 'Share with members', icon: 'share', onPress: () => share(clubId) },
     ];
   };
 
@@ -375,7 +375,7 @@ export function StaffSchedule({ editor, selectedCycle, onSelectCycle }: { editor
         onGenerate={() => { confirmation.rememberTrigger(); editor.requestGenerate(shownClubIds); }}
         reconcileDisabled={locked || editor.stale} onReconcile={() => { confirmation.rememberTrigger(); editor.reconcile(); }} onHelp={() => show('help')} /> };
       case 'share': return { ...base, key: `share:${shareClubId ?? memberId}`, title: shareClubId ? `Share ${clubNameFor(shareClubId)}` : 'Share schedule',
-        content: <SharePanel data={data} cycle={liveCycle ?? shownCycle} clubId={shareClubId} personId={memberId} onGoToClubs={() => router.navigate('/clubs')} /> };
+        content: <SharePanel clubs={data.clubs.filter((club) => shareClubId ? club.id === shareClubId : memberClubIds.includes(club.id))} cycle={liveCycle ?? shownCycle} onGoToClubs={() => router.navigate('/clubs')} /> };
       case 'export': {
         // The member view shows the active plan for that member's clubs, so its exports do too.
         if (memberMode) return { ...base, key: 'export', title: 'Export and handouts', content: !viewedMember ? <Note>Choose a member to export their schedule.</Note>

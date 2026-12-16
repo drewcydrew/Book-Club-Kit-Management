@@ -3,7 +3,7 @@ const { randomUUID } = require('node:crypto');
 const { getPool } = require('../db');
 const { HttpError, object, text, boolean } = require('../http');
 const { id, list, unique, expected, transaction, one, stale } = require('./workflow-util');
-const { requireDemoMember } = require('../auth');
+const { requireMember } = require('../auth');
 const router = express.Router();
 const person = 'id,name,role,revision';
 function validate(body) {
@@ -29,9 +29,12 @@ async function protectMembershipBallots(c, clubId, retainedPersonIds) {
   const result = await c.query('SELECT 1 FROM ballots WHERE club_id=$1 AND NOT (person_id=ANY($2::text[])) LIMIT 1', [clubId, retainedPersonIds]);
   if (result.rowCount) throw new HttpError(409, 'Cannot remove membership: saved preferences (ballots) exist for this member and club.');
 }
+// Members see themselves and the members of their own clubs, which a leader's review needs names for.
 router.get('/users', async (req, res) => res.json((await getPool().query(`SELECT ${person},
   EXISTS (SELECT 1 FROM firebase_identities f WHERE f.person_id=people.id) AS "firebaseManaged"
-  FROM people ${req.auth ? '' : "WHERE role='member'"} ORDER BY id`)).rows));
+  FROM people ${req.member ? `WHERE role='member' AND (id=$1 OR id IN (SELECT m.person_id FROM memberships m
+    JOIN memberships mine ON mine.club_id=m.club_id JOIN clubs c ON c.id=m.club_id WHERE mine.person_id=$1 AND c.archived_at IS NULL))` : ''}
+  ORDER BY id`, req.member ? [req.member.personId] : [])).rows));
 router.get('/users/:id', async (req, res) => res.json(await one(getPool(), `SELECT ${person} FROM people WHERE id=$1`, [id(req.params.id)], 'User')));
 router.post('/users', async (req, res) => {
   const b = object(req.body); const [name, role] = validate(b); const userId = b.id === undefined ? randomUUID() : id(b.id);
@@ -115,7 +118,7 @@ async function memberRole(c, personId) {
 router.put('/users/:id/clubs/:clubId', async (req, res) => {
   const b = object(req.body); const rev = expected(b.revision, true); const personId = id(req.params.id); const clubId = id(req.params.clubId);
   const next = await transaction(async (c) => {
-    if (!req.auth) await requireDemoMember(personId, c);
+    if (req.member) await requireMember(personId, c);
     await memberRole(c, personId); await clubVersion(c, clubId, rev);
     await c.query('INSERT INTO memberships(club_id,person_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [clubId, personId]);
     return incrementClubVersion(c, clubId);
@@ -125,7 +128,7 @@ router.put('/users/:id/clubs/:clubId', async (req, res) => {
 router.delete('/users/:id/clubs/:clubId', async (req, res) => {
   const rev = expected(Number(req.get('If-Match')), true); const personId = id(req.params.id); const clubId = id(req.params.clubId);
   const next = await transaction(async (c) => {
-    if (!req.auth) await requireDemoMember(personId, c);
+    if (req.member) await requireMember(personId, c);
     await memberRole(c, personId); await clubVersion(c, clubId, rev);
     await one(c, 'SELECT person_id FROM memberships WHERE club_id=$1 AND person_id=$2', [clubId, personId], 'Membership');
     if ((await c.query('SELECT 1 FROM ballots WHERE club_id=$1 AND person_id=$2 LIMIT 1', [clubId, personId])).rowCount) {

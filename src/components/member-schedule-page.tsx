@@ -42,8 +42,8 @@ export function MemberSchedulePage({ editor, cycle }: { editor: ScheduleEditor; 
     Unsaved staff schedule changes are still held on this device. Discard them before leaving or return to a staff user.
   </Banner>;
 
-  const problem = !person ? 'No demo user is selected. Choose a user on Home.'
-    : !enrolledClubIds.length ? 'You are not enrolled in any clubs. Enrol in a club on Home.'
+  const problem = !person ? 'Sign in on Home to see your schedule.'
+    : !enrolledClubIds.length ? 'You aren’t in a club yet. Join one on Home with its code.'
       : memberCycle ? '' : 'No schedule is available yet.';
   if (!person || problem) return <WorkspacePage title="Schedule" banner={banner}>{dialogConfirmation}<Note>{problem}</Note></WorkspacePage>;
 

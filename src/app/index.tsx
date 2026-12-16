@@ -1,6 +1,8 @@
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { AuthForm } from '../components/access/auth-form';
+import { CodeEntry } from '../components/access/code-entry';
 import { Icon, type IconName } from '../components/icon';
 import { MemberAgenda } from '../components/member-agenda';
 import { MemberClubs } from '../components/member-clubs';
@@ -8,12 +10,13 @@ import { Message } from '../components/message';
 import { useNavigationGuard } from '../components/navigation-guard';
 import { Notice } from '../components/banner';
 import { ScreenGate } from '../components/screen-gate';
-import { useAccountPanel } from '../components/shell/account-panel-state';
 import { Text } from '../components/text';
-import { Action, Actions, Card, Label, Note, useUiStyles } from '../components/ui';
+import { Action, Card, Label, Note, useUiStyles } from '../components/ui';
 import type { Role } from '../domain/model';
 import { useAuth } from '../state/auth';
 import { useLibraryService } from '../state/library-service';
+import { retiredLinkNotice } from '../state/member-link';
+import { useMemberSession } from '../state/member-session';
 import { useSelection } from '../state/selection';
 import { useShared, useSharedStatus } from '../state/shared';
 import { useStore } from '../state/store';
@@ -24,33 +27,61 @@ import { radius } from '../theme/tokens';
 export default function Home() {
   const styles = useUiStyles();
   const { person } = useSelection();
-  const { linkNotice, finishLink } = useLibraryService();
+  const { notice, dismissNotice } = useMemberSession();
+  const { link } = useLocalSearchParams<{ link?: string }>();
+  const oldLink = link === 'old' && !person;
   return <ScrollView keyboardShouldPersistTaps="handled">
     <View style={styles.page}>
       <Text accessibilityRole="header" style={styles.heading}>{person ? `Welcome, ${person.name}` : 'Welcome'}</Text>
-      {linkNotice && <Notice onDismiss={() => finishLink()}>{linkNotice}</Notice>}
+      {notice ? <Notice onDismiss={dismissNotice}>{notice}</Notice>
+        : oldLink && <Notice onDismiss={() => router.setParams({ link: undefined })}>{retiredLinkNotice}</Notice>}
       {!person ? <GetStarted /> : person.role !== 'member' ? <StartHere role={person.role} />
         : <ScreenGate><MemberAgenda /><StartHere role={person.role} /><YourClubs /></ScreenGate>}
     </View>
   </ScrollView>;
 }
 
-// Until someone is chosen, Home only says what to do next. Choosing happens in the account panel.
+// What to do next, for anyone who isn't in a library yet.
 function GetStarted() {
   const { loading, error, refreshUsers } = useSelection();
-  const auth = useAuth();
+  const { user } = useAuth();
+  const { session } = useMemberSession();
   const library = useLibraryService();
-  const account = useAccountPanel();
-  const choose = (title: string) => <Actions><Action title={title} tone="primary" onPress={account.show} /></Actions>;
-  return <Card>
-    <Label>{library.service?.name ?? 'Get started'}</Label>
-    {library.error ? <><Message>{library.error}</Message><Action title="Retry" onPress={() => { void library.refresh().catch(() => undefined); }} /></>
-      : !library.service ? <><Note>Choose your library, then choose a demo user or sign in as an administrator.</Note>{choose('Choose a library')}</>
-        : !auth.user ? <><Note>Choose a demo user, or sign in as an administrator.</Note>{choose('Choose a user or sign in')}</>
-          : error ? <><Message>{error}</Message><Action title="Retry" onPress={() => { void refreshUsers().catch(() => undefined); }} /></>
-            : loading ? <Note>Loading administrator access...</Note> : <Note>Administrator access is not available.</Note>}
-    {auth.error && <Message accessibilityLiveRegion="polite">{auth.error}</Message>}
+  const failure = library.error ?? error;
+  const retry = library.error ? library.refresh : refreshUsers;
+  if (failure) return <Card>
+    <Message>{failure}</Message>
+    <Action title="Retry" onPress={() => { void retry().catch(() => undefined); }} />
   </Card>;
+  if (user && !library.service) return <FirstLibrary email={user.email} />;
+  if (user || session) return <Card><Label>{library.service?.name}</Label><Note>{loading ? 'Opening your library...' : 'You no longer have access to this library.'}</Note></Card>;
+  return <>
+    <Card>
+      <Label>I have a code</Label>
+      <Note>Your library gives you a code for your book club. No account needed.</Note>
+      <CodeEntry />
+    </Card>
+    <Card>
+      <Label>I run book clubs</Label>
+      <Note>Sign in to your library, or create an account to set up a new one.</Note>
+      <AuthForm />
+    </Card>
+  </>;
+}
+
+function FirstLibrary({ email }: { email: string | null }) {
+  return <>
+    <Card>
+      <Label>Set up your library</Label>
+      <Note>Add your branches, a few books and your clubs, then share codes to start collecting votes. It takes a few minutes, and everything can be changed later.</Note>
+      <Action title="Create a library" tone="primary" onPress={() => router.navigate('/setup')} />
+    </Card>
+    <Card>
+      <Label>Join a library that’s already here</Label>
+      <Note>{`Ask someone who manages it for a staff invite.${email ? ` You’re signed in as ${email}.` : ''}`}</Note>
+      <CodeEntry label="Invite code" />
+    </Card>
+  </>;
 }
 
 type Start = { title: string; detail: string; icon: IconName; href: Href };

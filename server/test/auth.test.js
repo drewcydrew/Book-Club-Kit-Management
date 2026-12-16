@@ -2,22 +2,29 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const test = require('node:test');
 const express = require('express');
-const { authenticate, isPublicRoute, requireDemoMember } = require('../src/auth');
+const { authenticate, isPublicRoute, memberMayUse, requireMember } = require('../src/auth');
 const { HttpError, errorHandler } = require('../src/http');
 
-test('only explicit member and public routes bypass authentication', () => {
+test('only entering an access code works without signing in', () => {
+  for (const [method, path] of [['POST', '/access-codes/preview'], ['POST', '/member-sessions']]) assert.equal(isPublicRoute(method, path), true, path);
   for (const [method, path] of [
-    ['GET', '/users'], ['GET', '/users/p3/views/preferences'], ['GET', '/club-schedules/c1'],
-    ['PUT', '/users/p3/clubs/c1'], ['PUT', '/cycles/c1/clubs/c2/ballots/p3'],
-    ['PUT', '/cycles/c1/clubs/c2/ranking'],
-  ]) assert.equal(isPublicRoute(method, path), true, `${method} ${path}`);
-  for (const [method, path] of [
-    ['GET', '/session'], ['GET', '/shared'], ['GET', '/users/p1/views/admin'],
-    ['GET', '/titles'], ['POST', '/titles'], ['PUT', '/settings'],
-    ['PUT', '/clubs/c1/memberships/p3'], ['PUT', '/cycles/c1/schedule'],
-    ['DELETE', '/users/p1'], ['POST', '/clubs/c1/deletion-preview'],
-    ['PATCH', '/users/p3/clubs/c1'], ['GET', '/users/p3/views/preferences/extra'],
+    ['GET', '/library-services'], ['GET', '/users'], ['GET', '/users/p3/views/preferences'], ['GET', '/club-schedules/c1'], ['GET', '/covers'],
+    ['PUT', '/cycles/c1/clubs/c2/ballots/p3'], ['GET', '/access-codes/preview'], ['POST', '/access-codes/redeem'], ['POST', '/member-sessions/x'],
   ]) assert.equal(isPublicRoute(method, path), false, `${method} ${path}`);
+});
+
+test('members reach only their own pages, votes and memberships', () => {
+  for (const [method, path] of [
+    ['GET', '/member-session'], ['DELETE', '/member-session'], ['POST', '/member-session/clubs'], ['GET', '/users'], ['GET', '/covers'],
+    ['GET', '/users/p3/views/preferences'], ['GET', '/users/%703/views/home'], ['GET', '/users/p3/clubs/c1/cycles/y/review'],
+    ['PUT', '/cycles/c1/clubs/c2/ballots/p3'], ['PUT', '/cycles/c1/clubs/c2/ranking'], ['DELETE', '/users/p3/clubs/c1'],
+  ]) assert.equal(memberMayUse(method, path, 'p3'), true, `${method} ${path}`);
+  for (const [method, path] of [
+    ['GET', '/users/p4/views/preferences'], ['GET', '/users/p3/views/admin'], ['GET', '/users/%zz/views/home'], ['GET', '/users/p4/clubs/c1/cycles/y/review'],
+    ['PUT', '/cycles/c1/clubs/c2/ballots/p4'], ['DELETE', '/users/p4/clubs/c1'], ['PUT', '/users/p3/clubs/c1'], ['DELETE', '/users/p3'],
+    ['GET', '/library-services'], ['GET', '/session'], ['GET', '/shared'], ['GET', '/titles'], ['POST', '/titles'], ['GET', '/club-schedules'],
+    ['POST', '/clubs/c1/access-code'], ['GET', '/library-access'], ['POST', '/access-codes/redeem'], ['PATCH', '/users'],
+  ]) assert.equal(memberMayUse(method, path, 'p3'), false, `${method} ${path}`);
 });
 
 test('authentication rejects missing, malformed and rejected tokens and passes verified identity', async (t) => {
@@ -25,9 +32,9 @@ test('authentication rejects missing, malformed and rejected tokens and passes v
   app.use('/api', authenticate(async (token) => {
     if (token !== 'valid') throw new HttpError(401, 'Invalid session.');
     return { uid: 'verified-uid' };
-  }));
+  }, async (token) => token === 'member-token' ? { personId: 'p3', serviceId: 's' } : null));
   app.get('/api/private', (req, res) => res.json(req.auth));
-  app.get('/api/users', (req, res) => res.json({ anonymous: !req.auth }));
+  app.get('/api/users', (req, res) => res.json({ member: req.member?.personId }));
   app.use(errorHandler);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -37,15 +44,18 @@ test('authentication rejects missing, malformed and rejected tokens and passes v
   assert.equal((await fetch(`${base}/api/private`, { headers: { Authorization: 'Basic valid' } })).status, 401);
   assert.equal((await fetch(`${base}/api/private`, { headers: { Authorization: 'Bearer expired' } })).status, 401);
   assert.deepEqual(await (await fetch(`${base}/api/private`, { headers: { Authorization: 'Bearer valid' } })).json(), { uid: 'verified-uid' });
-  assert.deepEqual(await (await fetch(`${base}/api/users`)).json(), { anonymous: true });
+  assert.equal((await fetch(`${base}/api/users`)).status, 401);
+  assert.deepEqual(await (await fetch(`${base}/api/users`, { headers: { Authorization: 'Member member-token' } })).json(), { member: 'p3' });
+  assert.equal((await fetch(`${base}/api/users`, { headers: { Authorization: 'Member ended' } })).status, 401);
+  assert.equal((await fetch(`${base}/api/private`, { headers: { Authorization: 'Member member-token' } })).status, 403);
   assert.equal((await fetch(`${base}/api/users`, { headers: { Authorization: 'Bearer expired' } })).status, 401);
 });
 
-test('anonymous demo actions cannot target a staff or admin person', async () => {
+test('a session stops working once its person is no longer a member', async () => {
   const member = { query: async () => ({ rowCount: 1 }) };
   const nonMember = { query: async () => ({ rowCount: 0 }) };
-  await requireDemoMember('member', member);
-  await assert.rejects(requireDemoMember('admin', nonMember), (error) => error.status === 403);
+  await requireMember('member', member);
+  await assert.rejects(requireMember('admin', nonMember), (error) => error.status === 403);
 });
 
 test('Firebase verification fails closed without configuration and rejects malformed tokens', async (t) => {

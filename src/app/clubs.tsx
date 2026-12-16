@@ -13,7 +13,7 @@ import { ClubDetail } from "../components/clubs/club-detail";
 import { ClubGallery } from "../components/clubs/club-gallery";
 import { ClubTable, type ClubRow } from "../components/clubs/club-table";
 import { Icon } from "../components/icon";
-import { memberLinkUrl } from "../state/member-link";
+import { ClubInvite } from "../components/access/club-invite";
 import { ListViewSwitch, useListView } from "../components/list-view";
 import { MenuButton, OverflowMenu } from "../components/menu";
 import { SearchInput, Toolbar, ToolButton } from "../components/toolbar";
@@ -32,7 +32,6 @@ import {
   Field,
   Label,
   Note,
-  useUiStyles,
   Input,
 } from "../components/ui";
 import type { ArchivedClub, Club, Membership, MeetingOccurrence, MeetingWeekday, Person } from "../domain/model";
@@ -57,7 +56,6 @@ import type { ClubDeletionPreview, SharedData } from "../state/api";
 import { useShared } from "../state/shared";
 import { ScreenGate } from "../components/screen-gate";
 import { useStore } from "../state/store";
-import { useLibraryService } from "../state/library-service";
 import { makeStyles } from "../theme/make-styles";
 import { Message } from "../components/message";
 import { Text } from "../components/text";
@@ -362,7 +360,6 @@ export default function Clubs() {
 function ClubsContent() {
   const pageStyles = usePageStyles();
   const modalStyles = useModalStyles();
-  const uiStyles = useUiStyles();
   const { data } = useStore();
   const shared = useShared();
   const person = data.people.find((p) => p.id === data.selectedPersonId);
@@ -404,13 +401,11 @@ function ClubsContent() {
   const [titleQuery, setTitleQuery] = useState("");
   const [titleSelectedOnly, setTitleSelectedOnly] = useState(false);
   const [discardPrompt, setDiscardPrompt] = useState(false);
-  const { service } = useLibraryService();
   const [memberDialog, setMemberDialog] = useState<{ clubId: string | null; clubName: string } | null>(null);
   const [newMemberName, setNewMemberName] = useState("");
   const [newMemberError, setNewMemberError] = useState("");
   const [creatingMember, setCreatingMember] = useState(false);
   const [createdMember, setCreatedMember] = useState<Person | null>(null);
-  const [linkCopied, setLinkCopied] = useState(false);
   const [ruleOpen, setRuleOpen] = useState({ meeting: false });
   const draftRef = useRef<Draft | null>(null);
   const confirmedRef = useRef<Confirmed>({
@@ -437,9 +432,6 @@ function ClubsContent() {
   const pendingSave = busy || states.some((state) => state.kind === "pending" || state.kind === "saving");
   const unsaved = newDirty || states.some((state) => state.kind === "failed" || state.kind === "invalid");
   const navigationConfirmation = useDraftNavigationGuard(unsaved, pendingSave);
-  const memberLink = createdMember && service
-    ? memberLinkUrl(Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : "", "preferences", { serviceId: service.id, personId: createdMember.id })
-    : "";
 
   function unlinkedKitOptions(clubId: string): PickerOption[] {
     return data.kits
@@ -703,7 +695,6 @@ function ClubsContent() {
     setNewMemberName("");
     setNewMemberError("");
     setCreatedMember(null);
-    setLinkCopied(false);
   }
 
   function closeMemberDialog() {
@@ -720,7 +711,6 @@ function ClubsContent() {
     }
     setCreatingMember(true);
     setNewMemberError("");
-    setLinkCopied(false);
     void shared
       .mutate(async () => {
         const person = await saveUser({ id: id(), name, role: "member" });
@@ -734,11 +724,6 @@ function ClubsContent() {
       })
       .catch((reason: unknown) => setNewMemberError(errorText(reason, "Unable to create member.")))
       .finally(() => setCreatingMember(false));
-  }
-
-  function copyMemberLink() {
-    if (Platform.OS !== "web" || !memberLink) return;
-    void navigator.clipboard?.writeText(memberLink).then(() => setLinkCopied(true), () => setLinkCopied(false));
   }
 
   function toggleLeader(personId: string) {
@@ -911,7 +896,7 @@ function ClubsContent() {
     kits: shared.data.links.filter((link) => link.clubId === value.id).length,
     read: value.history.flatMap((titleId) => titleById.get(titleId) ?? []),
   }));
-  const noClubs = searching ? "No clubs match." : "No shared clubs yet. Staff can create one, or an administrator can run the explicit demo seed.";
+  const noClubs = searching ? "No clubs match." : "No clubs yet. Staff can create one.";
   const openDetails = (id: string) => setPanel({ kind: "club", id });
   const archived = shared.data.archivedClubs ?? [];
   const openClub = panel?.kind === "club" ? scopedClubs.find((value) => value.id === panel.id) : undefined;
@@ -1278,7 +1263,7 @@ function ClubsContent() {
                     />
                     {draft.club.pickup === "delivery" && (
                       <Field
-                        label="Fictional delivery address"
+                        label="Delivery address"
                         value={draft.club.address}
                         onChangeText={(address) => changeDetails({ address })}
                       />
@@ -1316,7 +1301,7 @@ function ClubsContent() {
                           cannot be removed.
                         </Note>
                         {data.people.length === 0 && (
-                          <Note>Create demo users on the Admin tab first.</Note>
+                          <Note>No members yet. Share the club’s code, or add them here on Clubs.</Note>
                         )}
                         <Input
                           value={memberQuery}
@@ -1448,8 +1433,8 @@ function ClubsContent() {
                 </Label>
                 <Note>
                   {memberDialog.clubId
-                    ? "Creates a member, adds them to this club, and gives you a link so they can vote right away."
-                    : "Creates a member and gives you a link so they can vote right away. Add them to a club from the club card."}
+                    ? "Optional: members can also add themselves with the club’s code."
+                    : "Add them to a club from the club’s card, so they can pick their name when they use its code."}
                 </Note>
                 {!createdMember && (
                   <>
@@ -1476,16 +1461,13 @@ function ClubsContent() {
                 )}
                 {createdMember && (
                   <>
-                    <Note>{createdMember.name} is ready. Share this link:</Note>
-                    {memberLink ? <Text selectable style={uiStyles.note}>{memberLink}</Text> : null}
+                    <Note>
+                      {memberDialog.clubId
+                        ? `${createdMember.name} is in the club. They pick their name after using the club’s code:`
+                        : `${createdMember.name} is ready. Add them to a club next.`}
+                    </Note>
+                    {memberDialog.clubId ? <ClubInvite clubId={memberDialog.clubId} clubName={memberDialog.clubName} /> : null}
                     <Actions>
-                      {Platform.OS === "web" && memberLink && (
-                        <Action
-                          tone="primary"
-                          title={linkCopied ? "Link copied" : "Copy link"}
-                          onPress={copyMemberLink}
-                        />
-                      )}
                       <Action
                         title="Create another"
                         onPress={() => openMemberDialog(memberDialog.clubId, memberDialog.clubName)}
