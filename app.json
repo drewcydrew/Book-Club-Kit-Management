@@ -30,6 +30,7 @@
       "package": "com.drew92.bookclubkitmanagement"
     },
     "web": {
+      "name": "Book Club Paradise",
       "favicon": "./assets/favicon.png"
     },
     "extra": {
