@@ -40,7 +40,9 @@ test('guided setup and deletion are atomic, scoped and retry-safe', { skip: !ena
   assert.equal((await call('/library-services/setup', { method: 'POST', auth: false, body: setup })).status, 401);
   for (const bad of [{ titles: [] }, { branches: [] }, { clubs: [] }, { clubs: [{ ...setup.clubs[0], branch: 'Elsewhere' }] },
     { plan: { ...setup.plan, deadline: null } }, { plan: { ...setup.plan, deadline: '2000-01-01' } },
-    { plan: { ...setup.plan, slots: [{ ...slot, clubId: 'another-club' }] } }]) {
+    { plan: { ...setup.plan, slots: [{ ...slot, clubId: 'another-club' }] } },
+    { loanDays: 0 }, { loanDays: 366 }, { bufferDays: -1 }, { loanDays: '28' }, { titles: [{ ...setup.titles[0], branch: 'Elsewhere' }] },
+    ...[{ cadence: 3 }, { pickupOffsetDays: 8 }, { skipMonths: 4096 }, { address: 5 }].map((rule) => ({ clubs: [{ ...setup.clubs[0], ...rule }] }))]) {
     assert.equal((await call('/library-services/setup', { method: 'POST', body: { ...setup, ...bad } })).status, 400, JSON.stringify(bad));
   }
   const firstResponse = await call('/library-services/setup', { method: 'POST', body: setup });
@@ -88,6 +90,14 @@ test('guided setup and deletion are atomic, scoped and retry-safe', { skip: !ena
   assert.deepEqual(cycles[0].slots.map(({ clubId, month }) => [clubId, month]), [[setup.clubs[0].id, '2099-02']]);
   const club = (await (await call('/clubs', { service: first.id })).json())[0];
   assert.deepEqual([club.meetingWeekday, club.meetingOccurrence], [2, -1]);
+  const details = (service) => withLibraryService(service, () => withTransaction(async (c) => {
+    const rows = async (sql) => (await c.query(sql, [service])).rows;
+    return { lending: await rows('SELECT loan_days,buffer_days FROM lending_settings WHERE library_service_id=$1'),
+      kits: await rows('SELECT branch FROM kits WHERE library_service_id=$1'),
+      clubs: await rows('SELECT cadence::int,pickup_offset_days,skip_months,pickup,address FROM clubs WHERE library_service_id=$1') };
+  }));
+  assert.deepEqual(await details(first.id), { lending: [{ loan_days: 28, buffer_days: 3 }], kits: [{ branch: 'Main' }],
+    clubs: [{ cadence: 1, pickup_offset_days: -7, skip_months: 0, pickup: 'pickup', address: '' }] });
   assert.equal((await call(`/kits/${kits[0].id}/events`, { method: 'POST', service: first.id,
     body: { action: 'reserved', at: '2099-01-01T00:00:00Z', notes: '', revision: kits[0].revision } })).status, 201);
   const previewPath = `/library-services/${first.id}/deletion-preview`;
@@ -149,6 +159,12 @@ test('guided setup and deletion are atomic, scoped and retry-safe', { skip: !ena
     assert.equal((await call(`/library-services/${service.id}`, { method: 'DELETE', body: { name: service.name, token, acknowledge: true } })).status, 204);
   };
   for (const service of [second, bareService]) await remove(service);
+  const ruled = other({ branches: ['Central', 'West'], loanDays: 42, bufferDays: 0, titles: [{ ...setup.titles[0], branch: 'West' }] });
+  ruled.clubs = [{ ...ruled.clubs[0], branch: 'West', cadence: 2, pickupOffsetDays: 3, skipMonths: 2049, address: ' 1 High St ' }];
+  const ruledService = await (await call('/library-services/setup', { method: 'POST', body: ruled })).json();
+  assert.deepEqual(await details(ruledService.id), { lending: [{ loan_days: 42, buffer_days: 0 }], kits: [{ branch: 'West' }],
+    clubs: [{ cadence: 2, pickup_offset_days: 3, skip_months: 2049, pickup: 'delivery', address: '1 High St' }] });
+  await remove(ruledService);
   const made = [];
   for (let index = 0; index < 5; index++) made.push(await (await call('/library-services', { method: 'POST', body: { name: 'Limit', branch: 'Main' } })).json());
   assert.equal((await call('/library-services', { method: 'POST', body: { name: 'Limit', branch: 'Main' } })).status, 409);

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clubBranch, newSetup, opensVoting, readSetup, setupRequest, stepProblem, type SetupClub, type SetupDraft } from '../src/domain/library-setup';
+import { chosenBranch, clubDefaults, isBlankSetup, newSetup, opensVoting, readSetup, setupRequest, stepProblem, type SetupClub, type SetupDraft } from '../src/domain/library-setup';
 import { starterTitles } from '../src/domain/starter-titles';
 
 const day = '2026-12-17';
-const club = (id: string, name: string, branch = 'Central'): SetupClub => ({ id, name, size: '8', branch, meetingWeekday: 2, meetingOccurrence: 1 });
+const club = (id: string, name: string, branch = 'Central'): SetupClub => ({ ...clubDefaults, id, name, size: '8', branch, meetingWeekday: 2, meetingOccurrence: 1 });
 const filled = (): SetupDraft => ({
   ...newSetup(day, 'request-1'), name: ' Riverside ', branches: ['Central', ' North ', ''],
-  books: [{ key: 'a', name: 'A book', author: 'Someone', isbn: '', copies: '12' }], clubs: [club('c1', 'Readers'), club('c2', 'Writers', 'North')],
+  books: [{ key: 'a', name: 'A book', author: 'Someone', isbn: '', copies: '12', branch: 'North' }], clubs: [club('c1', 'Readers'), club('c2', 'Writers', 'North')],
 });
 
 test('a new setup leaves time to vote before the first meeting', () => {
@@ -54,13 +54,45 @@ test('voting only opens with a book and a club, and a renamed branch falls back 
   assert.equal(opensVoting({ ...draft, books: [] }), false);
   assert.equal(setupRequest({ ...draft, books: [] }).plan?.deadline, null);
   assert.equal(opensVoting({ ...draft, clubs: [] }), false);
-  assert.equal(clubBranch({ ...draft, branches: ['Main'] }, draft.clubs[1]), 'Main');
+  assert.equal(chosenBranch({ ...draft, branches: ['Main'] }, draft.clubs[1]), 'Main');
+});
+
+test('club rules, branches and lending times reach the request', () => {
+  const draft = filled();
+  const skipped = { ...draft.clubs[0], skipMonths: 1 << 11, pickupOffsetDays: 2, address: ' 1 High St ' };
+  const request = setupRequest({ ...draft, loanDays: '42', bufferDays: '0', clubs: [skipped, { ...draft.clubs[1], cadence: 2 }] });
+  assert.deepEqual([request.loanDays, request.bufferDays, request.titles[0].branch], [42, 0, 'North']);
+  assert.deepEqual([request.clubs[0].skipMonths, request.clubs[0].pickupOffsetDays, request.clubs[0].address, request.clubs[1].cadence], [1 << 11, 2, '1 High St', 2]);
+  const months = (clubId: string) => request.plan!.slots.filter((slot) => slot.clubId === clubId).map((slot) => slot.month);
+  assert.equal(months('c1').length, 11);
+  assert.ok(!months('c1').includes('2027-12'));
+  assert.ok(months('c2').length < 12 && months('c2').length > 7);
+  assert.match(stepProblem({ ...draft, loanDays: '0' }, 0, day), /loan length/);
+  assert.match(stepProblem({ ...draft, bufferDays: '' }, 0, day), /between loans/);
+});
+
+test('a setup saved before club rules could be chosen still opens', () => {
+  const draft = filled();
+  const { loanDays: _loan, bufferDays: _buffer, ...old } = draft;
+  const saved = { ...old, books: draft.books.map(({ branch: _branch, ...book }) => book),
+    clubs: draft.clubs.map(({ id, name, size, branch, meetingWeekday, meetingOccurrence }) => ({ id, name, size, branch, meetingWeekday, meetingOccurrence })) };
+  const restored = readSetup(JSON.stringify(saved));
+  assert.deepEqual(restored, { ...draft, books: [{ ...draft.books[0], branch: '' }] });
+  assert.equal(setupRequest(restored!).titles[0].branch, 'Central');
+});
+
+test('only an untouched setup counts as blank', () => {
+  const blank = newSetup(day, 'r');
+  assert.equal(isBlankSetup(blank), true);
+  assert.equal(isBlankSetup({ ...blank, name: 'R' }), false);
+  assert.equal(isBlankSetup({ ...blank, step: 1 }), false);
 });
 
 test('a saved setup is restored, and a damaged one is ignored', () => {
   const draft = filled();
   assert.deepEqual(readSetup(JSON.stringify(draft)), draft);
-  for (const value of [null, '{', '[]', JSON.stringify({ ...draft, step: 9 }), JSON.stringify({ ...draft, clubs: [{ id: 'c' }] }), JSON.stringify({ ...draft, plan: null })]) {
+  for (const value of [null, '{', '[]', JSON.stringify({ ...draft, step: 9 }), JSON.stringify({ ...draft, clubs: [{ id: 'c' }] }), JSON.stringify({ ...draft, clubs: [{ ...draft.clubs[0], cadence: 3 }] }),
+    JSON.stringify({ ...draft, books: 'x' }), JSON.stringify({ ...draft, plan: null })]) {
     assert.equal(readSetup(value), null);
   }
 });

@@ -32,17 +32,37 @@ The rules live in `server/src/auth.js` and `server/src/access.js`. Links made by
 
 Each library service has its own catalogue, members, clubs, ballots, schedules, circulation and lending settings.
 
-**Create a library** on Home, or in **Account settings**, opens a setup wizard:
+**Create a library** on Home, or in **Account settings**, offers a step-by-step wizard or a [spreadsheet](#create-a-library-from-a-spreadsheet). The wizard's steps are:
 
-1. **Your library:** its name and branches. This is the only step that is required.
-2. **Books:** choose from a palette of popular titles (`src/domain/starter-titles.ts`), search by title, or type one in. Each becomes a kit at the first branch, with the number of copies you enter and a generated placeholder barcode. Correct barcodes, and add more books at any time, in Catalog & kits.
-3. **Clubs:** name, size, branch and meeting day.
-4. **Dates and voting:** the plan's months, and whether voting opens now and until when. The plan gets a meeting for each club in each month.
+1. **Your library:** its name and branches. This is the only step that is required. **More options** has the loan length and the days between loans.
+2. **Books:** choose from a palette of popular titles (`src/domain/starter-titles.ts`), search by title, or type one in. Each becomes a kit, with the number of copies you enter and a generated placeholder barcode. Correct barcodes, and add more books at any time, in Catalog & kits.
+3. **Clubs:** name, size, branch and meeting day. **More options** has how often it meets, pickup, skipped months and a delivery address.
+4. **Dates and voting:** the plan's months, and whether voting opens now and until when. The plan gets a meeting for each month a club meets in.
 5. **Review**, then create it.
 
 The last page shows each club's code, ready to send. An unfinished setup is kept on the device. If the connection drops while the library is being created, trying again finds it rather than making a second one. An account can create up to 5 libraries. Searching by title needs `ISBNDB_API_KEY`.
 
 Anyone with access to a library can preview and permanently delete it on Admin by typing its exact name. This destroys its catalogue, clubs, members, votes, schedules and circulation history, including active loan information. Accounts are kept. Recovery requires a backup.
+
+### Create a library from a spreadsheet
+
+**Use a spreadsheet** downloads a template as an Excel workbook or a CSV. It is filled in with the demo library's branches, books and clubs, and with dates that suit the day it was downloaded. Edit it, then upload it. If anything is wrong, every problem is listed with its row and nothing changes. Otherwise it opens the wizard's Review step, where everything can still be changed before the library is created.
+
+| Sheet | Columns (**needed**) |
+|---|---|
+| Library | Settings: **Library name**, Loan length (days), Days between loans |
+| Branches | **Branch** |
+| Books | **Title**, **Author**, ISBN, **Copies**, Branch, Pages, Genres |
+| Clubs | **Club**, **Members**, Branch, **First meeting occurrence**, **First meeting weekday**, Repeats, Pickup offset (days), Skipped months, Delivery address |
+| Dates and voting | Settings: Plan name, First month, Last month, Open voting now, Voting deadline |
+
+- The template explains what each column accepts. The club rules use the same wording as **Export definitions** in Clubs.
+- A CSV has every part in one file, each under its name in square brackets, such as `[Clubs]`.
+- Books and Clubs can be empty, and clearing both months leaves the plan for later. Columns can be in any order; ones it doesn't recognise are left out, and Review says so.
+- A new library can start with 100 branches, 100 books and 50 clubs. Files can be up to 2 MB.
+- Members aren't included. They add themselves with their club's code.
+
+The columns are defined in `src/domain/setup-template.ts`, and the limits in `src/domain/library-setup.ts` and `server/src/routes/library-services.js`. Deploy the API before the app: an older API ignores the club rules, branches and lending times in a setup. Choosing a file on iOS and Android uses `expo-document-picker`, which needs a new build of the app.
 
 ### Demo library
 

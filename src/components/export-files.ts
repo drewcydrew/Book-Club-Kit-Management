@@ -7,6 +7,7 @@ import { fetchIsbnCover } from '../state/api';
 const fontAsset = require('@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf');
 const boldFontAsset = require('@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf');
 const logoAsset = require('../../assets/Hume Libraries Logo - White Background.png');
+export const xlsxType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const maxCoverBytes = 5 * 1024 * 1024;
 
 async function loadAssetBytes(source: number, failure: string): Promise<Uint8Array> {
@@ -90,6 +91,7 @@ export async function deliver(content: string | Uint8Array, filename: string, mi
   await file.write(content);
   await Sharing.shareAsync(file.uri, {
     mimeType, dialogTitle, UTI: mimeType === 'application/pdf' ? 'com.adobe.pdf'
-      : mimeType === 'text/html' ? 'public.html' : mimeType === 'application/zip' ? 'public.zip-archive' : 'public.comma-separated-values-text',
+      : mimeType === 'text/html' ? 'public.html' : mimeType === 'application/zip' ? 'public.zip-archive'
+      : mimeType === xlsxType ? 'org.openxmlformats.spreadsheetml.sheet' : 'public.comma-separated-values-text',
   });
 }

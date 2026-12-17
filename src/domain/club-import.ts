@@ -1,4 +1,5 @@
 import { cadenceLabel } from './cadence';
+import { findLabel, parseCsvRecords, unguardCell } from './csv';
 import { clubDefinitionHeaders, monthNames, skippedMonthNames } from './club-export';
 import { isPickupOffset, meetingOccurrences, meetingWeekdays } from './meeting-rule';
 import type { Club } from './model';
@@ -17,84 +18,47 @@ export type ClubImportPlan = {
 const [, occurrenceField, weekdayField, repeatsField, pickupField, skippedField] = clubDefinitionHeaders;
 const cadences: Club['cadence'][] = [1, 2];
 
-// Minimal RFC 4180 parser: handles quoted fields, doubled quotes, and CRLF/LF. Blank records are kept so line numbers stay aligned.
-function parseCsvRecords(text: string): string[][] {
-  const source = text.replace(/^\uFEFF/, '');
-  const records: string[][] = [];
-  let record: string[] = [];
-  let field = '';
-  let quoted = false;
-  for (let i = 0; i < source.length; i++) {
-    const ch = source[i];
-    if (quoted) {
-      if (ch !== '"') field += ch;
-      else if (source[i + 1] === '"') { field += '"'; i++; }
-      else quoted = false;
-    } else if (ch === '"') {
-      quoted = true;
-    } else if (ch === ',') {
-      record.push(field);
-      field = '';
-    } else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && source[i + 1] === '\n') i++;
-      record.push(field);
-      records.push(record);
-      record = [];
-      field = '';
-    } else {
-      field += ch;
+// Each reads one cell of a club's rule, and throws an explanation if it can't. Library setup templates use the same columns.
+export const clubRuleCells = {
+  meetingOccurrence(text: string): Club['meetingOccurrence'] {
+    const found = findLabel(meetingOccurrences, text);
+    if (found === undefined) throw new Error(`${occurrenceField} "${text.trim()}" must be one of ${meetingOccurrences.map((item) => item.label).join(', ')}.`);
+    return found;
+  },
+  meetingWeekday(text: string): Club['meetingWeekday'] {
+    const found = findLabel(meetingWeekdays, text);
+    if (found === undefined) throw new Error(`${weekdayField} "${text.trim()}" must be a weekday name.`);
+    return found;
+  },
+  cadence(text: string): Club['cadence'] {
+    const found = cadences.find((item) => cadenceLabel(item).toLowerCase() === text.trim().toLowerCase());
+    if (found === undefined) throw new Error(`${repeatsField} "${text.trim()}" must be ${cadences.map(cadenceLabel).join(' or ')}.`);
+    return found;
+  },
+  pickupOffsetDays(text: string): number {
+    const days = /^-?\d+$/.test(text.trim()) ? Number(text) : NaN;
+    if (!isPickupOffset(days)) throw new Error(`${pickupField} "${text.trim()}" must be a whole number of days from -7 to 7.`);
+    return days;
+  },
+  skipMonths(text: string): number {
+    let skipMonths = 0;
+    for (const part of text.split(/[;,]/).map((item) => item.trim()).filter(Boolean)) {
+      const index = monthNames.findIndex((month) => month.toLowerCase() === part.toLowerCase());
+      if (index < 0) throw new Error(`${skippedField} "${part}" is not a month abbreviation such as Jan.`);
+      skipMonths |= 1 << index;
     }
-  }
-  if (quoted) throw new Error('The file has an unterminated quoted field.');
-  if (field !== '' || record.length > 0) {
-    record.push(field);
-    records.push(record);
-  }
-  return records;
-}
-
-// Reverses the formula guard added by csvCell, which prefixes names that look like formulas with a quote.
-function unguardName(value: string): string {
-  return /^'\s*[=+\-@\t\r]/.test(value) ? value.slice(1) : value;
-}
-
-function findLabel<T extends number>(items: { value: T; label: string }[], text: string): T | undefined {
-  const wanted = text.trim().toLowerCase();
-  return items.find((item) => item.label.toLowerCase() === wanted)?.value;
-}
+    return skipMonths;
+  },
+};
 
 function parseDefinitionCells(cells: string[]): { name: string; definition: ClubDefinition } {
   const [rawName = '', occurrence = '', weekday = '', repeats = '', pickup = '', skipped = ''] = cells;
-  const name = unguardName(rawName).trim();
+  const name = unguardCell(rawName).trim();
   if (!name) throw new Error('Club name is missing.');
-
-  const meetingOccurrence = findLabel(meetingOccurrences, occurrence);
-  if (meetingOccurrence === undefined) {
-    throw new Error(`${occurrenceField} "${occurrence.trim()}" must be one of ${meetingOccurrences.map((item) => item.label).join(', ')}.`);
-  }
-  const meetingWeekday = findLabel(meetingWeekdays, weekday);
-  if (meetingWeekday === undefined) {
-    throw new Error(`${weekdayField} "${weekday.trim()}" must be a weekday name.`);
-  }
-  const cadence = cadences.find((item) => cadenceLabel(item).toLowerCase() === repeats.trim().toLowerCase());
-  if (cadence === undefined) {
-    throw new Error(`${repeatsField} "${repeats.trim()}" must be ${cadences.map(cadenceLabel).join(' or ')}.`);
-  }
-
-  const pickupText = pickup.trim();
-  const pickupOffsetDays = /^-?\d+$/.test(pickupText) ? Number(pickupText) : NaN;
-  if (!isPickupOffset(pickupOffsetDays)) {
-    throw new Error(`${pickupField} "${pickupText}" must be a whole number of days from -7 to 7.`);
-  }
-
-  let skipMonths = 0;
-  for (const part of skipped.split(/[;,]/).map((item) => item.trim()).filter(Boolean)) {
-    const index = monthNames.findIndex((month) => month.toLowerCase() === part.toLowerCase());
-    if (index < 0) throw new Error(`${skippedField} "${part}" is not a month abbreviation such as Jan.`);
-    skipMonths |= 1 << index;
-  }
-
-  return { name, definition: { cadence, meetingWeekday, meetingOccurrence, pickupOffsetDays, skipMonths } };
+  return { name, definition: {
+    meetingOccurrence: clubRuleCells.meetingOccurrence(occurrence), meetingWeekday: clubRuleCells.meetingWeekday(weekday),
+    cadence: clubRuleCells.cadence(repeats), pickupOffsetDays: clubRuleCells.pickupOffsetDays(pickup), skipMonths: clubRuleCells.skipMonths(skipped),
+  } };
 }
 
 export function parseClubDefinitionsCsv(text: string): { rows: ClubDefinitionRow[]; errors: string[] } {

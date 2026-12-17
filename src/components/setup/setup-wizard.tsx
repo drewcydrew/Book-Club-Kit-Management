@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { newSetup, readSetup, setupRequest, setupSteps, stepProblem, type SetupDraft } from '../../domain/library-setup';
+import { isBlankSetup, newSetup, readSetup, setupRequest, setupSteps, stepProblem, type SetupDraft } from '../../domain/library-setup';
 import { ApiError, createLibrary, findCreatedLibrary } from '../../state/api';
 import { useLibraryService } from '../../state/library-service';
 import { Message } from '../message';
@@ -10,6 +10,7 @@ import { useDraftNavigationGuard } from '../navigation-guard';
 import { Spinner } from '../spinner';
 import { Action, Actions, Card, Label, Note } from '../ui';
 import { BooksStep } from './books-step';
+import { SetupChoice, TemplateSetup } from './setup-start';
 import { ClubsStep, LibraryStep, PlanStep, ReviewStep } from './setup-steps';
 
 const lastStep = setupSteps.length - 1;
@@ -34,6 +35,9 @@ function Steps({ storageKey, initial, onStep }: { storageKey: string; initial: S
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [startOver, setStartOver] = useState(false);
+  // A setup already under way carries on where it stopped.
+  const [view, setView] = useState<'choice' | 'template' | 'steps'>(isBlankSetup(initial) ? 'choice' : 'steps');
+  const [ignored, setIgnored] = useState<string[]>([]);
   const leaving = useDraftNavigationGuard(false, busy);
   const { step } = draft;
   const last = step === lastStep;
@@ -72,6 +76,19 @@ function Steps({ storageKey, initial, onStep }: { storageKey: string; initial: S
     if (error) setProblem(error);
     else go(step + 1);
   }
+  function show(next: typeof view) {
+    setView(next);
+    setStartOver(false);
+    setProblem('');
+    onStep();
+  }
+  async function openTemplate(next: SetupDraft, unrecognised: string[]) {
+    // A new setup can't find the library an earlier one may have made.
+    if (await findEarlier()) return;
+    await change(next);
+    setIgnored(unrecognised);
+    show('steps');
+  }
   async function create() {
     for (let index = 0; index < lastStep; index++) {
       const error = stepProblem(draft, index);
@@ -95,11 +112,17 @@ function Steps({ storageKey, initial, onStep }: { storageKey: string; initial: S
 
   const props = { draft, change: (value: Partial<SetupDraft>) => { void change(value); }, disabled: busy };
   const empty = (step === 1 && !draft.books.length) || (step === 2 && !draft.clubs.length);
+  if (view === 'choice') return <SetupChoice onSteps={() => show('steps')} onTemplate={() => show('template')} onLeave={() => router.replace('/')} />;
+  if (view === 'template') {
+    const blank = isBlankSetup(draft);
+    return <TemplateSetup replacing={!blank} onUse={openTemplate} onBack={() => show(blank ? 'choice' : 'steps')} />;
+  }
   return <>
     <View accessibilityLiveRegion="polite">
       <Note>{`Step ${step + 1} of ${setupSteps.length}. Saved on this device as you go.`}</Note>
       <Label>{setupSteps[step]}</Label>
     </View>
+    {last && ignored.length > 0 && <Message tone="warning">{`These parts of your file weren’t recognised, so they were left out: ${ignored.join('; ')}.`}</Message>}
     <Card>
       {step === 0 && <LibraryStep {...props} />}
       {step === 1 && <BooksStep {...props} />}
@@ -112,13 +135,14 @@ function Steps({ storageKey, initial, onStep }: { storageKey: string; initial: S
     <Actions>
       {step > 0 && <Action title="Back" disabled={busy} onPress={() => go(step - 1)} />}
       <Action title={last ? busy ? 'Creating...' : 'Create library' : empty ? 'Skip for now' : 'Next'} tone="primary" disabled={busy} onPress={() => { if (last) void create(); else next(); }} />
+      {step === 0 && <Action title="Use a spreadsheet instead" disabled={busy} onPress={() => show('template')} />}
       {step === 0 && <Action title="Not now" tone="quiet" disabled={busy} onPress={() => router.replace('/')} />}
       {step > 0 && !startOver && <Action title="Start over" tone="quiet" disabled={busy} onPress={() => setStartOver(true)} />}
     </Actions>
     {startOver && <>
       <Note>Clear everything you’ve entered and start again?</Note>
       <Actions>
-        <Action title="Clear and start again" tone="danger" disabled={busy} onPress={() => { void change(newSetup()); setStartOver(false); }} />
+        <Action title="Clear and start again" tone="danger" disabled={busy} onPress={() => { void change(newSetup()); setIgnored([]); show('choice'); }} />
         <Action title="Keep it" disabled={busy} onPress={() => setStartOver(false)} />
       </Actions>
     </>}

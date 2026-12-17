@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import type { SetupBook, SetupDraft } from '../../domain/library-setup';
+import { branchNames, chosenBranch, setupLimits, type SetupBook, type SetupDraft } from '../../domain/library-setup';
 import { id } from '../../domain/logic';
 import { starterTitles } from '../../domain/starter-titles';
 import { searchIsbns, type TitleSearchResult } from '../../state/api';
@@ -14,14 +14,17 @@ import { TitleCover } from '../title-cover';
 import { Action, Actions, Field, IconButton, Input, Label, Note } from '../ui';
 
 export type StepProps = { draft: SetupDraft; change: (next: Partial<SetupDraft>) => void; disabled: boolean };
-type NewBook = Omit<SetupBook, 'copies'>;
+type NewBook = Omit<SetupBook, 'copies' | 'branch'>;
 
 export function BooksStep({ draft, change, disabled }: StepProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { books } = draft;
+  const branches = branchNames(draft);
+  const [choosingBranch, setChoosingBranch] = useState('');
   const chosen = new Set(books.map((book) => book.key));
-  const add = (book: NewBook) => { if (!chosen.has(book.key)) change({ books: [...books, { ...book, copies: '10' }] }); };
+  const add = (book: NewBook) => { if (!chosen.has(book.key) && books.length < setupLimits.books) change({ books: [...books, { ...book, copies: '10', branch: books.at(-1)?.branch ?? branches[0] ?? '' }] }); };
+  const edit = (key: string, next: Partial<SetupBook>) => change({ books: books.map((book) => book.key === key ? { ...book, ...next } : book) });
   const remove = (key: string) => change({ books: books.filter((book) => book.key !== key) });
 
   return <>
@@ -43,10 +46,15 @@ export function BooksStep({ draft, change, disabled }: StepProps) {
     {books.length > 0 && <>
       <Label>{`Your books (${books.length})`}</Label>
       <Note>Each one becomes a kit. Enter how many copies are in it.</Note>
+      {books.length >= setupLimits.books && <Note>That’s the most you can start with. Add the rest later in Catalog.</Note>}
       {books.map((book) => <View key={book.key} style={styles.row}>
-        <View style={styles.fill}><Text style={styles.name}>{book.name}</Text><Text style={styles.author}>{book.author}</Text></View>
+        <View style={styles.fill}><Text style={styles.name}>{book.name}</Text><Text style={styles.author}>{book.author}</Text>
+          {branches.length > 1 && <Actions>{choosingBranch === book.key
+            ? branches.map((branch) => <Action key={branch} title={branch} selected={chosenBranch(draft, book) === branch} disabled={disabled} onPress={() => { edit(book.key, { branch }); setChoosingBranch(''); }} />)
+            : <Action title={`At ${chosenBranch(draft, book)}`} accessibilityLabel={`Branch of ${book.name}: ${chosenBranch(draft, book)}. Change`} tone="quiet" expanded={false} disabled={disabled} onPress={() => setChoosingBranch(book.key)} />}</Actions>}
+        </View>
         <Input accessibilityLabel={`Copies of ${book.name}`} value={book.copies} keyboardType="number-pad" maxLength={5} editable={!disabled} style={styles.copies}
-          onChangeText={(copies) => change({ books: books.map((item) => item.key === book.key ? { ...item, copies } : item) })} />
+          onChangeText={(copies) => edit(book.key, { copies })} />
         <IconButton icon="close" label={`Remove ${book.name}`} disabled={disabled} onPress={() => remove(book.key)} />
       </View>)}
     </>}

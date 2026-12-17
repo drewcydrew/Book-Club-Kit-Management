@@ -27,6 +27,12 @@ async function checkLibraryLimit(c, uid) {
 }
 
 // Only the name and branches are needed. Books, clubs and a plan can all be added later.
+// Up to a year, for loan lengths and the gap between loans.
+function days(value, field, minimum) {
+  if (integer(value, field, minimum) > 365) throw new HttpError(400, `${field} is invalid.`);
+  return value;
+}
+// Apps from before setup templates leave out the fields that have defaults here.
 function setupInput(value) {
   const b = object(value);
   const requestId = id(b.requestId, 'requestId');
@@ -37,7 +43,9 @@ function setupInput(value) {
     const title = object(item);
     const copies = integer(title.copies, 'copies', 1);
     if (copies > 10000) throw new HttpError(400, 'copies is invalid.');
-    return { name: text(title.name, 'title name', true, 200), author: text(title.author, 'author', true, 200),
+    const branch = title.branch === undefined ? branches[0] : text(title.branch, 'title branch', true, 200);
+    if (!branches.includes(branch)) throw new HttpError(400, 'Each book must use one of the library’s branches.');
+    return { name: text(title.name, 'title name', true, 200), branch, author: text(title.author, 'author', true, 200),
       isbn: text(title.isbn, 'isbn', false, 40), copies, pages: title.pages === undefined ? 0 : integer(title.pages, 'pages', 0),
       genres: title.genres === undefined ? '' : text(title.genres, 'genres', false, 2000), coverUrl: coverUrl(title.coverUrl) };
   });
@@ -46,10 +54,13 @@ function setupInput(value) {
     const branch = text(club.branch, 'club branch', true, 200);
     if (!branches.includes(branch)) throw new HttpError(400, 'Each club must use one of the library’s branches.');
     return { id: id(club.id, 'club id'), name: text(club.name, 'club name', true, 200), size: integer(club.size, 'club size', 1), branch,
-      rule: clubRule({ cadence: 1, pickupOffsetDays: -7, skipMonths: 0, meetingWeekday: club.meetingWeekday, meetingOccurrence: club.meetingOccurrence }) };
+      rule: clubRule({ cadence: club.cadence ?? 1, pickupOffsetDays: club.pickupOffsetDays ?? -7, skipMonths: club.skipMonths ?? 0,
+        meetingWeekday: club.meetingWeekday, meetingOccurrence: club.meetingOccurrence }),
+      address: club.address === undefined ? '' : text(club.address, 'club address').trim() };
   });
   unique(clubs.map((club) => club.id), 'clubs');
-  return { requestId, name, branches, titles, clubs, plan: b.plan === null ? null : planInput(b.plan, titles, clubs) };
+  return { requestId, name, branches, loanDays: b.loanDays === undefined ? 28 : days(b.loanDays, 'loanDays', 1),
+    bufferDays: b.bufferDays === undefined ? 3 : days(b.bufferDays, 'bufferDays', 0), titles, clubs, plan: b.plan === null ? null : planInput(b.plan, titles, clubs) };
 }
 function planInput(value, titles, clubs) {
   const plan = { ...validatePlan(value, { requireSlots: true }), deadline: null };
@@ -89,18 +100,18 @@ router.post('/library-services/setup', requireAccount, async (req, res) => {
     await c.query('INSERT INTO library_services(id,name,created_by,setup_request_id,setup_payload_hash) VALUES($1,$2,$3,$4,$5)',
       [serviceId, b.name, uid, b.requestId, hash]);
     await grantAccess(c, { uid, email, serviceId, grantedBy: 'creator' });
-    await c.query('INSERT INTO lending_settings(name,branches,loan_days,buffer_days) VALUES($1,$2,28,3)', [b.name, b.branches]);
+    await c.query('INSERT INTO lending_settings(name,branches,loan_days,buffer_days) VALUES($1,$2,$3,$4)', [b.name, b.branches, b.loanDays, b.bufferDays]);
     for (const title of b.titles) {
       const titleId = randomUUID();
       const kitId = randomUUID();
       await c.query('INSERT INTO titles(id,name,author,isbn,pages,genres,cover_url) VALUES($1,$2,$3,$4,$5,$6,$7)',
         [titleId, title.name, title.author, title.isbn, title.pages, title.genres, title.coverUrl]);
-      await c.query("INSERT INTO kits(id,title_id,branch,copies,extras) VALUES($1,$2,$3,$4,'')", [kitId, titleId, b.branches[0], title.copies]);
+      await c.query("INSERT INTO kits(id,title_id,branch,copies,extras) VALUES($1,$2,$3,$4,'')", [kitId, titleId, title.branch, title.copies]);
       await c.query("INSERT INTO kit_identifiers(kit_id,identifier,kind) VALUES($1,$2,'kit')", [kitId, `starter-${kitId}`]);
     }
     for (const club of b.clubs) {
       await c.query(`INSERT INTO clubs(id,name,branch,size,cadence,meeting_weekday,meeting_occurrence,pickup_offset_days,skip_months,pickup,address)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'pickup','')`, [club.id, club.name, club.branch, club.size, ...club.rule]);
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [club.id, club.name, club.branch, club.size, ...club.rule, club.address ? 'delivery' : 'pickup', club.address]);
       await clubCode(c, { serviceId, clubId: club.id, createdBy: uid });
     }
     if (b.plan) {

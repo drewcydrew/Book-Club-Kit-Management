@@ -179,8 +179,11 @@ export type LibrarySetup = {
   requestId: string;
   name: string;
   branches: string[];
-  titles: { name: string; author: string; isbn: string; copies: number; pages?: number; genres?: string; coverUrl?: string }[];
-  clubs: { id: string; name: string; branch: string; size: number; meetingWeekday: number; meetingOccurrence: number }[];
+  loanDays: number;
+  bufferDays: number;
+  titles: { name: string; author: string; isbn: string; copies: number; branch: string; pages?: number; genres?: string; coverUrl?: string }[];
+  clubs: { id: string; name: string; branch: string; size: number; meetingWeekday: number; meetingOccurrence: number;
+    cadence: number; pickupOffsetDays: number; skipMonths: number; address: string }[];
   plan: { name: string; startsOn: string; endsOn: string; openVoting: boolean; deadline: string | null; slots: Slot[] } | null;
 };
 // A library just set up, with each club's code to share.
