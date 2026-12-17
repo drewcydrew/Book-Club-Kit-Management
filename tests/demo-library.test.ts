@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { addDays, daysBetween } from '../src/domain/dates';
 import { assignmentIssues, blockedByLoan, draft, longLoanIssue, meetingFor, previousMeetingFor, rankings, windowFor } from '../src/domain/logic';
+import { demoMembers } from '../src/domain/demo-members';
 import type { Data, Kit, KitLoan, MeetingOccurrence, MeetingWeekday } from '../src/domain/model';
 import { starterTitles } from '../src/domain/starter-titles';
 
@@ -93,6 +94,16 @@ test('the votes fill every meeting in the next plan', () => {
     const result = draft(data, cycle);
     assert.equal(result.assignments.filter((item) => item.cycleId === cycle.id).length, cycle.slots.length, `${today}: ${result.problems.join(' ')}`);
   }
+});
+
+test('the demo can be seen as any of its members', () => {
+  const data = load('2026-12-17');
+  const options = demoMembers(data);
+  assert.equal(options.length, 20);
+  assert.equal(options.filter((option) => option.detail.includes('leader')).length, 5);
+  assert.deepEqual(options.slice(0, 1).map(({ label, detail }) => ({ label, detail })), [{ label: 'Leila Haddad', detail: 'Evening Chapter, leader' }]);
+  // Someone's first vote can be tried too.
+  assert.equal(options.filter((option) => option.detail.endsWith('hasn’t voted yet')).length, 2);
 });
 
 test('every demo book has a synopsis, saved as the API would save it', () => {

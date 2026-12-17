@@ -53,8 +53,9 @@ Anyone can choose **Explore a demo library** on the welcome page and try the app
 - Without an account, an address can open 30 demos and look up 100 books an hour, and up to 500 demos are kept at once (`server/src/routes/demo-library.js` and `server/src/app.js`).
 - The clubs, people, votes and loans are made up (`server/src/demo-library.js`). The books come from the starter titles, with synopses from ISBNdb trimmed of review quotes (`server/data/demo-titles.json`). Nothing is copied from another library.
 - Dates are worked out from the day it is made: a plan already under way with one kit clash to fix and one overdue kit, and a next plan with votes in and nothing scheduled. Home lists things to try.
+- **Viewing as**, in the bar at the top of every page, switches between the staff side and any member's. Pages, votes and a leader's review work as they do for a real member, and staff pages show the changes on switching back. It only works in a demo, whose owner can already manage everyone in it, so it needs no codes or extra permissions.
 - **Start the demo again** on Home replaces it with a fresh copy. An account can also delete its demo on Admin.
-- Demos don't count towards the 5 libraries an account can create, and can't have colleagues invited to them. Club codes work in an account's demo, to try the member's side.
+- Demos don't count towards the 5 libraries an account can create, and can't have colleagues invited to them. Club codes work in an account's demo, to try joining as a member.
 
 It needs migration `032_demo_libraries.sql`. Run `npm run migrate` from `server` **before** deploying an API with this feature.
 

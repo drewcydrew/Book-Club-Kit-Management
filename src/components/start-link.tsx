@@ -9,28 +9,30 @@ import { Icon, type IconName } from './icon';
 import { useNavigationGuard } from './navigation-guard';
 import { Text } from './text';
 
-export type Start = { title: string; detail: string; icon: IconName; href: Href };
+export type Start = { title: string; detail: string; icon: IconName } & ({ href: Href } | { onPress: () => void });
 
-// Large links to the places to go next.
+// Large links to the places to go next, or buttons for things to do here.
 export function StartLinks({ starts }: { starts: readonly Start[] }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
     {starts.map((start) => <StartLink key={start.title} {...start} />)}
   </View>;
 }
 
-function StartLink({ title, detail, icon, href }: Start) {
+function StartLink({ title, detail, icon, ...start }: Start) {
+  const href = 'href' in start ? start.href : null;
   const styles = useStyles();
   const { colors } = useTheme();
   const guard = useNavigationGuard();
   const { saving } = useSharedStatus();
   const [hovered, setHovered] = useState(false);
-  return <Pressable {...(Platform.OS === 'web' ? { href } as object : null)} accessibilityRole="link" accessibilityLabel={`${title}. ${detail}`}
+  return <Pressable {...(Platform.OS === 'web' && href ? { href } as object : null)} accessibilityRole={href ? 'link' : 'button'} accessibilityLabel={`${title}. ${detail}`}
     onPress={(event) => {
+      if ('onPress' in start) { if (!saving) start.onPress(); return; }
       const click = event as unknown as { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean };
       if (!saving && (click.metaKey || click.ctrlKey || click.shiftKey)) return; // The browser opens a new tab or window.
       event.preventDefault();
       if (saving) return;
-      const go = () => router.navigate(href);
+      const go = () => router.navigate(start.href);
       if (!guard.intercept(go)) go();
     }}
     onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)} style={[styles.start, hovered && styles.hovered]}>

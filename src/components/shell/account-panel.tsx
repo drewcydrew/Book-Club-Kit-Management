@@ -54,7 +54,7 @@ export function AccountPanel() {
 }
 
 function AccountSettings() {
-  const { person, loading, error, refreshUsers } = useSelection();
+  const { self, loading, error, refreshUsers } = useSelection();
   const auth = useAuth();
   const member = useMemberSession();
   const library = useLibraryService();
@@ -91,7 +91,7 @@ function AccountSettings() {
     </PanelSection>}
     {(auth.user || member.session) && <PanelSection title="Signed in">
       <View>
-        <Text style={{ fontWeight: '600' }}>{person?.name ?? member.session?.person.name ?? auth.user?.email ?? 'Your account'}</Text>
+        <Text style={{ fontWeight: '600' }}>{self?.name ?? member.session?.person.name ?? auth.user?.email ?? 'Your account'}</Text>
         <Note>{auth.user ? auth.user.email ?? 'Library staff' : `Member of ${library.service?.name ?? 'this library'}. To come back after signing out, use your club’s code and pick your name.`}</Note>
       </View>
       {auth.user && library.service && loading && <Note>Opening your library...</Note>}

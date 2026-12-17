@@ -6,6 +6,7 @@ import { Message } from '../message';
 import { useAccountPanel } from '../shell/account-panel-state';
 import { StartLinks, type Start } from '../start-link';
 import { Action, Actions, Card, Label, Note } from '../ui';
+import { ViewAsPicker } from './view-as';
 
 // Each of these has something waiting for it in the demo. See server/src/demo-library.js.
 const thingsToTry: Start[] = [
@@ -14,13 +15,12 @@ const thingsToTry: Start[] = [
   { title: 'Turn votes into a schedule', detail: 'Generate the next plan, where every meeting still needs a book', icon: 'sparkle', href: '/schedule?plan=voting' },
   { title: 'Chase an overdue kit', detail: 'Find it, then record its return', icon: 'circulation', href: '/circulation' },
 ];
-// Guests can't share a club's code.
-const withAccount: Start = { title: 'Vote as a member', detail: 'Open a club, then use its link in a private window', icon: 'clubs', href: '/clubs' };
 
 export function DemoHome() {
   const { restartDemo } = useLibraryService();
   const { guest, leaveDemo } = useMemberSession();
   const account = useAccountPanel();
+  const [choosing, setChoosing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -31,7 +31,9 @@ export function DemoHome() {
   }
   return <>
     <Label>Things to try</Label>
-    <StartLinks starts={guest ? thingsToTry : [...thingsToTry, withAccount]} />
+    <StartLinks starts={[...thingsToTry,
+      { title: 'See what members see', detail: 'Choose a member and change their votes, then come back to see the difference', icon: 'clubs', onPress: () => setChoosing(true) }]} />
+    {choosing && <ViewAsPicker onClose={() => setChoosing(false)} />}
     <Card>
       <Label>Ready for the real thing?</Label>
       <Note>{guest ? 'Create an account to set up your own library and share it with your clubs and colleagues. Your changes here are only kept on this device, for up to 7 days, and don’t move to your account.'

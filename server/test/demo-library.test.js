@@ -133,6 +133,22 @@ test('accounts and guests can each have their own demo library', { skip: !enable
     assert.equal(await demoFor(guest), library.id);
   });
 
+  await t.test('a guest can see their demo as a member and change that member’s votes', async () => {
+    const guest = await startGuest();
+    const service = await demoFor(guest);
+    const self = await call('/session', { guest, service });
+    const before = await call(`/users/${self.id}/views/preferences`, { guest, service });
+    const { personId, clubId } = before.memberships.find((item) => item.leader);
+    const view = await call(`/users/${personId}/views/preferences`, { guest, service });
+    assert.deepEqual(view.clubs.map((club) => club.id), [clubId]);
+    const ballot = view.ballots.find((item) => item.personId === personId);
+    const ranking = [...ballot.ranking].reverse();
+    await call(`/cycles/${ballot.cycleId}/clubs/${clubId}/ballots/${personId}`, { guest, service, method: 'PUT', body: { marks: ballot.marks, ranking, revision: ballot.revision } });
+    const after = await call(`/users/${self.id}/views/preferences`, { guest, service });
+    assert.deepEqual(after.ballots.find((item) => item.personId === personId && item.cycleId === ballot.cycleId).ranking, ranking);
+    assert.equal((await call(`/users/${personId}/clubs/${clubId}/cycles/${ballot.cycleId}/review`, { guest, service })).length, 4);
+  });
+
   await t.test('a guest needs an account to create a library or share anything', async () => {
     const guest = await startGuest();
     const service = await demoFor(guest);

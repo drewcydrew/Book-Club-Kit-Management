@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import type { Club, Person } from '../domain/model';
 import { leaveClub } from '../state/api';
+import { useLibraryService } from '../state/library-service';
 import { useShared } from '../state/shared';
 import { useStore } from '../state/store';
 import { CodeEntry } from './access/code-entry';
@@ -12,6 +13,7 @@ import { Action, Actions, Card, Label, Note } from './ui';
 export function MemberClubs({ person }: { person: Person }) {
   const { data } = useStore();
   const shared = useShared();
+  const { service } = useLibraryService();
   const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState<Club | null>(null);
   const [error, setError] = useState('');
@@ -35,7 +37,9 @@ export function MemberClubs({ person }: { person: Person }) {
       <Actions><Action title="Leave club" tone="danger" disabled={shared.saving} onPress={() => leave(leaving)} /><Action title="Stay" disabled={shared.saving} onPress={() => setLeaving(null)} /></Actions>
     </>}
     {error ? <Message>{error}</Message> : null}
-    <Action title="Join another club" expanded={joining} onPress={() => setJoining(!joining)} />
-    {joining && <CodeEntry label="Club code" />}
+    {service?.demo ? <Note>Members join their clubs with a code from the library, and can use another club’s code here.</Note> : <>
+      <Action title="Join another club" expanded={joining} onPress={() => setJoining(!joining)} />
+      {joining && <CodeEntry label="Club code" />}
+    </>}
   </Card>;
 }
