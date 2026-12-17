@@ -91,6 +91,26 @@ async function findMemberSession(token) {
   return (await getPool().query('SELECT library_service_id AS "serviceId",person_id AS "personId",token_hash AS "tokenHash" FROM member_sessions WHERE token_hash=$1',
     [sha256(token)])).rows[0] ?? null;
 }
+// Someone exploring a demo without an account. Their device holds the token, and the demo's own row
+// stands in for an account, under a uid that no Firebase account can have.
+const guestDays = 7;
+const guestUid = (token) => `guest:${sha256(token)}`;
+function createGuest() {
+  const token = randomBytes(32).toString('base64url');
+  return { token, uid: guestUid(token) };
+}
+async function findGuest(token) {
+  const uid = guestUid(token);
+  const found = await getPool().query('SELECT 1 FROM demo_libraries WHERE uid=$1 AND created_at>clock_timestamp()-make_interval(days=>$2)', [uid, guestDays]);
+  return found.rowCount ? { uid, name: 'Guest', guest: true } : null;
+}
+async function countGuests() {
+  return (await getPool().query("SELECT count(*)::int AS count FROM demo_libraries WHERE uid LIKE 'guest:%'")).rows[0].count;
+}
+async function expiredGuests(limit) {
+  return (await getPool().query(`SELECT uid FROM demo_libraries WHERE uid LIKE 'guest:%' AND created_at<=clock_timestamp()-make_interval(days=>$1)
+    ORDER BY created_at LIMIT $2`, [guestDays, limit])).rows.map((row) => row.uid);
+}
 async function endMemberSession(tokenHash) {
   await getPool().query('DELETE FROM member_sessions WHERE token_hash=$1', [tokenHash]);
 }
@@ -98,4 +118,5 @@ async function endMemberSession(tokenHash) {
 module.exports = {
   normaliseCode, requireAccess, listLibraries, grantAccess, listAccess, revokeAccess, findCode, createStaffCode, useStaffCode,
   clubCode, clubCodes, createMemberSession, findMemberSession, endMemberSession,
+  createGuest, findGuest, countGuests, expiredGuests,
 };

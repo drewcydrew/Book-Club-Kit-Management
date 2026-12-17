@@ -2,14 +2,15 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const test = require('node:test');
 const express = require('express');
-const { authenticate, isPublicRoute, memberMayUse, requireMember } = require('../src/auth');
+const { authenticate, isPublicRoute, memberMayUse, requireAccount, requireMember } = require('../src/auth');
 const { HttpError, errorHandler } = require('../src/http');
 
-test('only entering an access code works without signing in', () => {
-  for (const [method, path] of [['POST', '/access-codes/preview'], ['POST', '/member-sessions']]) assert.equal(isPublicRoute(method, path), true, path);
+test('only entering an access code or opening a demo works without signing in', () => {
+  for (const [method, path] of [['POST', '/access-codes/preview'], ['POST', '/member-sessions'], ['POST', '/demo-sessions']]) assert.equal(isPublicRoute(method, path), true, path);
   for (const [method, path] of [
     ['GET', '/library-services'], ['GET', '/users'], ['GET', '/users/p3/views/preferences'], ['GET', '/club-schedules/c1'], ['GET', '/covers'],
     ['PUT', '/cycles/c1/clubs/c2/ballots/p3'], ['GET', '/access-codes/preview'], ['POST', '/access-codes/redeem'], ['POST', '/member-sessions/x'],
+    ['POST', '/demo-library'], ['DELETE', '/demo-session'], ['POST', '/library-services'],
   ]) assert.equal(isPublicRoute(method, path), false, `${method} ${path}`);
 });
 
@@ -49,6 +50,25 @@ test('authentication rejects missing, malformed and rejected tokens and passes v
   assert.equal((await fetch(`${base}/api/users`, { headers: { Authorization: 'Member ended' } })).status, 401);
   assert.equal((await fetch(`${base}/api/private`, { headers: { Authorization: 'Member member-token' } })).status, 403);
   assert.equal((await fetch(`${base}/api/users`, { headers: { Authorization: 'Bearer expired' } })).status, 401);
+});
+
+test('guests are told apart from accounts, and an ended demo only blocks what needs one', async (t) => {
+  const app = express();
+  app.use('/api', authenticate(async () => ({ uid: 'account' }), async () => null, async (token) => token === 'open' ? { uid: 'guest:1', guest: true } : null));
+  app.get('/api/demo', (req, res) => res.json(req.auth));
+  app.post('/api/shared', requireAccount, (_req, res) => res.json({}));
+  app.post('/api/member-sessions', (_req, res) => res.json({}));
+  app.use(errorHandler);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const call = (path, authorization, method = 'GET') => fetch(`http://127.0.0.1:${server.address().port}/api${path}`, { method, headers: { Authorization: authorization } });
+  assert.deepEqual(await (await call('/demo', 'Guest open')).json(), { uid: 'guest:1', guest: true });
+  assert.equal((await call('/demo', 'Guest ended')).status, 401);
+  assert.equal((await call('/demo', 'Member open')).status, 401);
+  assert.equal((await call('/shared', 'Guest open', 'POST')).status, 403);
+  assert.equal((await call('/shared', 'Bearer open', 'POST')).status, 200);
+  assert.equal((await call('/member-sessions', 'Guest ended', 'POST')).status, 200);
 });
 
 test('a session stops working once its person is no longer a member', async () => {

@@ -1,6 +1,6 @@
 const express = require('express');
 const { errorHandler } = require('./http');
-const { authenticate, provisionPerson } = require('./auth');
+const { authenticate, provisionPerson, requireAccount } = require('./auth');
 const { grantAccess, listLibraries, requireAccess } = require('./access');
 const { getPool, withLibraryService, withTransaction } = require('./db');
 const { HttpError, object, text } = require('./http');
@@ -48,6 +48,12 @@ app.use('/api', async (_request, _response, next) => {
   next();
 });
 app.use('/api', accessCodes.open);
+// Book lookups use a paid service. Guests can get a new demo at any time, so they are counted by address.
+const guestLookups = rateLimit({ max: 100, windowMs: 60 * 60 * 1000, message: 'You’ve looked up a lot of books. Create an account to carry on, or try again later.' });
+app.use(['/api/covers', '/api/isbn-lookup', '/api/isbn-search'], (request, _response, next) => {
+  if (request.auth?.guest) { guestLookups.check(request.ip); guestLookups.add(request.ip); }
+  next();
+});
 app.use('/api', require('./routes/covers'));
 // Book lookups don't depend on a library, and setup needs them before one exists.
 const lookups = rateLimit({ max: 60, windowMs: 60 * 1000, message: 'Too many searches. Wait a minute and try again.' });
@@ -61,7 +67,7 @@ app.use('/api', require('./routes/isbn-search'));
 app.get('/api/library-services', async (request, response) => {
   response.json(await listLibraries(request.auth.uid));
 });
-app.post('/api/library-services', async (request, response) => {
+app.post('/api/library-services', requireAccount, async (request, response) => {
   const body = object(request.body);
   const name = text(body.name, 'name', true, 200);
   const branch = text(body.branch, 'branch', true, 200);
@@ -78,7 +84,7 @@ app.post('/api/library-services', async (request, response) => {
   response.status(201).json(service);
 });
 app.use('/api', libraryServices.router);
-app.use('/api', require('./routes/demo-library'));
+app.use('/api', require('./routes/demo-library').router);
 // Everything after this runs inside one library: the one a member joined, or one the account can open.
 app.use('/api', async (request, _response, next) => {
   const serviceId = request.member?.serviceId ?? request.get('X-Library-Service-Id');

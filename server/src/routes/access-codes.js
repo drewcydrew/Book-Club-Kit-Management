@@ -1,6 +1,7 @@
 const express = require('express');
 const { randomUUID } = require('node:crypto');
 const access = require('../access');
+const { requireAccount } = require('../auth');
 const { withLibraryService, withTransaction } = require('../db');
 const { HttpError, object, text, boolean } = require('../http');
 const { rateLimit } = require('../rate-limit');
@@ -108,7 +109,7 @@ open.post('/member-session/clubs', async (req, res) => {
 });
 
 // Links the signed-in account to a library with a staff code.
-open.post('/access-codes/redeem', async (req, res) => {
+open.post('/access-codes/redeem', requireAccount, async (req, res) => {
   const { code } = object(req.body);
   const found = await lookUp(req, code);
   if (found.kind !== 'staff') throw new HttpError(409, 'This is a club code, for members. Sign out to join as a member.');
@@ -129,7 +130,7 @@ function requireMemberSession(req) {
 // For staff, inside their selected library.
 const scoped = express.Router();
 
-scoped.post('/clubs/:clubId/access-code', async (req, res) => {
+scoped.post('/clubs/:clubId/access-code', requireAccount, async (req, res) => {
   const clubId = id(req.params.clubId, 'clubId');
   const reset = boolean(object(req.body).reset ?? false, 'reset');
   const code = await transaction(async (c) => {
@@ -138,14 +139,14 @@ scoped.post('/clubs/:clubId/access-code', async (req, res) => {
   });
   res.json({ code });
 });
-scoped.post('/staff-invites', async (req, res) => {
+scoped.post('/staff-invites', requireAccount, async (req, res) => {
   res.status(201).json(await withTransaction((c) => access.createStaffCode(c, { serviceId: req.serviceId, createdBy: req.auth.uid })));
 });
-scoped.get('/library-access', async (req, res) => {
+scoped.get('/library-access', requireAccount, async (req, res) => {
   const accounts = await withTransaction((c) => access.listAccess(c, req.serviceId));
   res.json(accounts.map((account) => ({ ...account, you: account.uid === req.auth.uid })));
 });
-scoped.delete('/library-access/:uid', async (req, res) => {
+scoped.delete('/library-access/:uid', requireAccount, async (req, res) => {
   const uid = text(req.params.uid, 'uid', true, 200);
   await transaction((c) => access.revokeAccess(c, req.serviceId, uid));
   res.status(204).end();

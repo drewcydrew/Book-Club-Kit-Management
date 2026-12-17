@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { loadClubCode } from '../../state/api';
+import { useMemberSession } from '../../state/member-session';
+import { CreateLibrary } from '../demo/create-library';
 import { Message } from '../message';
 import { Spinner } from '../spinner';
 import { Action, Actions, Note } from '../ui';
@@ -8,7 +10,20 @@ import { CodeCard } from './code-card';
 const text = (reason: unknown) => reason instanceof Error ? reason.message : 'Unable to load the club’s code.';
 
 // One club's code, for staff to send to its members. Key it by club.
-export function ClubInvite({ clubId, clubName }: { clubId: string; clubName: string }) {
+export function ClubInvite(props: { clubId: string; clubName: string }) {
+  const { guest } = useMemberSession();
+  return guest ? <ShareNeedsAccount /> : <ClubCode {...props} />;
+}
+
+// What a guest sees in place of a code. Nothing in their demo can be shared.
+export function ShareNeedsAccount() {
+  return <>
+    <Note>In your own library, each club has a code to send to its members, so they can vote and see their schedule. You need an account to share with people.</Note>
+    <Actions><CreateLibrary /></Actions>
+  </>;
+}
+
+function ClubCode({ clubId, clubName }: { clubId: string; clubName: string }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

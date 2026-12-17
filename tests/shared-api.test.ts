@@ -4,7 +4,7 @@ import test from 'node:test';
 import { seed } from '../src/domain/seed';
 import {
   activatePlan, ApiError, createPlan, duplicatePlan, openVoting, previewActivation, savePlan, validateDraft, deleteClub, deleteCycle, deleteUser, finalizeRanking, loadLeaderReview, loadShared, loadUsers, loadView, previewClubDeletion, saveBallot, saveEvent,
-  saveHistory, saveMemberships, saveSchedule, saveSettings, saveUser, previewKitLabelDeletion, setApiAuthentication, setApiLibraryService, setApiMemberSession,
+  saveHistory, saveMemberships, saveSchedule, saveSettings, saveUser, previewKitLabelDeletion, setApiAuthentication, setApiLibraryService, setApiDeviceSession,
 } from '../src/state/api';
 
 const demo = seed();
@@ -62,7 +62,7 @@ test('a member session is sent when no account is signed in, and ends when the s
     return new Response(JSON.stringify(status === 200 ? demo.people : { error: 'Join again.' }), { status });
   };
   try {
-    setApiMemberSession({ token: 'member-token', onEnded: (message) => { ended = message; } });
+    setApiDeviceSession({ kind: 'Member', token: 'member-token', onEnded: (message) => { ended = message; } });
     await loadUsers();
     setApiAuthentication(async () => 'firebase-token', null);
     await loadUsers();
@@ -73,9 +73,13 @@ test('a member session is sent when no account is signed in, and ends when the s
     setApiAuthentication(null, null);
     await assert.rejects(loadUsers(), /Join again/);
     assert.equal(ended, 'Join again.');
+    setApiDeviceSession({ kind: 'Guest', token: 'guest-token', onEnded: () => undefined });
+    status = 200;
+    await loadUsers();
+    assert.equal(sent.at(-1), 'Guest guest-token');
   } finally {
     setApiAuthentication(null, null);
-    setApiMemberSession(null);
+    setApiDeviceSession(null);
     globalThis.fetch = oldFetch;
     if (oldUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL; else process.env.EXPO_PUBLIC_API_URL = oldUrl;
   }

@@ -84,6 +84,11 @@ function AccountSettings() {
   const go = (action: () => void) => leavePage(() => { close(); action(); });
 
   return <>
+    {!auth.user && member.guest && <PanelSection title="Demo library">
+      <Note>You’re exploring without an account. The demo is kept on this device for up to 7 days.</Note>
+      {error && <><Message>{error}</Message><Action title="Retry" onPress={() => { void refreshUsers().catch(() => undefined); }} /></>}
+      <Actions><Action title="Leave the demo" disabled={disabled} onPress={() => run(async () => { await member.leaveDemo(); close(); router.navigate('/'); })} /></Actions>
+    </PanelSection>}
     {(auth.user || member.session) && <PanelSection title="Signed in">
       <View>
         <Text style={{ fontWeight: '600' }}>{person?.name ?? member.session?.person.name ?? auth.user?.email ?? 'Your account'}</Text>

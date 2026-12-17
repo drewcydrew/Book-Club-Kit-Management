@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { AuthForm } from '../components/access/auth-form';
 import { CodeEntry } from '../components/access/code-entry';
@@ -9,7 +9,6 @@ import { MemberClubs } from '../components/member-clubs';
 import { Message } from '../components/message';
 import { Notice } from '../components/banner';
 import { ScreenGate } from '../components/screen-gate';
-import { Spinner } from '../components/spinner';
 import { StartLinks, type Start } from '../components/start-link';
 import { Text } from '../components/text';
 import { Action, Card, Label, Note, useUiStyles } from '../components/ui';
@@ -44,7 +43,7 @@ export default function Home() {
 function GetStarted() {
   const { loading, error, refreshUsers } = useSelection();
   const { user } = useAuth();
-  const { session } = useMemberSession();
+  const { session, guest, startDemo } = useMemberSession();
   const library = useLibraryService();
   const failure = library.error ?? error;
   const retry = library.error ? library.refresh : refreshUsers;
@@ -53,8 +52,9 @@ function GetStarted() {
     <Action title="Retry" onPress={() => { void retry().catch(() => undefined); }} />
   </Card>;
   if (user && !library.service) return <FirstLibrary email={user.email} />;
-  if (user || session) return <Card><Label>{library.service?.name}</Label><Note>{loading ? 'Opening your library...' : 'You no longer have access to this library.'}</Note></Card>;
+  if (user || session || guest) return <Card><Label>{library.service?.name}</Label><Note>{loading ? 'Opening your library...' : 'You no longer have access to this library.'}</Note></Card>;
   return <>
+    <DemoCard detail="Try everything in a demo library with made-up clubs, votes and loans. No account needed, and only you can see it." open={startDemo} />
     <Card>
       <Label>I have a code</Label>
       <Note>Your library gives you a code for your book club. No account needed.</Note>
@@ -68,22 +68,24 @@ function GetStarted() {
   </>;
 }
 
-// A new account starts in a demo library. Anyone who has deleted theirs, or couldn't get one, chooses what to do instead.
-function FirstLibrary({ email }: { email: string | null }) {
-  const { openDemo } = useLibraryService();
-  const [busy, setBusy] = useState(true);
+function DemoCard({ detail, open }: { detail: string; open: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => {
-    let active = true;
-    void openDemo({ firstVisit: true }).catch((reason: unknown) => console.error('Unable to open the demo library:', reason))
-      .finally(() => { if (active) setBusy(false); });
-    return () => { active = false; };
-  }, [openDemo]);
   function explore() {
     setBusy(true); setError('');
-    void openDemo().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to open the demo library.')).finally(() => setBusy(false));
+    void open().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to open the demo library.')).finally(() => setBusy(false));
   }
-  if (busy) return <Card><View accessibilityLiveRegion="polite"><Note>Setting up a demo library for you to explore...</Note></View><Spinner /></Card>;
+  return <Card>
+    <Label>Just looking?</Label>
+    <Note>{detail}</Note>
+    <Action title={busy ? 'Setting up your demo...' : 'Explore a demo library'} disabled={busy} onPress={explore} />
+    {error ? <Message accessibilityRole="alert">{error}</Message> : null}
+  </Card>;
+}
+
+// A new account, which has usually seen the demo already.
+function FirstLibrary({ email }: { email: string | null }) {
+  const { openDemo } = useLibraryService();
   return <>
     <Card>
       <Label>Set up your library</Label>
@@ -95,12 +97,7 @@ function FirstLibrary({ email }: { email: string | null }) {
       <Note>{`Ask someone who manages it for a staff invite.${email ? ` You’re signed in as ${email}.` : ''}`}</Note>
       <CodeEntry label="Invite code" />
     </Card>
-    <Card>
-      <Label>Just looking?</Label>
-      <Note>Try everything in a demo library with made-up clubs, votes and loans. Only you can see it.</Note>
-      <Action title="Explore a demo library" onPress={explore} />
-      {error ? <Message accessibilityRole="alert">{error}</Message> : null}
-    </Card>
+    <DemoCard detail="Try everything in a demo library with made-up clubs, votes and loans. Only you can see it." open={openDemo} />
   </>;
 }
 

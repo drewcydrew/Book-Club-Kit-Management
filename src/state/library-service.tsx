@@ -6,7 +6,7 @@ import { useMemberSession } from './member-session';
 
 const storageKey = 'selected-library-service';
 type LibraryContext = {
-  // The libraries this account can open, or the one a member has joined.
+  // The libraries this account can open, the one a member has joined, or a guest's demo.
   services: LibraryService[];
   service: LibraryService | undefined;
   loading: boolean;
@@ -20,8 +20,8 @@ type LibraryContext = {
   created: CreatedLibrary | null;
   clearCreated: () => void;
   remove: (preview: ServiceDeletionPreview) => Promise<void>;
-  // Opens this account's demo library, making it if needed. False if it's their first visit but they've deleted one before.
-  openDemo: (options?: { firstVisit?: boolean }) => Promise<boolean>;
+  // Opens this account's demo library, making it if needed. Guests start theirs from the member session instead.
+  openDemo: () => Promise<void>;
   // Replaces the demo with a fresh copy.
   restartDemo: () => Promise<void>;
 };
@@ -30,12 +30,14 @@ const Context = createContext<LibraryContext | null>(null);
 // Restarted whenever the identity changes, so one person's libraries are never shown to the next.
 export function LibraryServiceProvider({ children }: { children: React.ReactNode }) {
   const uid = useAuth().user?.uid;
-  const { session } = useMemberSession();
+  const { session, guest } = useMemberSession();
   const own = uid ? undefined : session?.service;
+  // Whose libraries to ask the server for. A member already knows theirs.
+  const owner = uid ?? guest;
   const [services, setServices] = useState<LibraryService[]>(own ? [own] : []);
   const [selectedId, setSelectedId] = useState(own?.id ?? '');
   const selectedRef = useRef(own?.id ?? '');
-  const [loading, setLoading] = useState(!!uid);
+  const [loading, setLoading] = useState(!!owner);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedLibrary | null>(null);
 
@@ -67,7 +69,7 @@ export function LibraryServiceProvider({ children }: { children: React.ReactNode
     }
   }, [choose, load]);
   useEffect(() => {
-    if (!uid) return;
+    if (!owner) return;
     let active = true;
     void load().then(({ next, id }) => {
       if (!active) return;
@@ -77,7 +79,7 @@ export function LibraryServiceProvider({ children }: { children: React.ReactNode
       if (active) setError(reason instanceof Error ? reason.message : 'Unable to load your libraries.');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; setApiLibraryService(''); };
-  }, [choose, load, uid]);
+  }, [choose, load, owner]);
 
   const select = useCallback(async (id: string) => {
     if (!services.some((service) => service.id === id)) throw new Error('This library is not available.');
@@ -99,14 +101,13 @@ export function LibraryServiceProvider({ children }: { children: React.ReactNode
     setServices(left);
     if (selectedRef.current === preview.service.id) await choose(left[0]?.id ?? '');
   }, [choose, services]);
-  const openDemo = useCallback(async ({ firstVisit = false }: { firstVisit?: boolean } = {}) => {
-    const demo = await openDemoLibrary(firstVisit);
-    if (demo && mounted.current) await open(demo);
-    return !!demo;
+  const openDemo = useCallback(async () => {
+    const demo = await openDemoLibrary();
+    if (mounted.current) await open(demo);
   }, [open]);
   const restartDemo = useCallback(async () => {
     const demo = await restartDemoLibrary();
-    if (!demo || !mounted.current) return;
+    if (!mounted.current) return;
     setServices((current) => current.filter((item) => !item.demo));
     await open(demo);
   }, [open]);

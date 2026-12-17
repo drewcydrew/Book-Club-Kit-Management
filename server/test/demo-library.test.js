@@ -7,7 +7,7 @@ const { Pool } = require('pg');
 const url = process.env.TEST_DATABASE_URL;
 const enabled = Boolean(url && process.env.TEST_DATABASE_CONFIRM === 'isolated');
 
-test('each account can have its own demo library', { skip: !enabled, timeout: 60000 }, async (t) => {
+test('accounts and guests can each have their own demo library', { skip: !enabled, timeout: 60000 }, async (t) => {
   const schema = `demo_${randomBytes(8).toString('hex')}`;
   const admin = new Pool({ connectionString: url });
   await admin.query(`CREATE SCHEMA "${schema}"`);
@@ -26,10 +26,10 @@ test('each account can have its own demo library', { skip: !enabled, timeout: 60
   // Any token is a valid account here: the token is the uid.
   server = require('../src/app').createApp(async (token) => ({ uid: token, email: `${token}@example.test` })).listen(0, '127.0.0.1');
   await once(server, 'listening');
-  async function call(path, { as, service, body, method = body ? 'POST' : 'GET', revision } = {}, status = 200) {
+  async function call(path, { as, guest, service, body, method = body ? 'POST' : 'GET', revision } = {}, status = 200) {
     const response = await fetch(`http://127.0.0.1:${server.address().port}/api${path}`, {
       method, headers: {
-        ...(as ? { Authorization: `Bearer ${as}` } : {}), ...(service ? { 'X-Library-Service-Id': service } : {}),
+        ...(as ? { Authorization: `Bearer ${as}` } : guest ? { Authorization: `Guest ${guest}` } : {}), ...(service ? { 'X-Library-Service-Id': service } : {}),
         ...(body ? { 'Content-Type': 'application/json' } : {}), ...(revision ? { 'If-Match': String(revision) } : {}),
       }, ...(body ? { body: JSON.stringify(body) } : {}),
     });
@@ -37,7 +37,7 @@ test('each account can have its own demo library', { skip: !enabled, timeout: 60
     assert.equal(response.status, status, `${method} ${path}: ${JSON.stringify(json)}`);
     return json;
   }
-  const open = (as, firstVisit = false) => call('/demo-library', { as, body: { firstVisit } });
+  const open = (as) => call('/demo-library', { as, body: {} });
   const rows = (service, sql, args) => db.withLibraryService(service, () => pool.query(sql, args)).then((result) => result.rows);
 
   if ((await pool.query("SELECT 1 FROM pg_roles WHERE rolname='bookclub_api'")).rowCount) {
@@ -48,7 +48,7 @@ test('each account can have its own demo library', { skip: !enabled, timeout: 60
 
   await call('/demo-library', { body: {} }, 401);
   // Two requests at once, as when a page loads twice.
-  const [first, again] = await Promise.all([open('ana', true), open('ana', true)]);
+  const [first, again] = await Promise.all([open('ana'), open('ana')]);
   assert.deepEqual(first, again);
   const demo = first.library;
   assert.equal(demo.demo, true);
@@ -61,7 +61,7 @@ test('each account can have its own demo library', { skip: !enabled, timeout: 60
     assert.equal(view.cycles.filter((cycle) => cycle.active).length, 1);
     assert.equal(view.cycles.filter((cycle) => cycle.votingOpen).length, 1);
     assert.equal(view.assignments.length, 40);
-    const other = (await open('ben', true)).library;
+    const other = (await open('ben')).library;
     assert.notEqual(other.id, demo.id);
     await call('/session', { as: 'ben', service: demo.id }, 404);
     await call(`/library-services/${demo.id}/deletion-preview`, { as: 'ben', body: {} }, 404);
@@ -102,12 +102,65 @@ test('each account can have its own demo library', { skip: !enabled, timeout: 60
     assert.equal((await pool.query('SELECT 1 FROM library_services WHERE id=$1', [demo.id])).rowCount, 0);
   });
 
-  await t.test('a deleted demo comes back only when asked for', async () => {
+  await t.test('a deleted demo can be opened again', async () => {
     const { library } = await open('ana');
     const { token } = await call(`/library-services/${library.id}/deletion-preview`, { as: 'ana', body: {} });
     await call(`/library-services/${library.id}`, { as: 'ana', method: 'DELETE', body: { name: library.name, token, acknowledge: true } }, 204);
-    assert.deepEqual(await open('ana', true), { library: null });
-    assert.ok((await open('ana')).library.id);
+    assert.deepEqual((await call('/library-services', { as: 'ana' })).filter((item) => item.demo), []);
+    assert.notEqual((await open('ana')).library.id, library.id);
+  });
+
+  const startGuest = async () => (await call('/demo-sessions', { body: {} }, 201)).token;
+  const demoFor = async (guest) => {
+    const libraries = await call('/library-services', { guest });
+    assert.equal(libraries.length, 1);
+    assert.equal(libraries[0].demo, true);
+    return libraries[0].id;
+  };
+  await t.test('a guest gets a working demo of their own', async () => {
+    const [guest, other] = [await startGuest(), await startGuest()];
+    const service = await demoFor(guest);
+    const person = await call('/session', { guest, service });
+    assert.equal(person.name, 'Guest');
+    assert.equal((await call(`/users/${person.id}/views/schedule`, { guest, service })).clubs.length, 5);
+    const [kit] = await rows(service, "SELECT id,revision FROM kits WHERE status='available' LIMIT 1");
+    await call(`/kits/${kit.id}/events`, { guest, service, body: { id: randomUUID(), action: 'picked up', at: new Date().toISOString(), notes: '', revision: kit.revision } }, 201);
+    await call('/session', { guest: other, service }, 404);
+    await call('/session', { as: 'ana', service }, 404);
+    await call('/session', { guest, service: (await open('ana')).library.id }, 404);
+    const { library } = await call('/demo-library/restart', { guest, body: {} });
+    assert.notEqual(library.id, service);
+    assert.equal(await demoFor(guest), library.id);
+  });
+
+  await t.test('a guest needs an account to create a library or share anything', async () => {
+    const guest = await startGuest();
+    const service = await demoFor(guest);
+    const [club] = await rows(service, 'SELECT id FROM clubs LIMIT 1');
+    const body = {};
+    for (const [path, options] of [
+      ['/library-services', { body: { name: 'Mine', branch: 'Main' } }], ['/library-services/setup', { body }], ['/LIBRARY-SERVICES/setup/', { body }],
+      ['/access-codes/redeem', { body: { code: 'AAAAA-AAAAA' } }], [`/library-services/${service}/deletion-preview`, { body }], [`/library-services/${service}`, { method: 'DELETE' }],
+      [`/clubs/${club.id}/access-code`, { body, service }], ['/staff-invites', { body, service }], ['/library-access', { service }], ['/library-access/ana', { method: 'DELETE', service }],
+    ]) await call(path, { guest, ...options }, 403);
+    assert.equal((await pool.query("SELECT 1 FROM library_services WHERE created_by LIKE 'guest:%' AND name='Mine'")).rowCount, 0);
+  });
+
+  await t.test('a guest’s demo ends when they leave or after a week', async () => {
+    const { clearExpiredGuests } = require('../src/routes/demo-library');
+    const [leaving, expired, current] = [await startGuest(), await startGuest(), await startGuest()];
+    const left = await demoFor(leaving);
+    const old = await demoFor(expired);
+    await call('/demo-session', { guest: leaving, method: 'DELETE' }, 204);
+    await call('/library-services', { guest: leaving }, 401);
+    await call('/demo-session', { as: 'ana', method: 'DELETE' }, 403);
+    // An account's demo is just as old, and is kept.
+    const kept = (await open('ana')).library.id;
+    await pool.query("UPDATE demo_libraries SET created_at=clock_timestamp()-interval '8 days' WHERE library_service_id IN ($1,$2)", [old, kept]);
+    await call('/library-services', { guest: expired }, 401);
+    await clearExpiredGuests();
+    assert.deepEqual((await pool.query('SELECT id FROM library_services WHERE id IN ($1,$2,$3)', [left, old, kept])).rows, [{ id: kept }]);
+    await demoFor(current);
   });
 
   await t.test('the grant script leaves demos out of every library', async () => {

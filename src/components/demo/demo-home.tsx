@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { useLibraryService } from '../../state/library-service';
+import { useMemberSession } from '../../state/member-session';
 import { Message } from '../message';
+import { useAccountPanel } from '../shell/account-panel-state';
 import { StartLinks, type Start } from '../start-link';
 import { Action, Actions, Card, Label, Note } from '../ui';
 
@@ -11,11 +13,14 @@ const thingsToTry: Start[] = [
   { title: 'See what clubs voted for', detail: 'Votes are in for the next reading plan', icon: 'preferences', href: '/preferences' },
   { title: 'Turn votes into a schedule', detail: 'Generate the next plan, where every meeting still needs a book', icon: 'sparkle', href: '/schedule?plan=voting' },
   { title: 'Chase an overdue kit', detail: 'Find it, then record its return', icon: 'circulation', href: '/circulation' },
-  { title: 'Vote as a member', detail: 'Open a club, then use its link in a private window', icon: 'clubs', href: '/clubs' },
 ];
+// Guests can't share a club's code.
+const withAccount: Start = { title: 'Vote as a member', detail: 'Open a club, then use its link in a private window', icon: 'clubs', href: '/clubs' };
 
 export function DemoHome() {
   const { restartDemo } = useLibraryService();
+  const { guest, leaveDemo } = useMemberSession();
+  const account = useAccountPanel();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -26,10 +31,11 @@ export function DemoHome() {
   }
   return <>
     <Label>Things to try</Label>
-    <StartLinks starts={thingsToTry} />
+    <StartLinks starts={guest ? thingsToTry : [...thingsToTry, withAccount]} />
     <Card>
       <Label>Ready for the real thing?</Label>
-      <Note>Create your own library, or join one with a staff invite. The demo stays in Account settings, and you can delete it in Admin.</Note>
+      <Note>{guest ? 'Create an account to set up your own library and share it with your clubs and colleagues. Your changes here are only kept on this device, for up to 7 days, and don’t move to your account.'
+        : 'Create your own library, or join one with a staff invite. The demo stays in Account settings, and you can delete it in Admin.'}</Note>
       {confirming ? <>
         <Note>Start the demo again? Everything you’ve changed in it is replaced, with dates from today.</Note>
         <Actions>
@@ -37,8 +43,9 @@ export function DemoHome() {
           <Action title="Cancel" disabled={busy} onPress={() => setConfirming(false)} />
         </Actions>
       </> : <Actions>
-        <Action title="I have an invite code" onPress={() => router.navigate('/join')} />
-        <Action title="Start the demo again" onPress={() => setConfirming(true)} />
+        {guest ? <Action title="Sign in or use a code" disabled={busy} onPress={account.show} /> : <Action title="I have an invite code" onPress={() => router.navigate('/join')} />}
+        <Action title="Start the demo again" disabled={busy} onPress={() => setConfirming(true)} />
+        {guest && <Action title="Leave the demo" disabled={busy} onPress={() => { setBusy(true); void leaveDemo(); }} />}
       </Actions>}
       {error ? <Message accessibilityRole="alert">{error}</Message> : null}
     </Card>

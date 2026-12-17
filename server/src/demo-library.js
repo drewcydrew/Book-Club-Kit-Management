@@ -1,7 +1,7 @@
 const { randomUUID } = require('node:crypto');
 const books = require('../data/demo-titles.json');
 
-// The library each new account can explore: made-up clubs and people partway through a reading plan,
+// The library anyone can explore, with or without an account: made-up clubs and people partway through a reading plan,
 // with votes in for the next one. Only the books are real. Everything is dated from the day it is made.
 
 const name = 'Harbour Library (demo)';

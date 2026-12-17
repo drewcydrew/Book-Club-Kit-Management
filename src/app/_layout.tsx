@@ -85,7 +85,7 @@ function IdentityLayout() {
   const lastAddress = useRef<string | null>(null);
   if (loading || member.loading) return <LoadingScreen message="Restoring session..." />;
   return <LastAddress value={lastAddress}>
-    <LibraryServiceProvider key={user?.uid ?? member.session?.token ?? 'guest'}><LibraryLayout /></LibraryServiceProvider>
+    <LibraryServiceProvider key={user?.uid ?? member.session?.token ?? member.guest ?? ''}><LibraryLayout /></LibraryServiceProvider>
   </LastAddress>;
 }
 

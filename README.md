@@ -2,7 +2,7 @@
 
 This Expo prototype uses a separate Express API and PostgreSQL for shared users, club memberships, clubs, titles, kits, preferences, plans and schedules. A club–kit link is an undated association, **not** a pickup; one kit can be linked to multiple clubs. Refresh the relevant screen to see changes made elsewhere.
 
-**Who can see what:** each library is private. Staff sign in with an account that has been linked to the library, and members join with their club’s code. Everything else is refused. See [Access](#access) for how this works and where its limits are.
+**Who can see what:** each library is private. Staff sign in with an account that has been linked to the library, and members join with their club’s code. The only thing open to everyone is a private [demo library](#demo-library). Everything else is refused. See [Access](#access) for how this works and where its limits are.
 
 Users can belong to multiple clubs and have separate preferences for each club. Leaders are assigned per club. Reading history, lending settings, kit status and circulation events are shared within the selected library service because schedules depend on them. **Account settings**, the person icon at the top right of any page, shows who is signed in and switches between an account’s libraries. Members join and leave clubs on Home and see only their own clubs in Preferences. Clubs, Catalog & kits, Circulation and Admin are hidden from members. Previous locally created users, preferences, plans and schedules are not imported.
 
@@ -46,15 +46,17 @@ Anyone with access to a library can preview and permanently delete it on Admin b
 
 ### Demo library
 
-A new account opens straight into its own demo library, so there is something to explore before setting anything up. Anyone else can open one from **Account settings**. Accounts joining with a staff invite, or going straight to setup, aren't given one unless they ask.
+Anyone can choose **Explore a demo library** on the welcome page and try the app with no account. They need an account to create a library, accept a staff invite or share a club's code. Accounts can open a demo too, from Home or **Account settings**.
 
-- It is an ordinary library that only that account can open, so every page works and no change reaches anyone else. Each account has at most one.
+- It is an ordinary library that only that person can open, so every page works and no change reaches anyone else. Each account, and each device without one, has at most one.
+- A demo opened without an account is kept for 7 days from when it was started or last restarted. The device holds its only key. Signing in, joining a club or **Leave the demo** ends it on that device, and changes don't move to the account. Expired demos are deleted as new ones are opened.
+- Without an account, an address can open 30 demos and look up 100 books an hour, and up to 500 demos are kept at once (`server/src/routes/demo-library.js` and `server/src/app.js`).
 - The clubs, people, votes and loans are made up (`server/src/demo-library.js`). The books come from the starter titles (`server/data/demo-titles.json`). Nothing is copied from another library.
 - Dates are worked out from the day it is made: a plan already under way with one kit clash to fix and one overdue kit, and a next plan with votes in and nothing scheduled. Home lists things to try.
-- **Start the demo again** on Home replaces it with a fresh copy. Deleting it on Admin removes it until that account asks for another.
-- Demos don't count towards the 5 libraries an account can create, and can't have colleagues invited to them. Club codes work, to try the member's side.
+- **Start the demo again** on Home replaces it with a fresh copy. An account can also delete its demo on Admin.
+- Demos don't count towards the 5 libraries an account can create, and can't have colleagues invited to them. Club codes work in an account's demo, to try the member's side.
 
-It needs migration `032_demo_libraries.sql`. Run `npm run migrate` from `server` **before** deploying an API with this feature. Link existing accounts to their libraries first (below): an account with no library gets a demo instead.
+It needs migration `032_demo_libraries.sql`. Run `npm run migrate` from `server` **before** deploying an API with this feature.
 
 ### Upgrade an existing deployment to private libraries
 

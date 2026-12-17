@@ -1,7 +1,7 @@
 const { getApps, initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { randomUUID } = require('node:crypto');
-const { findMemberSession } = require('./access');
+const { findGuest, findMemberSession } = require('./access');
 const { getPool } = require('./db');
 const { HttpError } = require('./http');
 const { firebaseOptions } = require('./firebase-config');
@@ -23,9 +23,9 @@ async function verifyToken(token) {
   }
 }
 
-// The only routes reachable without signing in. Both need an access code.
+// The only routes reachable without signing in. The first two need an access code, and the last opens a demo.
 function isPublicRoute(method, path) {
-  return method === 'POST' && /^\/(?:access-codes\/preview|member-sessions)$/i.test(path);
+  return method === 'POST' && /^\/(?:access-codes\/preview|member-sessions|demo-sessions)$/i.test(path);
 }
 
 // Everything a signed-in member can reach. Where a route names a person, it must be them.
@@ -58,16 +58,21 @@ function memberMayUse(method, path, personId) {
   });
 }
 
-// Sets req.auth for a Firebase account, or req.member for a device that joined with a club code.
-function authenticate(verify = verifyToken, findMember = findMemberSession) {
+// Sets req.auth for a Firebase account or a guest in their own demo library, or req.member for a device
+// that joined with a club code. Guests can do anything in their demo except what requireAccount guards.
+function authenticate(verify = verifyToken, findMember = findMemberSession, findDemoGuest = findGuest) {
   return async (req, _res, next) => {
     const header = req.get('Authorization');
     const path = req.path.replace(/\/+$/, '') || '/';
     if (header) {
-      const match = /^(Bearer|Member) ([^\s]+)$/i.exec(header);
+      const match = /^(Bearer|Member|Guest) ([^\s]+)$/i.exec(header);
       if (!match) throw new HttpError(401, 'A valid bearer token is required.');
       if (match[1].toLowerCase() === 'bearer') {
         req.auth = await verify(match[2]);
+      } else if (match[1].toLowerCase() === 'guest') {
+        const guest = await findDemoGuest(match[2]);
+        if (guest) req.auth = guest;
+        else if (!isPublicRoute(req.method, path)) throw new HttpError(401, 'That demo has ended. You can start a new one.');
       } else {
         const member = await findMember(match[2]);
         if (!member) {
@@ -84,6 +89,12 @@ function authenticate(verify = verifyToken, findMember = findMemberSession) {
     }
     next();
   };
+}
+
+// Guests have no account, so they can't create libraries, join them, or share anything with other people.
+function requireAccount(req, _res, next) {
+  if (!req.auth || req.auth.guest) throw new HttpError(403, 'Create an account to do this.');
+  next();
 }
 
 // A member session is tied to a person, whose role staff can change later. Only members may keep using one.
@@ -107,4 +118,4 @@ async function provisionPerson({ uid, name, email }) {
   });
 }
 
-module.exports = { authenticate, isPublicRoute, memberMayUse, provisionPerson, requireMember };
+module.exports = { authenticate, isPublicRoute, memberMayUse, provisionPerson, requireAccount, requireMember };

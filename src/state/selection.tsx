@@ -20,9 +20,11 @@ const Context = createContext<Selection | null>(null);
 
 // Restarted whenever the identity or the library changes.
 export function SelectionProvider({ children }: { children: React.ReactNode }) {
-  const signedIn = !!useAuth().user;
+  const { user } = useAuth();
   const { service } = useLibraryService();
-  const { session } = useMemberSession();
+  const { session, guest } = useMemberSession();
+  // A guest manages their demo just as an account would.
+  const signedIn = !!user || !!guest;
   const memberId = session?.person.id;
   const active = !!service && (signedIn || !!memberId);
   const [people, setPeople] = useState<Person[]>([]);
@@ -32,7 +34,7 @@ export function SelectionProvider({ children }: { children: React.ReactNode }) {
   const refreshUsers = useCallback(async () => {
     if (!active) return;
     try {
-      // An account's person is created on its first visit, so this comes before the list.
+      // An account's or guest's person is created on its first visit, so this comes before the list.
       const id = signedIn ? (await loadSession()).id : memberId ?? '';
       const users = await loadUsers();
       setPeople(users);

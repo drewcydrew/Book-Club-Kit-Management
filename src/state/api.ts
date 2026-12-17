@@ -36,10 +36,10 @@ export class ApiError extends Error {
 
 let tokenProvider: (() => Promise<string | null>) | null = null;
 let onUnauthorized: ((token: string) => void) | null = null;
-// A device that joined with a club code sends this instead, when no account is signed in.
-let memberSession: { token: string; onEnded: (message: string) => void } | null = null;
+// What a device sends when no account is signed in: a member's session from a club code, or a guest's demo.
+let deviceSession: { kind: 'Member' | 'Guest'; token: string; onEnded: (message: string) => void } | null = null;
 let libraryServiceId = '';
-export function setApiMemberSession(session: typeof memberSession): void { memberSession = session; }
+export function setApiDeviceSession(session: typeof deviceSession): void { deviceSession = session; }
 export function setApiLibraryService(id: string): void { libraryServiceId = id; }
 export function setApiAuthentication(provider: (() => Promise<string | null>) | null, unauthorized: ((token: string) => void) | null): void {
   tokenProvider = provider;
@@ -146,9 +146,9 @@ async function request(path: string, method = 'GET', body?: unknown, revision?: 
   let base: URL;
   try { base = new URL(configured); } catch { throw new Error('EXPO_PUBLIC_API_URL must be an absolute URL.'); }
   if (!['http:', 'https:'].includes(base.protocol)) throw new Error('EXPO_PUBLIC_API_URL must use HTTP or HTTPS.');
-  const sentAs = memberSession;
+  const sentAs = deviceSession;
   const token = tokenProvider ? await tokenProvider() : null;
-  const credential = token ? `Bearer ${token}` : sentAs ? `Member ${sentAs.token}` : null;
+  const credential = token ? `Bearer ${token}` : sentAs ? `${sentAs.kind} ${sentAs.token}` : null;
   if (credential && base.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) {
     throw new Error('Signing in requires an HTTPS API URL.');
   }
@@ -167,13 +167,13 @@ async function request(path: string, method = 'GET', body?: unknown, revision?: 
   if (!response.ok) {
     if (response.status === 401 && token) onUnauthorized?.(token);
     const message = isObject(value) && typeof value.error === 'string' ? value.error : `Request failed (HTTP ${response.status}).`;
-    if (response.status === 401 && !token && sentAs && memberSession === sentAs) sentAs.onEnded(message);
+    if (response.status === 401 && !token && sentAs && deviceSession === sentAs) sentAs.onEnded(message);
     throw new ApiError(message, response.status);
   }
   return value;
 }
 
-// demo: the account's own practice library, with made-up clubs and people.
+// demo: a practice library only this account or guest can open, with made-up clubs and people.
 export type LibraryService = { id: string; name: string; demo?: boolean };
 export type LibrarySetup = {
   requestId: string;
@@ -201,16 +201,23 @@ export async function loadLibraryServices(): Promise<LibraryService[]> {
   if (!Array.isArray(value) || !value.every(isLibraryService)) throw new Error('Server returned invalid library services.');
   return value;
 }
-// The account's demo library, made if needed. On a first visit the answer is null if they have had one and deleted it.
-export async function openDemoLibrary(firstVisit: boolean): Promise<LibraryService | null> {
-  return requireDemo(await request('/api/demo-library', 'POST', { firstVisit }));
+// Opens a demo library for someone without an account. The token is their only way back to it.
+export async function startGuestDemo(): Promise<string> {
+  const value = await request('/api/demo-sessions', 'POST', {});
+  if (!isObject(value) || !isString(value.token)) throw new Error('Server returned an invalid demo.');
+  return value.token;
+}
+export async function endGuestDemo(): Promise<void> { await request('/api/demo-session', 'DELETE'); }
+// The account's demo library, made if needed.
+export async function openDemoLibrary(): Promise<LibraryService> {
+  return requireDemo(await request('/api/demo-library', 'POST', {}));
 }
 // Replaces the demo with a fresh one, dated from today.
-export async function restartDemoLibrary(): Promise<LibraryService | null> {
+export async function restartDemoLibrary(): Promise<LibraryService> {
   return requireDemo(await request('/api/demo-library/restart', 'POST', {}));
 }
-function requireDemo(value: unknown): LibraryService | null {
-  if (!isObject(value) || !(value.library === null || isLibraryService(value.library))) throw new Error('Server returned an invalid library.');
+function requireDemo(value: unknown): LibraryService {
+  if (!isObject(value) || !isLibraryService(value.library)) throw new Error('Server returned an invalid library.');
   return value.library;
 }
 function requireCreated(value: unknown): CreatedLibrary {

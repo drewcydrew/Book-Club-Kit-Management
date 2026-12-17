@@ -3,6 +3,7 @@ const { createHash, randomUUID } = require('node:crypto');
 const { HttpError, object, text, integer, boolean } = require('../http');
 const { allowEventDeletion, date, id, list, unique } = require('./workflow-util');
 const { clubCode, clubCodes, grantAccess, requireAccess } = require('../access');
+const { requireAccount } = require('../auth');
 const { withLibraryService, withTransaction } = require('../db');
 const { clubRule } = require('./club-rule');
 const { validatePlan } = require('./cycles');
@@ -68,7 +69,7 @@ async function setupResult(serviceId) {
   }));
 }
 
-router.post('/library-services/setup', async (req, res) => {
+router.post('/library-services/setup', requireAccount, async (req, res) => {
   const b = setupInput(req.body);
   const hash = createHash('sha256').update(JSON.stringify(b)).digest('hex');
   const serviceId = randomUUID();
@@ -115,7 +116,7 @@ router.post('/library-services/setup', async (req, res) => {
   res.status(result.existing ? 200 : 201).json(await setupResult(result.id));
 });
 
-router.get('/library-services/setup/:requestId', async (req, res) => {
+router.get('/library-services/setup/:requestId', requireAccount, async (req, res) => {
   const requestId = id(req.params.requestId, 'requestId');
   const found = await withTransaction(async (c) => {
     await c.query('SELECT pg_advisory_xact_lock(180313024, hashtext($1))', [`${req.auth.uid}:${requestId}`]);
@@ -158,7 +159,7 @@ async function deletionSnapshot(c, serviceId) {
   return { service, counts, token };
 }
 
-router.post('/library-services/:serviceId/deletion-preview', async (req, res) => {
+router.post('/library-services/:serviceId/deletion-preview', requireAccount, async (req, res) => {
   const serviceId = id(req.params.serviceId, 'serviceId');
   await requireAccess(req.auth.uid, serviceId);
   const preview = await withLibraryService(serviceId, () => withTransaction(
@@ -166,7 +167,7 @@ router.post('/library-services/:serviceId/deletion-preview', async (req, res) =>
   res.json({ service: preview.service, counts: preview.counts, token: preview.token });
 });
 
-router.delete('/library-services/:serviceId', async (req, res) => {
+router.delete('/library-services/:serviceId', requireAccount, async (req, res) => {
   const serviceId = id(req.params.serviceId, 'serviceId');
   await requireAccess(req.auth.uid, serviceId);
   const body = object(req.body);

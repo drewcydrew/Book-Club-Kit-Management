@@ -48,7 +48,7 @@ export function Hero({ layout, onExplore }: { layout: Layout; onExplore: () => v
           <Pill variant="white" href="/" label="Try app" arrow stretch={narrow} />
           <Pill variant="outline" onPress={onExplore} label="See how it works" stretch={narrow} />
         </View>
-        <Text style={styles.heroNote}>Made for library staff. Create an account and set up your library in minutes.</Text>
+        <Text style={styles.heroNote}>Made for library staff. Explore a demo library without an account, then set up your own in minutes.</Text>
       </View>
       <View style={[styles.heroVisual, wide ? styles.heroVisualWide : styles.heroVisualStacked]}>
         <VideoCard shot={screenshots.promoVideo} video={promoVideo} />
