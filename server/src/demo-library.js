@@ -68,7 +68,7 @@ function demoLibrary(today) {
   const thisMonth = today.slice(0, 7);
   const genres = [...new Set(books.map((book) => book.genres))].sort();
   const labels = genres.map((genre) => ({ id: randomUUID(), category: 'genre', name: genre }));
-  const titles = books.map((book) => ({ id: randomUUID(), name: book.name, author: book.author, isbn: book.isbn, pages: book.pages, genres: book.genres, cover_url: book.coverUrl }));
+  const titles = books.map((book) => ({ id: randomUUID(), name: book.name, author: book.author, isbn: book.isbn, pages: book.pages, genres: book.genres, cover_url: book.coverUrl, synopsis: book.synopsis }));
   const kits = titles.map((title, index) => ({ id: randomUUID(), title_id: title.id, branch: branches[index % branches.length], copies: 10,
     extras: index % 4 === 0 ? 'Discussion guide' : '', status: 'available' }));
   const clubs = clubRows.map(([clubName, branch, size, meetingWeekday, occurrence, offset, address]) => ({ id: randomUUID(), name: clubName, branch, size,

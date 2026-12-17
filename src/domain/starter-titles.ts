@@ -36,7 +36,7 @@ export const starterTitles: readonly StarterTitle[] = [
   { name: 'The inheritance', author: 'Kate Horan', isbn: '9781038940322', pages: 376, genres: 'Fiction', coverUrl: 'https://images.isbndb.com/covers/24838193482557.jpg' },
   { name: 'The Irish goodbye', author: 'Heather Aimee O’Neill', isbn: '9781035074563', pages: 288, genres: 'Fiction', coverUrl: 'https://images.isbndb.com/covers/14266393482556.jpg' },
   { name: 'The ledge', author: 'Christian White', isbn: '9781923022829', pages: 352, genres: 'Mystery', coverUrl: 'https://images.isbndb.com/covers/18639413482872.jpg' },
-  { name: 'The midnight estate', author: 'Kelly Rimmer', isbn: '9781517457150', pages: 322, genres: 'Romance', coverUrl: 'https://images.isbndb.com/covers/7336383482728.jpg' },
+  { name: 'The midnight estate', author: 'Kelly Rimmer', isbn: '9780349435497', pages: 400, genres: 'Romance', coverUrl: 'https://images.isbndb.com/covers/10808493482312.jpg' },
   { name: 'The Midnight Library', author: 'Matt Haig', isbn: '9781786892737', pages: 288, genres: 'Fiction', coverUrl: 'https://images.isbndb.com/covers/5456413482824.jpg' },
   { name: 'The Miller women', author: 'Kelli Hawkins', isbn: '9781460763346', pages: 320, genres: 'Mystery', coverUrl: 'https://images.isbndb.com/covers/2114143482708.jpg' },
   { name: 'The names', author: 'Florence Knapp', isbn: '9781399624046', pages: 384, genres: 'Fiction', coverUrl: 'https://images.isbndb.com/covers/8608523482686.jpg' },

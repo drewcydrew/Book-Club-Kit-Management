@@ -7,6 +7,7 @@ import type { Data, Kit, KitLoan, MeetingOccurrence, MeetingWeekday } from '../s
 import { starterTitles } from '../src/domain/starter-titles';
 
 type Row = Record<string, any>;
+const { formatSynopsis } = createRequire(__filename)('../server/src/synopsis.js') as { formatSynopsis: (value: string, max: number) => string | null };
 const { demoLibrary } = createRequire(__filename)('../server/src/demo-library.js') as { demoLibrary: (today: string) => [string, Row[]][] };
 
 // The demo as the app would load it.
@@ -91,6 +92,13 @@ test('the votes fill every meeting in the next plan', () => {
     assert.ok(cycle.startsOn > addDays(today, 21) && cycle.deadline! < cycle.startsOn, today);
     const result = draft(data, cycle);
     assert.equal(result.assignments.filter((item) => item.cycleId === cycle.id).length, cycle.slots.length, `${today}: ${result.problems.join(' ')}`);
+  }
+});
+
+test('every demo book has a synopsis, saved as the API would save it', () => {
+  for (const title of Object.fromEntries(demoLibrary('2026-12-17')).titles) {
+    assert.ok(title.synopsis, title.name);
+    assert.equal(formatSynopsis(title.synopsis, 4000), title.synopsis, title.name);
   }
 });
 

@@ -51,7 +51,7 @@ Anyone can choose **Explore a demo library** on the welcome page and try the app
 - It is an ordinary library that only that person can open, so every page works and no change reaches anyone else. Each account, and each device without one, has at most one.
 - A demo opened without an account is kept for 7 days from when it was started or last restarted. The device holds its only key. Signing in, joining a club or **Leave the demo** ends it on that device, and changes don't move to the account. Expired demos are deleted as new ones are opened.
 - Without an account, an address can open 30 demos and look up 100 books an hour, and up to 500 demos are kept at once (`server/src/routes/demo-library.js` and `server/src/app.js`).
-- The clubs, people, votes and loans are made up (`server/src/demo-library.js`). The books come from the starter titles (`server/data/demo-titles.json`). Nothing is copied from another library.
+- The clubs, people, votes and loans are made up (`server/src/demo-library.js`). The books come from the starter titles, with synopses from ISBNdb trimmed of review quotes (`server/data/demo-titles.json`). Nothing is copied from another library.
 - Dates are worked out from the day it is made: a plan already under way with one kit clash to fix and one overdue kit, and a next plan with votes in and nothing scheduled. Home lists things to try.
 - **Start the demo again** on Home replaces it with a fresh copy. An account can also delete its demo on Admin.
 - Demos don't count towards the 5 libraries an account can create, and can't have colleagues invited to them. Club codes work in an account's demo, to try the member's side.
