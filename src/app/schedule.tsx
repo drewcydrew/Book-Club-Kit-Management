@@ -4,7 +4,7 @@ import { MemberSchedulePage } from '../components/member-schedule-page';
 import { StaffSchedule } from '../components/staff-schedule';
 import { useScheduleWorkspace } from '../components/schedule-workspace';
 import { ScreenGate } from '../components/screen-gate';
-import { sortPlans } from '../domain/plans';
+import { sortPlans, votingPlan } from '../domain/plans';
 import { useStore } from '../state/store';
 
 export default function Schedule() {
@@ -15,9 +15,11 @@ export default function Schedule() {
 function ScheduleContent() {
   const { data } = useStore();
   const person = data.people.find((p) => p.id === data.selectedPersonId);
-  // Admin links here with ?plan= to open that plan's schedule. Staff otherwise start on the active plan.
+  // Admin links here with ?plan= to open that plan's schedule, and the demo with ?plan=voting for the one open for voting.
+  // Staff otherwise start on the active plan.
   const { plan: linkedPlan } = useLocalSearchParams<{ plan?: string | string[] }>();
-  const [selectedId, setSelectedId] = useState(typeof linkedPlan === 'string' && data.cycles.some((c) => c.id === linkedPlan) ? linkedPlan : sortPlans(data.cycles)[0]?.id ?? '');
+  const linked = linkedPlan === 'voting' ? votingPlan(data.cycles) : data.cycles.find((c) => c.id === linkedPlan);
+  const [selectedId, setSelectedId] = useState((linked ?? sortPlans(data.cycles)[0])?.id ?? '');
   const selectedCycle = data.cycles.find((c) => c.id === selectedId) ?? sortPlans(data.cycles)[0];
   const staff = person?.role === 'staff' || person?.role === 'admin';
   const editor = useScheduleWorkspace(data, selectedCycle, staff);

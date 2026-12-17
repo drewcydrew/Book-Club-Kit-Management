@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { deleteLibraryService, loadLibraryServices, setApiLibraryService, type CreatedLibrary, type LibraryService, type ServiceDeletionPreview } from './api';
+import { deleteLibraryService, loadLibraryServices, openDemoLibrary, restartDemoLibrary, setApiLibraryService, type CreatedLibrary, type LibraryService, type ServiceDeletionPreview } from './api';
 import { useAuth } from './auth';
 import { useMemberSession } from './member-session';
 
@@ -20,6 +20,10 @@ type LibraryContext = {
   created: CreatedLibrary | null;
   clearCreated: () => void;
   remove: (preview: ServiceDeletionPreview) => Promise<void>;
+  // Opens this account's demo library, making it if needed. False if it's their first visit but they've deleted one before.
+  openDemo: (options?: { firstVisit?: boolean }) => Promise<boolean>;
+  // Replaces the demo with a fresh copy.
+  restartDemo: () => Promise<void>;
 };
 const Context = createContext<LibraryContext | null>(null);
 
@@ -34,6 +38,10 @@ export function LibraryServiceProvider({ children }: { children: React.ReactNode
   const [loading, setLoading] = useState(!!uid);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedLibrary | null>(null);
+
+  // Making a demo takes a moment, and whoever asked for it may have signed out since.
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const choose = useCallback(async (id: string) => {
     setApiLibraryService(id);
@@ -75,8 +83,8 @@ export function LibraryServiceProvider({ children }: { children: React.ReactNode
     if (!services.some((service) => service.id === id)) throw new Error('This library is not available.');
     await choose(id);
   }, [choose, services]);
-  const open = useCallback(async ({ id, name }: LibraryService) => {
-    setServices((current) => current.some((item) => item.id === id) ? current : [...current, { id, name }]);
+  const open = useCallback(async ({ id, name, demo }: LibraryService) => {
+    setServices((current) => current.some((item) => item.id === id) ? current : [...current, { id, name, demo }]);
     setError(null);
     await choose(id);
   }, [choose]);
@@ -91,8 +99,19 @@ export function LibraryServiceProvider({ children }: { children: React.ReactNode
     setServices(left);
     if (selectedRef.current === preview.service.id) await choose(left[0]?.id ?? '');
   }, [choose, services]);
+  const openDemo = useCallback(async ({ firstVisit = false }: { firstVisit?: boolean } = {}) => {
+    const demo = await openDemoLibrary(firstVisit);
+    if (demo && mounted.current) await open(demo);
+    return !!demo;
+  }, [open]);
+  const restartDemo = useCallback(async () => {
+    const demo = await restartDemoLibrary();
+    if (!demo || !mounted.current) return;
+    setServices((current) => current.filter((item) => !item.demo));
+    await open(demo);
+  }, [open]);
   return <Context.Provider value={{
-    services, service: services.find((service) => service.id === selectedId), loading, error, refresh, select, open, finishSetup, created, clearCreated, remove,
+    services, service: services.find((service) => service.id === selectedId), loading, error, refresh, select, open, finishSetup, created, clearCreated, remove, openDemo, restartDemo,
   }}>{children}</Context.Provider>;
 }
 

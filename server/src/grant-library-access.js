@@ -4,6 +4,7 @@ const { grantAccess } = require('./access');
 const { firebaseOptions } = require('./firebase-config');
 
 const usage = `Links Firebase accounts to libraries. Nothing is written without --apply.
+--all-services leaves out demo libraries, which belong to one account each.
 
   npm run grant-library-access -- --service hume --all-firebase-users [--exclude <email>]...
   npm run grant-library-access -- --all-services --email <email> [--email <email>]...
@@ -42,7 +43,9 @@ async function grantLibraryAccess(pool, users, options) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const services = (await client.query('SELECT id,name FROM library_services WHERE $1::text IS NULL OR id=$1 ORDER BY lower(name),id', [options.service])).rows;
+    const services = (await client.query(`SELECT id,name FROM library_services s
+      WHERE CASE WHEN $1::text IS NULL THEN NOT EXISTS (SELECT 1 FROM demo_libraries d WHERE d.library_service_id=s.id) ELSE id=$1 END
+      ORDER BY lower(name),id`, [options.service])).rows;
     if (!services.length) throw new Error('No matching library was found.');
     let added = 0;
     for (const service of services) {

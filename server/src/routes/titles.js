@@ -3,7 +3,7 @@ const { randomUUID } = require('node:crypto');
 const { getPool } = require('../db');
 const { object, text, integer, boolean, HttpError, revision, checkUpdated } = require('../http');
 const { titleColumns } = require('./shared-selects');
-const { transaction } = require('./workflow-util');
+const { allowEventDeletion, transaction } = require('./workflow-util');
 const { checkpointCycles } = require('./checkpoint-util');
 const { labelIds, setLabels } = require('./title-labels');
 const { formatSynopsis } = require('../synopsis');
@@ -50,10 +50,8 @@ async function removeTitle(req, res) {
     await checkpointCycles(client, affectedCycles.map((row) => row.cycle_id), { reason: 'before_title_delete', createdBy: req.auth?.uid });
     await client.query(`DELETE FROM schedule_assignments WHERE kit_id IN (${kitIds})`, [req.params.id]);
     await client.query(`DELETE FROM club_kits WHERE kit_id IN (${kitIds})`, [req.params.id]);
-    // circulation_events is append-only; the trigger is re-enabled before commit.
-    await client.query('ALTER TABLE circulation_events DISABLE TRIGGER circulation_events_append_only');
+    await allowEventDeletion(client, req.serviceId);
     await client.query(`DELETE FROM circulation_events WHERE kit_id IN (${kitIds})`, [req.params.id]);
-    await client.query('ALTER TABLE circulation_events ENABLE TRIGGER circulation_events_append_only');
     await client.query('DELETE FROM kits WHERE title_id=$1', [req.params.id]);
     await client.query('DELETE FROM titles WHERE id=$1', [req.params.id]);
   });

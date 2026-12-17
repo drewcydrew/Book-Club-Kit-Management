@@ -3,6 +3,7 @@ import { Redirect, router, Slot, useGlobalSearchParams, usePathname, type Href }
 import { StatusBar } from 'expo-status-bar';
 import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
+import { DemoBanner } from '../components/demo/demo-banner';
 import { NavigationGuardProvider } from '../components/navigation-guard';
 import { AccountPanelProvider } from '../components/shell/account-panel-state';
 import { AppShell, LoadingScreen } from '../components/shell/app-shell';
@@ -60,6 +61,7 @@ function SelectedShell() {
   }
   const items = navItems({ hasPerson: !!person, member });
   return <AppShell items={items} library={service?.name ?? 'Book Club Paradise'} person={person ? person.name : user ? user.email ?? 'Signed in' : 'Not signed in'} saving={saving}>
+    {service?.demo && !openRoutes.includes(pathname) && <DemoBanner />}
     <Slot />
   </AppShell>;
 }

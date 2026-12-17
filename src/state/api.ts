@@ -173,7 +173,8 @@ async function request(path: string, method = 'GET', body?: unknown, revision?: 
   return value;
 }
 
-export type LibraryService = { id: string; name: string };
+// demo: the account's own practice library, with made-up clubs and people.
+export type LibraryService = { id: string; name: string; demo?: boolean };
 export type LibrarySetup = {
   requestId: string;
   name: string;
@@ -190,7 +191,7 @@ export type ServiceDeletionPreview = {
   token: string;
 };
 function isLibraryService(value: unknown): value is LibraryService {
-  return isObject(value) && isString(value.id) && isString(value.name);
+  return isObject(value) && isString(value.id) && isString(value.name) && (value.demo === undefined || typeof value.demo === 'boolean');
 }
 function isCountMap(value: unknown): value is Record<string, number> {
   return isObject(value) && Object.values(value).every((count) => typeof count === 'number' && Number.isSafeInteger(count) && count >= 0);
@@ -199,6 +200,18 @@ export async function loadLibraryServices(): Promise<LibraryService[]> {
   const value = await request('/api/library-services');
   if (!Array.isArray(value) || !value.every(isLibraryService)) throw new Error('Server returned invalid library services.');
   return value;
+}
+// The account's demo library, made if needed. On a first visit the answer is null if they have had one and deleted it.
+export async function openDemoLibrary(firstVisit: boolean): Promise<LibraryService | null> {
+  return requireDemo(await request('/api/demo-library', 'POST', { firstVisit }));
+}
+// Replaces the demo with a fresh one, dated from today.
+export async function restartDemoLibrary(): Promise<LibraryService | null> {
+  return requireDemo(await request('/api/demo-library/restart', 'POST', {}));
+}
+function requireDemo(value: unknown): LibraryService | null {
+  if (!isObject(value) || !(value.library === null || isLibraryService(value.library))) throw new Error('Server returned an invalid library.');
+  return value.library;
 }
 function requireCreated(value: unknown): CreatedLibrary {
   if (!isLibraryService(value) || !('clubs' in value) || !Array.isArray(value.clubs) ||

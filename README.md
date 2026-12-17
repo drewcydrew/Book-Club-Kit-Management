@@ -44,6 +44,18 @@ The last page shows each club's code, ready to send. An unfinished setup is kept
 
 Anyone with access to a library can preview and permanently delete it on Admin by typing its exact name. This destroys its catalogue, clubs, members, votes, schedules and circulation history, including active loan information. Accounts are kept. Recovery requires a backup.
 
+### Demo library
+
+A new account opens straight into its own demo library, so there is something to explore before setting anything up. Anyone else can open one from **Account settings**. Accounts joining with a staff invite, or going straight to setup, aren't given one unless they ask.
+
+- It is an ordinary library that only that account can open, so every page works and no change reaches anyone else. Each account has at most one.
+- The clubs, people, votes and loans are made up (`server/src/demo-library.js`). The books come from the starter titles (`server/data/demo-titles.json`). Nothing is copied from another library.
+- Dates are worked out from the day it is made: a plan already under way with one kit clash to fix and one overdue kit, and a next plan with votes in and nothing scheduled. Home lists things to try.
+- **Start the demo again** on Home replaces it with a fresh copy. Deleting it on Admin removes it until that account asks for another.
+- Demos don't count towards the 5 libraries an account can create, and can't have colleagues invited to them. Club codes work, to try the member's side.
+
+It needs migration `032_demo_libraries.sql`. Run `npm run migrate` from `server` **before** deploying an API with this feature. Link existing accounts to their libraries first (below): an account with no library gets a demo instead.
+
 ### Upgrade an existing deployment to private libraries
 
 Before migration `031_library_access.sql`, every Firebase account could manage every library, and members needed no credential. After it, **nobody can open an existing library until their account is linked**, so do this in one sitting:
@@ -62,15 +74,15 @@ Before migration `031_library_access.sql`, every Firebase account could manage e
 6. Sign in with an account that should only see one library and check that it does. Then turn on sign-up in Firebase.
 7. Send each club its new code. Members must join again and should pick their existing name, which keeps their votes.
 
-The commands need `DATABASE_URL` for the migration role and the API's Firebase settings. Links are added, never removed; remove people on Admin.
+`--all-services` leaves out demo libraries. The commands need `DATABASE_URL` for the migration role and the API's Firebase settings. Links are added, never removed; remove people on Admin.
 
 ### Database notes
 
 Migration `018_library_services.sql` preserves the existing shared records and Firebase identities in a service named Hume. Before upgrading, stop all API instances and other writers, verify the target database, take a restorable backup and rehearse the migration on an isolated copy. No migration runs at server startup.
 
-Guided setup requires migration `019_library_service_setup.sql`, applied separately with the migration role using `npm run migrate` from `server`. Back up and verify the database first. Before enabling deletion, deploy the transaction-local service isolation and deletion-lock changes to **all** API instances; stop older instances and pause external writers that do not follow the same lock protocol. Scoped multi-query reads serialize with other operations on the same service to keep views consistent while deletion is possible. Deletion temporarily disables the circulation append-only trigger inside its transaction, so the restricted API role must own `circulation_events`. Test the upgrade and deletion on an isolated copy before production use.
+Guided setup requires migration `019_library_service_setup.sql`, applied separately with the migration role using `npm run migrate` from `server`. Back up and verify the database first. Before enabling deletion, deploy the transaction-local service isolation and deletion-lock changes to **all** API instances; stop older instances and pause external writers that do not follow the same lock protocol. Scoped multi-query reads serialize with other operations on the same service to keep views consistent while deletion is possible. Circulation history is append-only: since migration `032_demo_libraries.sql`, the database allows it to be deleted only by a transaction that names the library being deleted from, so the API role doesn't need to own `circulation_events`. Test the upgrade and deletion on an isolated copy before production use.
 
-The API database role must not be a PostgreSQL superuser or have `BYPASSRLS`; the API rejects requests if it can bypass row-level security. Use an appropriately privileged non-superuser role that can read and write the application tables and owns `circulation_events` for the existing trigger operations. Check the API connection's role with `SELECT current_user, rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user;`. Apply migrations with an appropriately privileged migration role. Configure database access privately and do not share connection strings.
+The API database role must not be a PostgreSQL superuser or have `BYPASSRLS`; the API rejects requests if it can bypass row-level security. Use an appropriately privileged non-superuser role that can read and write the application tables. Check the API connection's role with `SELECT current_user, rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user;`. Apply migrations with an appropriately privileged migration role. Configure database access privately and do not share connection strings.
 
 For transaction-pooled connections, API database operations set the library-service context locally inside each transaction; maintenance commands require their own appropriately privileged connection. If migration metadata is unexpected, stop writers, preserve a restorable backup and investigate before running migrations or schema repair.
 

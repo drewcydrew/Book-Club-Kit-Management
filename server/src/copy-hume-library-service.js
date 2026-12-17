@@ -9,7 +9,7 @@ const TEXT_TYPES = new Set(['text', 'character varying']);
 // Checkpoints and working drafts hold ids inside JSON payloads that a copy would not remap, so a new service starts without them.
 const UNSHARED_TABLES = new Set(['library_services', 'schema_migrations', 'schedule_checkpoints', 'cycle_working_drafts',
   // A copy starts with no access: nobody who can open Hume can open the copy until they are granted it.
-  'library_access', 'access_codes', 'member_sessions']);
+  'library_access', 'access_codes', 'member_sessions', 'demo_libraries']);
 // Some databases have these links without foreign keys. Without them the copy would not remap the columns, and copied rows would collide with Hume's primary keys.
 const IMPLIED_FOREIGN_KEYS = [
   { child_table: 'kit_label_assignments', child_column: 'kit_id', parent_table: 'kits', parent_column: 'id' },

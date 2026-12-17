@@ -28,9 +28,10 @@ async function hasAccess(uid, serviceId, client = getPool()) {
 async function requireAccess(uid, serviceId, client = getPool()) {
   if (!uid || !(await hasAccess(uid, serviceId, client))) throw new HttpError(404, 'Library service not found.');
 }
+// Demos come last, so the app opens someone's real library first.
 async function listLibraries(uid) {
-  return (await getPool().query(`SELECT s.id,s.name FROM library_services s JOIN library_access a ON a.library_service_id=s.id
-    WHERE a.uid=$1 ORDER BY lower(s.name),s.id`, [uid])).rows;
+  return (await getPool().query(`SELECT s.id,s.name,d.uid IS NOT NULL AS demo FROM library_services s JOIN library_access a ON a.library_service_id=s.id
+    LEFT JOIN demo_libraries d ON d.library_service_id=s.id WHERE a.uid=$1 ORDER BY demo,lower(s.name),s.id`, [uid])).rows;
 }
 async function grantAccess(client, { uid, email = null, serviceId, grantedBy }) {
   return (await client.query(`INSERT INTO library_access(uid,library_service_id,email,granted_by) VALUES($1,$2,$3,$4)
@@ -57,6 +58,9 @@ async function findCode(code, client = getPool(), { lock = false } = {}) {
   return result.rows[0] ?? null;
 }
 async function createStaffCode(client, { serviceId, createdBy }) {
+  if ((await client.query('SELECT 1 FROM demo_libraries WHERE library_service_id=$1', [serviceId])).rowCount) {
+    throw new HttpError(409, 'A demo library is only for you. Create your own library to invite colleagues.');
+  }
   const code = makeCode();
   const row = (await client.query(`INSERT INTO access_codes(code_hash,kind,library_service_id,created_by,expires_at)
     VALUES($1,'staff',$2,$3,clock_timestamp()+interval '7 days') RETURNING expires_at AS "expiresAt"`, [hashCode(code), serviceId, createdBy])).rows[0];

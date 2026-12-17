@@ -1,7 +1,7 @@
 const express = require('express');
 const { createHash, randomUUID } = require('node:crypto');
 const { HttpError, object, text, integer, boolean } = require('../http');
-const { date, id, list, unique } = require('./workflow-util');
+const { allowEventDeletion, date, id, list, unique } = require('./workflow-util');
 const { clubCode, clubCodes, grantAccess, requireAccess } = require('../access');
 const { withLibraryService, withTransaction } = require('../db');
 const { clubRule } = require('./club-rule');
@@ -20,7 +20,8 @@ const maxLibraries = 5;
 async function checkLibraryLimit(c, uid) {
   // Held until the transaction ends, so simultaneous requests can't pass the limit together.
   await c.query('SELECT pg_advisory_xact_lock(180313025, hashtext($1))', [uid]);
-  const created = (await c.query('SELECT count(*)::int AS count FROM library_services WHERE created_by=$1', [uid])).rows[0].count;
+  const created = (await c.query(`SELECT count(*)::int AS count FROM library_services s WHERE created_by=$1
+    AND NOT EXISTS (SELECT 1 FROM demo_libraries d WHERE d.library_service_id=s.id)`, [uid])).rows[0].count;
   if (created >= maxLibraries) throw new HttpError(409, `You have already created ${maxLibraries} libraries. Delete one from its Admin page first.`);
 }
 
@@ -126,16 +127,27 @@ router.get('/library-services/setup/:requestId', async (req, res) => {
   res.json(await setupResult(found));
 });
 
-async function deletionSnapshot(c, serviceId) {
-  const service = (await c.query('SELECT id,name FROM library_services WHERE id=$1', [serviceId])).rows[0];
-  if (!service) throw new HttpError(404, 'Library service not found.');
+// Children before parents, so rows can be deleted in this order.
+async function tablesToDelete(c) {
   const scopedTables = [...tables];
   if ((await c.query("SELECT to_regclass('kit_label_assignments') IS NOT NULL AS present")).rows[0].present) {
     scopedTables.splice(scopedTables.indexOf('title_label_assignments'), 0, 'kit_label_assignments');
   }
+  return scopedTables;
+}
+// Everything in the library. Call it inside that library, in a transaction with exclusiveService.
+async function deleteLibrary(c, serviceId) {
+  await allowEventDeletion(c, serviceId);
+  for (const table of await tablesToDelete(c)) await c.query(`DELETE FROM ${table} WHERE library_service_id=$1`, [serviceId]);
+  await c.query('DELETE FROM library_services WHERE id=$1', [serviceId]);
+}
+
+async function deletionSnapshot(c, serviceId) {
+  const service = (await c.query('SELECT id,name FROM library_services WHERE id=$1', [serviceId])).rows[0];
+  if (!service) throw new HttpError(404, 'Library service not found.');
   const counts = {};
   const fingerprints = {};
-  for (const table of scopedTables) {
+  for (const table of await tablesToDelete(c)) {
     const result = await c.query(`SELECT count(*)::int AS count,
       md5(COALESCE(string_agg(md5(row_to_json(t)::text), '' ORDER BY md5(row_to_json(t)::text)), '')) AS fingerprint
       FROM ${table} t WHERE library_service_id=$1`, [serviceId]);
@@ -143,7 +155,7 @@ async function deletionSnapshot(c, serviceId) {
     fingerprints[table] = result.rows[0].fingerprint;
   }
   const token = createHash('sha256').update(JSON.stringify({ service, counts, fingerprints })).digest('hex');
-  return { service, counts, token, scopedTables };
+  return { service, counts, token };
 }
 
 router.post('/library-services/:serviceId/deletion-preview', async (req, res) => {
@@ -166,18 +178,9 @@ router.delete('/library-services/:serviceId', async (req, res) => {
     if (body.name !== preview.service.name || body.token !== preview.token) {
       throw new HttpError(409, 'Service details changed or the name does not match. Review the deletion again.');
     }
-    for (const table of preview.scopedTables) {
-      if (table === 'circulation_events' && preview.counts.circulation_events) {
-        await c.query('ALTER TABLE circulation_events DISABLE TRIGGER circulation_events_append_only');
-        await c.query('DELETE FROM circulation_events WHERE library_service_id=$1', [serviceId]);
-        await c.query('ALTER TABLE circulation_events ENABLE TRIGGER circulation_events_append_only');
-      } else {
-        await c.query(`DELETE FROM ${table} WHERE library_service_id=$1`, [serviceId]);
-      }
-    }
-    await c.query('DELETE FROM library_services WHERE id=$1', [serviceId]);
+    await deleteLibrary(c, serviceId);
   }, { exclusiveService: true }));
   res.status(204).end();
 });
 
-module.exports = { router, checkLibraryLimit };
+module.exports = { router, checkLibraryLimit, deleteLibrary };

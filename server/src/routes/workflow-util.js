@@ -33,4 +33,8 @@ async function one(c, sql, args, label = 'Record') {
 function stale(actual, wanted) {
   if (actual !== wanted) throw new HttpError(409, 'Record changed; refresh and try again.');
 }
-module.exports = { id, date, list, unique, expected, transaction, one, stale };
+// circulation_events is append-only. This lets the rest of the transaction delete one library's events.
+async function allowEventDeletion(c, serviceId) {
+  await c.query("SELECT set_config('app.deleting_events_of',$1,true)", [serviceId]);
+}
+module.exports = { allowEventDeletion, id, date, list, unique, expected, transaction, one, stale };

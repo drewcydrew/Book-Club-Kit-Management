@@ -51,7 +51,7 @@ export function AccessCard() {
   const name = (account: LibraryAccount) => account.email ?? 'Account without an email';
   return <Card>
     <Label>People with access</Label>
-    <Note>These accounts can manage everything in this library. Members don’t need one: they join with their club’s code.</Note>
+    <Note>{library.service?.demo ? 'This demo is only for you. In your own library, you can invite colleagues here.' : 'These accounts can manage everything in this library. Members don’t need one: they join with their club’s code.'}</Note>
     {accounts?.map((account) => <View key={account.uid} style={styles.row}>
       <View style={styles.fill}><Text style={styles.name}>{name(account)}{account.you ? ' (you)' : ''}</Text><Text style={styles.detail}>{`Since ${dayOf(account.createdAt)}`}</Text></View>
       {accounts.length > 1 && <Action title={account.you ? 'Leave' : 'Remove'} accessibilityLabel={account.you ? 'Leave this library' : `Remove ${name(account)}`} disabled={busy} onPress={() => setRemoving(account)} />}
@@ -63,7 +63,7 @@ export function AccessCard() {
     </>}
     {error ? <Message>{error}</Message> : null}
     {error && !accounts ? <Action title="Retry" onPress={() => { void load(); }} /> : null}
-    <StaffInvite />
+    {!library.service?.demo && <StaffInvite />}
   </Card>;
 }
 

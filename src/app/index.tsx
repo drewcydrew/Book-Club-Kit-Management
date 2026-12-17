@@ -1,15 +1,16 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
-import React, { useState } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { ScrollView, View } from 'react-native';
 import { AuthForm } from '../components/access/auth-form';
 import { CodeEntry } from '../components/access/code-entry';
-import { Icon, type IconName } from '../components/icon';
+import { DemoHome } from '../components/demo/demo-home';
 import { MemberAgenda } from '../components/member-agenda';
 import { MemberClubs } from '../components/member-clubs';
 import { Message } from '../components/message';
-import { useNavigationGuard } from '../components/navigation-guard';
 import { Notice } from '../components/banner';
 import { ScreenGate } from '../components/screen-gate';
+import { Spinner } from '../components/spinner';
+import { StartLinks, type Start } from '../components/start-link';
 import { Text } from '../components/text';
 import { Action, Card, Label, Note, useUiStyles } from '../components/ui';
 import type { Role } from '../domain/model';
@@ -18,15 +19,13 @@ import { useLibraryService } from '../state/library-service';
 import { retiredLinkNotice } from '../state/member-link';
 import { useMemberSession } from '../state/member-session';
 import { useSelection } from '../state/selection';
-import { useShared, useSharedStatus } from '../state/shared';
+import { useShared } from '../state/shared';
 import { useStore } from '../state/store';
-import { makeStyles } from '../theme/make-styles';
-import { useTheme } from '../theme/theme-provider';
-import { radius } from '../theme/tokens';
 
 export default function Home() {
   const styles = useUiStyles();
   const { person } = useSelection();
+  const { service } = useLibraryService();
   const { notice, dismissNotice } = useMemberSession();
   const { link } = useLocalSearchParams<{ link?: string }>();
   const oldLink = link === 'old' && !person;
@@ -35,7 +34,7 @@ export default function Home() {
       <Text accessibilityRole="header" style={styles.heading}>{person ? `Welcome, ${person.name}` : 'Welcome'}</Text>
       {notice ? <Notice onDismiss={dismissNotice}>{notice}</Notice>
         : oldLink && <Notice onDismiss={() => router.setParams({ link: undefined })}>{retiredLinkNotice}</Notice>}
-      {!person ? <GetStarted /> : person.role !== 'member' ? <StartHere role={person.role} />
+      {!person ? <GetStarted /> : person.role !== 'member' ? <>{service?.demo && <DemoHome />}<StartHere role={person.role} /></>
         : <ScreenGate><MemberAgenda /><StartHere role={person.role} /><YourClubs /></ScreenGate>}
     </View>
   </ScrollView>;
@@ -69,7 +68,22 @@ function GetStarted() {
   </>;
 }
 
+// A new account starts in a demo library. Anyone who has deleted theirs, or couldn't get one, chooses what to do instead.
 function FirstLibrary({ email }: { email: string | null }) {
+  const { openDemo } = useLibraryService();
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    void openDemo({ firstVisit: true }).catch((reason: unknown) => console.error('Unable to open the demo library:', reason))
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [openDemo]);
+  function explore() {
+    setBusy(true); setError('');
+    void openDemo().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to open the demo library.')).finally(() => setBusy(false));
+  }
+  if (busy) return <Card><View accessibilityLiveRegion="polite"><Note>Setting up a demo library for you to explore...</Note></View><Spinner /></Card>;
   return <>
     <Card>
       <Label>Set up your library</Label>
@@ -81,10 +95,15 @@ function FirstLibrary({ email }: { email: string | null }) {
       <Note>{`Ask someone who manages it for a staff invite.${email ? ` You’re signed in as ${email}.` : ''}`}</Note>
       <CodeEntry label="Invite code" />
     </Card>
+    <Card>
+      <Label>Just looking?</Label>
+      <Note>Try everything in a demo library with made-up clubs, votes and loans. Only you can see it.</Note>
+      <Action title="Explore a demo library" onPress={explore} />
+      {error ? <Message accessibilityRole="alert">{error}</Message> : null}
+    </Card>
   </>;
 }
 
-type Start = { title: string; detail: string; icon: IconName; href: Href };
 const staffStarts: Start[] = [
   { title: 'Edit the catalog', detail: 'Add titles and kits, and tag genres and vibes', icon: 'catalog', href: '/catalog' },
   { title: 'Review preferences', detail: 'Compare clubs, or look at one club or member', icon: 'preferences', href: '/preferences' },
@@ -97,31 +116,7 @@ const memberStarts: Start[] = [
 ];
 
 function StartHere({ role }: { role: Role }) {
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-    {(role === 'member' ? memberStarts : staffStarts).map((start) => <StartLink key={start.title} {...start} />)}
-  </View>;
-}
-
-function StartLink({ title, detail, icon, href }: Start) {
-  const styles = useStyles();
-  const { colors } = useTheme();
-  const guard = useNavigationGuard();
-  const { saving } = useSharedStatus();
-  const [hovered, setHovered] = useState(false);
-  return <Pressable {...(Platform.OS === 'web' ? { href } as object : null)} accessibilityRole="link" accessibilityLabel={`${title}. ${detail}`}
-    onPress={(event) => {
-      const click = event as unknown as { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean };
-      if (!saving && (click.metaKey || click.ctrlKey || click.shiftKey)) return; // The browser opens a new tab or window.
-      event.preventDefault();
-      if (saving) return;
-      const go = () => router.navigate(href);
-      if (!guard.intercept(go)) go();
-    }}
-    onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)} style={[styles.start, hovered && styles.hovered]}>
-    <View style={styles.icon}><Icon name={icon} size={20} color={colors.primaryText} /></View>
-    <View style={{ flex: 1 }}><Text style={styles.title}>{title}</Text><Text style={styles.detail}>{detail}</Text></View>
-    <Icon name="chevronRight" size={16} color={colors.muted} />
-  </Pressable>;
+  return <StartLinks starts={role === 'member' ? memberStarts : staffStarts} />;
 }
 
 function YourClubs() {
@@ -133,11 +128,3 @@ function YourClubs() {
     {person && <MemberClubs key={person.id} person={person} />}
   </>;
 }
-
-const useStyles = makeStyles((colors) => ({
-  start: { flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1, flexBasis: 360, minHeight: 76, padding: 14, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  hovered: { backgroundColor: colors.hover, borderColor: colors.primaryText },
-  icon: { width: 40, height: 40, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
-  title: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  detail: { fontSize: 13, lineHeight: 18, color: colors.muted },
-}));

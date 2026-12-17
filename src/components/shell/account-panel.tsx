@@ -100,7 +100,8 @@ function AccountSettings() {
       {library.services.length === 1 && <Text style={{ fontWeight: '600' }}>{library.services[0].name}</Text>}
       {library.services.length > 1 && <Actions>{library.services.map((service) => <Action key={service.id} title={service.name} selected={library.service?.id === service.id} disabled={disabled}
         onPress={() => { if (service.id !== library.service?.id) run(async () => { await library.select(service.id); close(); }); }} />)}</Actions>}
-      <Actions><Action title="Create a library" disabled={disabled} onPress={() => go(() => { library.clearCreated(); router.navigate('/setup'); })} /></Actions>
+      <Actions><Action title="Create a library" disabled={disabled} onPress={() => go(() => { library.clearCreated(); router.navigate('/setup'); })} />
+        {!library.error && !library.services.some((service) => service.demo) && <Action title="Explore a demo library" disabled={disabled} onPress={() => run(async () => { await library.openDemo(); close(); router.navigate('/'); })} />}</Actions>
     </PanelSection>}
 
     {!auth.user && <PanelSection title="Library staff"><AuthForm disabled={disabled} run={leavePage} onDone={close} /></PanelSection>}

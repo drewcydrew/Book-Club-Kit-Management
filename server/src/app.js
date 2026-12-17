@@ -78,6 +78,7 @@ app.post('/api/library-services', async (request, response) => {
   response.status(201).json(service);
 });
 app.use('/api', libraryServices.router);
+app.use('/api', require('./routes/demo-library'));
 // Everything after this runs inside one library: the one a member joined, or one the account can open.
 app.use('/api', async (request, _response, next) => {
   const serviceId = request.member?.serviceId ?? request.get('X-Library-Service-Id');
