@@ -1,0 +1,16 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 9.86,
+  "marks": {
+    "grid": 0.51,
+    "menu": 1.96,
+    "export": 3.68,
+    "panel": 5.02,
+    "compact": 5.84,
+    "make": 7.54,
+    "made": 8.35
+  }
+}

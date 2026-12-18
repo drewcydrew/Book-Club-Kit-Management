@@ -1,0 +1,17 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 18.78,
+  "marks": {
+    "grid": 0.51,
+    "menu": 5.59,
+    "sort": 7.1,
+    "sorted": 8.71,
+    "demand": 10.44,
+    "demandOpen": 12.05,
+    "progress": 14.47,
+    "voted": 15.67
+  }
+}

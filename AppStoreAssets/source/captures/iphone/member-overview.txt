@@ -1,0 +1,11 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+304,71 44x44  Schedule actions
+354,71 44x44  Refresh page data
+19,156 92x38  Overview, selected
+113,156 89x38  Meetings, not selected
+204,156 68x38  Books, not selected
+33,637 50x50  December 7, 2026, Pickup
+0,840 138x56  Home
+138,840 138x56  Preferences
+276,840 138x56  Schedule

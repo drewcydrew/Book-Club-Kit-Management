@@ -1,0 +1,115 @@
+8,70 163x44  Home
+8,116 163x44  Catalog & kits
+8,162 163x44  Preferences
+8,208 163x44  Schedule
+8,254 163x44  Clubs
+8,300 163x44  Circulation
+8,346 163x44  Admin
+12,1316 50x44  Match device theme
+64,1316 50x44  Light theme
+117,1316 50x44  Dark theme
+980,12 36x36  Account settings
+309,70 167x36  Plan: 2027 reading plan
+777,70 155x36  Generate schedule
+938,70 36x36  Schedule actions
+980,70 36x36  Refresh page data
+199,119 54x30  Grid, selected
+255,119 85x30  Meetings, not selected
+341,119 49x30  Kits, not selected
+392,119 79x30  Member, not selected
+480,116 107x36  Clubs, 10
+593,116 124x36  Conflicts, 0
+723,116 111x36  Generate
+843,119 72x30  Covers, selected
+917,119 86x30  Compact, not selected
+284,194 36x36  Actions for Evening Chapter
+324,194 96x144  Evening Chapter, January 2027, not assigned
+428,194 96x144  Evening Chapter, February 2027, not assigned
+532,194 96x144  Evening Chapter, March 2027, not assigned
+636,194 96x144  Evening Chapter, April 2027, not assigned
+740,194 96x144  Evening Chapter, May 2027, not assigned
+844,194 96x144  Evening Chapter, June 2027, not assigned
+948,194 96x144  Evening Chapter, July 2027, not assigned
+1052,194 96x144  Evening Chapter, August 2027, not assigned
+1156,194 96x144  Evening Chapter, September 2027, not assigned
+1260,194 96x144  Evening Chapter, October 2027, not assigned
+1364,194 96x144  Evening Chapter, November 2027, not assigned
+1468,194 96x144  Evening Chapter, December 2027, not assigned
+284,384 36x36  Actions for Garden Gate Readers
+324,384 96x144  Garden Gate Readers, January 2027, not assigned
+428,384 96x144  Garden Gate Readers, February 2027, not assigned
+532,384 96x144  Garden Gate Readers, March 2027, not assigned
+636,384 96x144  Garden Gate Readers, April 2027, not assigned
+740,384 96x144  Garden Gate Readers, May 2027, not assigned
+844,384 96x144  Garden Gate Readers, June 2027, not assigned
+948,384 96x144  Garden Gate Readers, July 2027, not assigned
+1052,384 96x144  Garden Gate Readers, August 2027, not assigned
+1156,384 96x144  Garden Gate Readers, September 2027, not assigned
+1260,384 96x144  Garden Gate Readers, October 2027, not assigned
+1364,384 96x144  Garden Gate Readers, November 2027, not assigned
+1468,384 96x144  Garden Gate Readers, December 2027, not assigned
+284,574 36x36  Actions for Harbour Readers
+324,574 96x144  Harbour Readers, January 2027, not assigned
+428,574 96x144  Harbour Readers, February 2027, not assigned
+532,574 96x144  Harbour Readers, March 2027, not assigned
+636,574 96x144  Harbour Readers, April 2027, not assigned
+740,574 96x144  Harbour Readers, May 2027, not assigned
+844,574 96x144  Harbour Readers, June 2027, not assigned
+948,574 96x144  Harbour Readers, July 2027, not assigned
+1052,574 96x144  Harbour Readers, August 2027, not assigned
+1156,574 96x144  Harbour Readers, September 2027, not assigned
+1260,574 96x144  Harbour Readers, October 2027, not assigned
+1364,574 96x144  Harbour Readers, November 2027, not assigned
+1468,574 96x144  Harbour Readers, December 2027, not assigned
+284,764 36x36  Actions for Lantern Lane Lit Club
+324,764 96x144  Lantern Lane Lit Club, January 2027, not assigned
+428,764 96x144  Lantern Lane Lit Club, February 2027, not assigned
+532,764 96x144  Lantern Lane Lit Club, March 2027, not assigned
+636,764 96x144  Lantern Lane Lit Club, April 2027, not assigned
+740,764 96x144  Lantern Lane Lit Club, May 2027, not assigned
+844,764 96x144  Lantern Lane Lit Club, June 2027, not assigned
+948,764 96x144  Lantern Lane Lit Club, July 2027, not assigned
+1052,764 96x144  Lantern Lane Lit Club, August 2027, not assigned
+1156,764 96x144  Lantern Lane Lit Club, September 2027, not assigned
+1260,764 96x144  Lantern Lane Lit Club, October 2027, not assigned
+1364,764 96x144  Lantern Lane Lit Club, November 2027, not assigned
+1468,764 96x144  Lantern Lane Lit Club, December 2027, not assigned
+284,954 36x36  Actions for Mystery Mondays
+324,954 96x144  Mystery Mondays, January 2027, not assigned
+428,954 96x144  Mystery Mondays, February 2027, not assigned
+532,954 96x144  Mystery Mondays, March 2027, not assigned
+636,954 96x144  Mystery Mondays, April 2027, not assigned
+740,954 96x144  Mystery Mondays, May 2027, not assigned
+844,954 96x144  Mystery Mondays, June 2027, not assigned
+948,954 96x144  Mystery Mondays, July 2027, not assigned
+1052,954 96x144  Mystery Mondays, August 2027, not assigned
+1156,954 96x144  Mystery Mondays, September 2027, not assigned
+1260,954 96x144  Mystery Mondays, October 2027, not assigned
+1364,954 96x144  Mystery Mondays, November 2027, not assigned
+1468,954 96x144  Mystery Mondays, December 2027, not assigned
+284,1144 36x36  Actions for Riverside Reading Circle
+324,1144 96x144  Riverside Reading Circle, January 2027, not assigned
+428,1144 96x144  Riverside Reading Circle, February 2027, not assigned
+532,1144 96x144  Riverside Reading Circle, March 2027, not assigned
+636,1144 96x144  Riverside Reading Circle, April 2027, not assigned
+740,1144 96x144  Riverside Reading Circle, May 2027, not assigned
+844,1144 96x144  Riverside Reading Circle, June 2027, not assigned
+948,1144 96x144  Riverside Reading Circle, July 2027, not assigned
+1052,1144 96x144  Riverside Reading Circle, August 2027, not assigned
+1156,1144 96x144  Riverside Reading Circle, September 2027, not assigned
+1260,1144 96x144  Riverside Reading Circle, October 2027, not assigned
+1364,1144 96x144  Riverside Reading Circle, November 2027, not assigned
+1468,1144 96x144  Riverside Reading Circle, December 2027, not assigned
+284,1334 36x36  Actions for Sunday Chapter
+324,1334 96x144  Sunday Chapter, January 2027, not assigned
+428,1334 96x144  Sunday Chapter, February 2027, not assigned
+532,1334 96x144  Sunday Chapter, March 2027, not assigned
+636,1334 96x144  Sunday Chapter, April 2027, not assigned
+740,1334 96x144  Sunday Chapter, May 2027, not assigned
+844,1334 96x144  Sunday Chapter, June 2027, not assigned
+948,1334 96x144  Sunday Chapter, July 2027, not assigned
+1052,1334 96x144  Sunday Chapter, August 2027, not assigned
+1156,1334 96x144  Sunday Chapter, September 2027, not assigned
+1260,1334 96x144  Sunday Chapter, October 2027, not assigned
+1364,1334 96x144  Sunday Chapter, November 2027, not assigned
+1468,1334 96x144  Sunday Chapter, December 2027, not assigned

@@ -1,0 +1,80 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+139,71 159x44  Generate schedule
+304,71 44x44  Schedule actions
+354,71 44x44  Refresh page data
+16,125 171x44  Plan: 2027 reading plan
+19,182 58x38  Grid, selected
+79,182 89x38  Meetings, not selected
+169,182 53x38  Kits, not selected
+224,182 83x38  Member, not selected
+316,179 111x44  Clubs, 10
+433,179 128x44  Conflicts, 0
+567,179 115x44  Generate
+691,182 76x38  Covers, selected
+769,182 90x38  Compact, not selected
+96,265 44x44  Actions for Evening Chapter
+144,265 96x144  Evening Chapter, January 2027, not assigned
+248,265 96x144  Evening Chapter, February 2027, not assigned
+352,265 96x144  Evening Chapter, March 2027, not assigned
+456,265 96x144  Evening Chapter, April 2027, not assigned
+560,265 96x144  Evening Chapter, May 2027, not assigned
+664,265 96x144  Evening Chapter, June 2027, not assigned
+768,265 96x144  Evening Chapter, July 2027, not assigned
+872,265 96x144  Evening Chapter, August 2027, not assigned
+976,265 96x144  Evening Chapter, September 2027, not assigned
+1080,265 96x144  Evening Chapter, October 2027, not assigned
+1184,265 96x144  Evening Chapter, November 2027, not assigned
+1288,265 96x144  Evening Chapter, December 2027, not assigned
+96,455 44x44  Actions for Garden Gate Readers
+144,455 96x144  Garden Gate Readers, January 2027, not assigned
+248,455 96x144  Garden Gate Readers, February 2027, not assigned
+352,455 96x144  Garden Gate Readers, March 2027, not assigned
+456,455 96x144  Garden Gate Readers, April 2027, not assigned
+560,455 96x144  Garden Gate Readers, May 2027, not assigned
+664,455 96x144  Garden Gate Readers, June 2027, not assigned
+768,455 96x144  Garden Gate Readers, July 2027, not assigned
+872,455 96x144  Garden Gate Readers, August 2027, not assigned
+976,455 96x144  Garden Gate Readers, September 2027, not assigned
+1080,455 96x144  Garden Gate Readers, October 2027, not assigned
+1184,455 96x144  Garden Gate Readers, November 2027, not assigned
+1288,455 96x144  Garden Gate Readers, December 2027, not assigned
+96,645 44x44  Actions for Harbour Readers
+144,645 96x144  Harbour Readers, January 2027, not assigned
+248,645 96x144  Harbour Readers, February 2027, not assigned
+352,645 96x144  Harbour Readers, March 2027, not assigned
+456,645 96x144  Harbour Readers, April 2027, not assigned
+560,645 96x144  Harbour Readers, May 2027, not assigned
+664,645 96x144  Harbour Readers, June 2027, not assigned
+768,645 96x144  Harbour Readers, July 2027, not assigned
+872,645 96x144  Harbour Readers, August 2027, not assigned
+976,645 96x144  Harbour Readers, September 2027, not assigned
+1080,645 96x144  Harbour Readers, October 2027, not assigned
+1184,645 96x144  Harbour Readers, November 2027, not assigned
+1288,645 96x144  Harbour Readers, December 2027, not assigned
+96,835 44x44  Actions for Lantern Lane Lit Club
+144,835 96x144  Lantern Lane Lit Club, January 2027, not assigned
+248,835 96x144  Lantern Lane Lit Club, February 2027, not assigned
+352,835 96x144  Lantern Lane Lit Club, March 2027, not assigned
+456,835 96x144  Lantern Lane Lit Club, April 2027, not assigned
+560,835 96x144  Lantern Lane Lit Club, May 2027, not assigned
+664,835 96x144  Lantern Lane Lit Club, June 2027, not assigned
+768,835 96x144  Lantern Lane Lit Club, July 2027, not assigned
+872,835 96x144  Lantern Lane Lit Club, August 2027, not assigned
+976,835 96x144  Lantern Lane Lit Club, September 2027, not assigned
+1080,835 96x144  Lantern Lane Lit Club, October 2027, not assigned
+1184,835 96x144  Lantern Lane Lit Club, November 2027, not assigned
+1288,835 96x144  Lantern Lane Lit Club, December 2027, not assigned
+0,61 414x778  Close panel
+362,158 44x44  Close Generate schedule
+317,250 81x44  Change which clubs are included
+16,369 382x88  Prioritise clubs. Fill meetings, then improve the lowest club fairness scores.
+16,467 382x88  Prioritise utilisation. Fill meetings, then use fewer kits, favour popular titles and consider fairness.
+16,571 382x44  Generate
+16,732 382x44  Reconcile to rules
+16,844 382x44  How generation works
+0,840 84x56  Home
+84,840 84x56  Preferences
+167,840 84x56  Schedule
+251,840 84x56  Circulation
+334,840 80x56  More pages

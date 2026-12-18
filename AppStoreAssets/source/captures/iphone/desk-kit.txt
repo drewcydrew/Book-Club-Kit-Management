@@ -1,0 +1,29 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+354,71 44x44  Refresh page data
+242,153 69x44  Out, 5
+317,153 112x44  Inspection, 1
+436,153 103x44  Reserved, 1
+545,153 113x44  Available, 54
+16,207 382x62  All the words we know, HBR-022A, Available
+16,269 382x62  An afterlife for Rosemary Lamb, HBR-003A, Inspection
+16,331 382x62  An afterlife for Rosemary Lamb, HBR-003B, Available
+16,393 382x62  An ill wind, HBR-023A, Available
+16,455 382x62  Atmosphere, HBR-004A, Available
+16,517 382x62  Atmosphere, HBR-004B, Available
+16,579 382x62  Beautiful ugly, HBR-001A, Available
+16,641 382x62  Beautiful ugly, HBR-001B, Available
+16,703 382x62  Before the swallows come back, HBR-024A, Available
+16,765 382x62  Butter, HBR-005A, Available
+16,827 382x62  Butter, HBR-005B, Available
+16,889 382x62  Daisy Darker, HBR-025A, Available
+0,61 414x778  Close panel
+362,430 44x44  Close All the words we know
+16,704 79x44  Pick up
+103,704 77x44  Deliver
+188,704 83x44  Reserve
+0,840 84x56  Home
+84,840 84x56  Preferences
+167,840 84x56  Schedule
+251,840 84x56  Circulation
+334,840 80x56  More pages

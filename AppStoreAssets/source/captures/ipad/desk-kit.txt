@@ -1,0 +1,41 @@
+8,70 163x44  Home
+8,116 163x44  Catalog & kits
+8,162 163x44  Preferences
+8,208 163x44  Schedule
+8,254 163x44  Clubs
+8,300 163x44  Circulation
+8,346 163x44  Admin
+12,1316 50x44  Match device theme
+64,1316 50x44  Light theme
+117,1316 50x44  Dark theme
+980,12 36x36  Account settings
+980,70 36x36  Refresh page data
+616,116 65x36  Out, 5
+687,116 108x36  Inspection, 1
+802,116 99x36  Reserved, 1
+907,116 109x36  Available, 54
+196,162 820x62  All the words we know, HBR-022A, Available
+196,224 820x62  An afterlife for Rosemary Lamb, HBR-003A, Inspection
+196,286 820x62  An afterlife for Rosemary Lamb, HBR-003B, Available
+196,348 820x62  An ill wind, HBR-023A, Available
+196,410 820x62  Atmosphere, HBR-004A, Available
+196,472 820x62  Atmosphere, HBR-004B, Available
+196,534 820x62  Beautiful ugly, HBR-001A, Available
+196,596 820x62  Beautiful ugly, HBR-001B, Available
+196,658 820x62  Before the swallows come back, HBR-024A, Available
+196,720 820x62  Butter, HBR-005A, Available
+196,782 820x62  Butter, HBR-005B, Available
+196,844 820x62  Daisy Darker, HBR-025A, Available
+196,906 820x62  Dear Debbie, HBR-006A, Reserved
+196,968 820x62  Dear Debbie, HBR-006B, Available
+196,1030 820x62  Did I ever tell you this?, HBR-007A, Available
+196,1092 820x62  Did I ever tell you this?, HBR-007B, Available
+196,1154 820x62  Disgraceful, HBR-008A, Available
+196,1216 820x62  Disgraceful, HBR-008B, Available
+196,1278 820x62  Dropping the Mask, HBR-009A, Available
+196,1340 820x62  Dropping the Mask, HBR-009B, Available
+180,60 852x1316  Close panel
+988,979 36x36  Close All the words we know
+196,1249 75x36  Pick up
+279,1249 73x36  Deliver
+360,1249 79x36  Reserve

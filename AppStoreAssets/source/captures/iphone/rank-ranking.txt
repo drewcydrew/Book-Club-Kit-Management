@@ -1,0 +1,67 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+304,71 44x44  Preferences actions
+354,71 44x44  Refresh page data
+19,156 92x38  Add titles, not selected
+113,156 111x38  Ranking (14), selected
+226,156 123x38  Won’t read (0), not selected
+351,156 135x38  Already read (0), not selected
+50,400 25x30  Move When lemons give you life earlier
+81,400 25x30  Move When lemons give you life later
+112,400 60x30  Show details for When lemons give you life
+78,436 67x30  Remove When lemons give you life from selections
+241,400 25x30  Move Butter earlier
+272,400 25x30  Move Butter later
+303,400 60x30  Show details for Butter
+269,436 67x30  Remove Butter from selections
+50,773 25x30  Move Land earlier
+81,773 25x30  Move Land later
+112,773 60x30  Show details for Land
+78,809 67x30  Remove Land from selections
+241,773 25x30  Move The Inheritance earlier
+272,773 25x30  Move The Inheritance later
+303,773 60x30  Show details for The Inheritance
+269,809 67x30  Remove The Inheritance from selections
+50,1127 25x30  Move Inside out earlier
+81,1127 25x30  Move Inside out later
+112,1127 60x30  Show details for Inside out
+78,1163 67x30  Remove Inside out from selections
+241,1127 25x30  Move The names earlier
+272,1127 25x30  Move The names later
+303,1127 60x30  Show details for The names
+269,1163 67x30  Remove The names from selections
+50,1501 25x30  Move Fourteen days earlier
+81,1501 25x30  Move Fourteen days later
+112,1501 60x30  Show details for Fourteen days
+78,1537 67x30  Remove Fourteen days from selections
+241,1501 25x30  Move An afterlife for Rosemary Lamb earlier
+272,1501 25x30  Move An afterlife for Rosemary Lamb later
+303,1501 60x30  Show details for An afterlife for Rosemary Lamb
+269,1537 67x30  Remove An afterlife for Rosemary Lamb from selections
+50,1875 25x30  Move It should have been you earlier
+81,1875 25x30  Move It should have been you later
+112,1875 60x30  Show details for It should have been you
+78,1911 67x30  Remove It should have been you from selections
+241,1875 25x30  Move Disgraceful earlier
+272,1875 25x30  Move Disgraceful later
+303,1875 60x30  Show details for Disgraceful
+269,1911 67x30  Remove Disgraceful from selections
+50,2248 25x30  Move Sorrow and bliss earlier
+81,2248 25x30  Move Sorrow and bliss later
+112,2248 60x30  Show details for Sorrow and bliss
+78,2284 67x30  Remove Sorrow and bliss from selections
+241,2248 25x30  Move Beautiful ugly earlier
+272,2248 25x30  Move Beautiful ugly later
+303,2248 60x30  Show details for Beautiful ugly
+269,2284 67x30  Remove Beautiful ugly from selections
+50,2602 25x30  Move Go as a river earlier
+81,2602 25x30  Move Go as a river later
+112,2602 60x30  Show details for Go as a river
+78,2638 67x30  Remove Go as a river from selections
+241,2602 25x30  Move The Irish goodbye earlier
+272,2602 25x30  Move The Irish goodbye later
+303,2602 60x30  Show details for The Irish goodbye
+269,2638 67x30  Remove The Irish goodbye from selections
+0,840 138x56  Home
+138,840 138x56  Preferences
+276,840 138x56  Schedule

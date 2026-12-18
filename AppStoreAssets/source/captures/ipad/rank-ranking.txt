@@ -1,0 +1,69 @@
+8,70 163x44  Home
+8,116 163x44  Preferences
+8,162 163x44  Schedule
+12,1316 50x44  Match device theme
+64,1316 50x44  Light theme
+117,1316 50x44  Dark theme
+980,12 36x36  Account settings
+938,70 36x36  Preferences actions
+980,70 36x36  Refresh page data
+199,119 88x30  Add titles, not selected
+289,119 107x30  Ranking (14), selected
+398,119 119x30  Won’t read (0), not selected
+519,119 131x30  Already read (0), not selected
+237,376 25x30  Move When lemons give you life earlier
+268,376 25x30  Move When lemons give you life later
+299,376 60x30  Show details for When lemons give you life
+265,412 67x30  Remove When lemons give you life from selections
+442,376 25x30  Move Butter earlier
+473,376 25x30  Move Butter later
+504,376 60x30  Show details for Butter
+470,412 67x30  Remove Butter from selections
+647,376 25x30  Move Land earlier
+678,376 25x30  Move Land later
+709,376 60x30  Show details for Land
+675,412 67x30  Remove Land from selections
+852,376 25x30  Move The Inheritance earlier
+883,376 25x30  Move The Inheritance later
+914,376 60x30  Show details for The Inheritance
+880,412 67x30  Remove The Inheritance from selections
+237,770 25x30  Move Inside out earlier
+268,770 25x30  Move Inside out later
+299,770 60x30  Show details for Inside out
+265,806 67x30  Remove Inside out from selections
+442,770 25x30  Move The names earlier
+473,770 25x30  Move The names later
+504,770 60x30  Show details for The names
+470,806 67x30  Remove The names from selections
+647,770 25x30  Move Fourteen days earlier
+678,770 25x30  Move Fourteen days later
+709,770 60x30  Show details for Fourteen days
+675,806 67x30  Remove Fourteen days from selections
+852,770 25x30  Move An afterlife for Rosemary Lamb earlier
+883,770 25x30  Move An afterlife for Rosemary Lamb later
+914,770 60x30  Show details for An afterlife for Rosemary Lamb
+880,806 67x30  Remove An afterlife for Rosemary Lamb from selections
+237,1166 25x30  Move It should have been you earlier
+268,1166 25x30  Move It should have been you later
+299,1166 60x30  Show details for It should have been you
+265,1202 67x30  Remove It should have been you from selections
+442,1166 25x30  Move Disgraceful earlier
+473,1166 25x30  Move Disgraceful later
+504,1166 60x30  Show details for Disgraceful
+470,1202 67x30  Remove Disgraceful from selections
+647,1166 25x30  Move Sorrow and bliss earlier
+678,1166 25x30  Move Sorrow and bliss later
+709,1166 60x30  Show details for Sorrow and bliss
+675,1202 67x30  Remove Sorrow and bliss from selections
+852,1166 25x30  Move Beautiful ugly earlier
+883,1166 25x30  Move Beautiful ugly later
+914,1166 60x30  Show details for Beautiful ugly
+880,1202 67x30  Remove Beautiful ugly from selections
+237,1540 25x30  Move Go as a river earlier
+268,1540 25x30  Move Go as a river later
+299,1540 60x30  Show details for Go as a river
+265,1576 67x30  Remove Go as a river from selections
+442,1540 25x30  Move The Irish goodbye earlier
+473,1540 25x30  Move The Irish goodbye later
+504,1540 60x30  Show details for The Irish goodbye
+470,1576 67x30  Remove The Irish goodbye from selections

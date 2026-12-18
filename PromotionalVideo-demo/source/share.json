@@ -1,0 +1,16 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 11.61,
+  "marks": {
+    "draft": 0.51,
+    "publish": 1.96,
+    "published": 2.3,
+    "menu": 5.43,
+    "choose": 7.12,
+    "panel": 7.39,
+    "copy": 9.71
+  }
+}

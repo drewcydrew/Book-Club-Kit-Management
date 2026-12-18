@@ -1,0 +1,22 @@
+8,70 163x44  Home
+8,116 163x44  Preferences
+8,162 163x44  Schedule
+12,1316 50x44  Match device theme
+64,1316 50x44  Light theme
+117,1316 50x44  Dark theme
+980,12 36x36  Account settings
+938,70 36x36  Schedule actions
+980,70 36x36  Refresh page data
+199,119 85x30  Overview, not selected
+286,119 88x30  Meetings, selected
+376,119 64x30  Books, not selected
+213,298 55x34  January 4, 2027, 1 meeting
+612,266 55x34  February 1, 2027, 1 meeting
+213,494 55x34  March 1, 2027, 1 meeting
+612,526 55x34  April 5, 2027, 1 meeting
+213,754 55x34  May 3, 2027, 1 meeting
+612,754 55x34  June 7, 2027, 1 meeting
+213,1014 55x34  July 5, 2027, 1 meeting
+612,1014 55x34  August 2, 2027, 1 meeting
+213,1274 55x34  September 6, 2027, 1 meeting
+612,1274 55x34  October 4, 2027, 1 meeting

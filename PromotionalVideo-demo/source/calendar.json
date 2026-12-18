@@ -1,0 +1,19 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 20.48,
+  "marks": {
+    "grid": 0.51,
+    "meetings": 1.87,
+    "months": 3.31,
+    "day": 5.65,
+    "dayOpen": 7.53,
+    "shut": 9.28,
+    "kits": 11,
+    "list": 12.51,
+    "kit": 15.08,
+    "loans": 17.18
+  }
+}

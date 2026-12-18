@@ -1,0 +1,68 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+304,71 44x44  Preferences actions
+354,71 44x44  Refresh page data
+16,125 171x44  Plan: 2027 reading plan
+19,182 86x38  All clubs, selected
+107,182 85x38  Progress, not selected
+194,182 87x38  One club, not selected
+284,182 115x38  One member, not selected
+407,179 111x44  Clubs, 10
+524,179 119x44  Title demand
+176,233 88x62  Evening Chapter. Club actions
+264,233 88x62  Garden Gate Readers. Club actions
+352,233 88x62  Harbour Readers. Club actions
+440,233 88x62  Lantern Lane Lit Club. Club actions
+528,233 88x62  Mystery Mondays. Club actions
+616,233 88x62  Riverside Reading Circle. Club actions
+704,233 88x62  Sunday Chapter. Club actions
+792,233 88x62  Tide and Tales. Club actions
+880,233 88x62  Wattle Street Readers. Club actions
+968,233 88x62  Westside Page Turners. Club actions
+16,295 160x64  Beautiful ugly, ranked by 10 clubs. Title actions
+16,359 160x64  Fourteen days, ranked by 10 clubs. Title actions
+16,423 160x64  An afterlife for Rosemary Lamb, ranked by 8 clubs. Title actions
+16,487 160x64  Disgraceful, ranked by 8 clubs. Title actions
+16,551 160x64  Hear me roar, ranked by 7 clubs. Title actions
+16,615 160x64  The Inheritance, ranked by 7 clubs. Title actions
+16,679 160x64  The midnight estate, ranked by 7 clubs. Title actions
+16,743 160x64  When lemons give you life, ranked by 7 clubs. Title actions
+16,807 160x64  It should have been you, ranked by 7 clubs. Title actions
+16,871 160x64  Did I ever tell you this?, ranked by 7 clubs. Title actions
+16,935 160x64  Exiles, ranked by 6 clubs. Title actions
+16,999 160x64  Inside out, ranked by 6 clubs. Title actions
+16,1063 160x64  Last one out, ranked by 6 clubs. Title actions
+16,1127 160x64  The bookbinder of Jericho, ranked by 6 clubs. Title actions
+16,1191 160x64  The calamity club, ranked by 6 clubs. Title actions
+16,1255 160x64  The first time i saw him, ranked by 6 clubs. Title actions
+16,1319 160x64  Before the swallows come back, ranked by 6 clubs. Title actions
+16,1383 160x64  Homecoming, ranked by 6 clubs. Title actions
+16,1447 160x64  The names, ranked by 6 clubs. Title actions
+16,1511 160x64  Everyone on this train is a suspect, ranked by 5 clubs. Title actions
+16,1575 160x64  The book of two ways, ranked by 5 clubs. Title actions
+16,1639 160x64  Daisy Darker, ranked by 5 clubs. Title actions
+16,1703 160x64  Land, ranked by 5 clubs. Title actions
+16,1767 160x64  Sorrow and bliss, ranked by 5 clubs. Title actions
+16,1831 160x64  The Irish goodbye, ranked by 5 clubs. Title actions
+16,1895 160x64  The Midnight Library, ranked by 5 clubs. Title actions
+16,1959 160x64  The Miller women, ranked by 5 clubs. Title actions
+16,2023 160x64  Atmosphere, ranked by 5 clubs. Title actions
+16,2087 160x64  Butter, ranked by 5 clubs. Title actions
+16,2151 160x64  Dear Debbie, ranked by 5 clubs. Title actions
+16,2215 160x64  All the words we know, ranked by 4 clubs. Title actions
+16,2279 160x64  An ill wind, ranked by 4 clubs. Title actions
+16,2343 160x64  Go as a river, ranked by 4 clubs. Title actions
+16,2407 160x64  Inheritance, ranked by 4 clubs. Title actions
+16,2471 160x64  None of this is true, ranked by 4 clubs. Title actions
+16,2535 160x64  Dropping the Mask, ranked by 4 clubs. Title actions
+16,2599 160x64  The ledge, ranked by 3 clubs. Title actions
+16,2663 160x64  My friends, ranked by 2 clubs. Title actions
+16,2727 160x64  The flight, ranked by 2 clubs. Title actions
+16,2791 160x64  The albatross, ranked by 1 club. Title actions
+0,61 414x778  Close panel
+362,158 44x44  Close Title demand
+0,840 84x56  Home
+84,840 84x56  Preferences
+167,840 84x56  Schedule
+251,840 84x56  Circulation
+334,840 80x56  More pages

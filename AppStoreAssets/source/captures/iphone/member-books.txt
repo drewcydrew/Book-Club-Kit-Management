@@ -1,0 +1,16 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+304,71 44x44  Schedule actions
+354,71 44x44  Refresh page data
+19,156 89x38  Overview, not selected
+110,156 89x38  Meetings, not selected
+201,156 69x38  Books, selected
+33,224 348x118  An afterlife for Rosemary Lamb, Louise Wolhuter, 1 meeting
+33,354 348x118  Butter, Asako Yuzuki, 1 meeting
+33,484 348x118  Daisy Darker, Alice Feeney, 1 meeting
+33,614 348x118  Disgraceful, Rachel Fox McLeod, 1 meeting
+33,744 348x118  Go as a river, Shelley Read, 1 meeting
+33,874 348x118  Hear me roar, Erna Walraven, 1 meeting
+0,840 138x56  Home
+138,840 138x56  Preferences
+276,840 138x56  Schedule

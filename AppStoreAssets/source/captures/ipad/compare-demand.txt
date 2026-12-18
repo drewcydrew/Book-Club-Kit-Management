@@ -1,0 +1,50 @@
+8,70 163x44  Home
+8,116 163x44  Catalog & kits
+8,162 163x44  Preferences
+8,208 163x44  Schedule
+8,254 163x44  Clubs
+8,300 163x44  Circulation
+8,346 163x44  Admin
+12,1316 50x44  Match device theme
+64,1316 50x44  Light theme
+117,1316 50x44  Dark theme
+980,12 36x36  Account settings
+340,70 167x36  Plan: 2027 reading plan
+938,70 36x36  Preferences actions
+980,70 36x36  Refresh page data
+199,119 82x30  All clubs, selected
+283,119 81x30  Progress, not selected
+366,119 83x30  One club, not selected
+452,119 111x30  One member, not selected
+571,116 107x36  Clubs, 10
+684,116 115x36  Title demand
+466,162 88x62  Evening Chapter. Club actions
+554,162 88x62  Garden Gate Readers. Club actions
+642,162 88x62  Harbour Readers. Club actions
+730,162 88x62  Lantern Lane Lit Club. Club actions
+818,162 88x62  Mystery Mondays. Club actions
+906,162 88x62  Riverside Reading Circle. Club actions
+994,162 88x62  Sunday Chapter. Club actions
+1082,162 88x62  Tide and Tales. Club actions
+1170,162 88x62  Wattle Street Readers. Club actions
+1258,162 88x62  Westside Page Turners. Club actions
+196,224 270x64  Beautiful ugly, ranked by 10 clubs. Title actions
+196,288 270x64  Fourteen days, ranked by 10 clubs. Title actions
+196,352 270x64  An afterlife for Rosemary Lamb, ranked by 8 clubs. Title actions
+196,416 270x64  Disgraceful, ranked by 8 clubs. Title actions
+196,480 270x64  Hear me roar, ranked by 7 clubs. Title actions
+196,544 270x64  The Inheritance, ranked by 7 clubs. Title actions
+196,608 270x64  The midnight estate, ranked by 7 clubs. Title actions
+196,672 270x64  When lemons give you life, ranked by 7 clubs. Title actions
+196,736 270x64  It should have been you, ranked by 7 clubs. Title actions
+196,800 270x64  Did I ever tell you this?, ranked by 7 clubs. Title actions
+196,864 270x64  Exiles, ranked by 6 clubs. Title actions
+196,928 270x64  Inside out, ranked by 6 clubs. Title actions
+196,992 270x64  Last one out, ranked by 6 clubs. Title actions
+196,1056 270x64  The bookbinder of Jericho, ranked by 6 clubs. Title actions
+196,1120 270x64  The calamity club, ranked by 6 clubs. Title actions
+196,1184 270x64  The first time i saw him, ranked by 6 clubs. Title actions
+196,1248 270x64  Before the swallows come back, ranked by 6 clubs. Title actions
+196,1312 270x64  Homecoming, ranked by 6 clubs. Title actions
+180,60 852x1316  Close panel
+988,225 36x36  Close Title demand

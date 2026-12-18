@@ -1,0 +1,104 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+304,71 44x44  Preferences actions
+354,71 44x44  Refresh page data
+19,156 95x38  Add titles, selected
+116,156 107x38  Ranking (14), not selected
+225,156 123x38  Won’t read (0), not selected
+350,156 135x38  Already read (0), not selected
+16,207 289x44  Find a title
+311,207 87x44  Filter by genre or vibe
+29,276 165x248  Add Atmosphere
+37,416 72x50  Add Atmosphere
+115,416 72x50  Won’t read Atmosphere
+37,472 72x50  Already read Atmosphere
+115,472 72x50  Show details for Atmosphere
+220,276 165x248  Add Dear Debbie
+228,416 72x50  Add Dear Debbie
+306,416 72x50  Won’t read Dear Debbie
+228,472 72x50  Already read Dear Debbie
+306,472 72x50  Show details for Dear Debbie
+29,630 165x248  Add Did I ever tell you this?
+37,769 72x50  Add Did I ever tell you this?
+115,769 72x50  Won’t read Did I ever tell you this?
+37,825 72x50  Already read Did I ever tell you this?
+115,825 72x50  Show details for Did I ever tell you this?
+220,630 165x248  Add Dropping the Mask
+228,769 72x50  Add Dropping the Mask
+306,769 72x50  Won’t read Dropping the Mask
+228,825 72x50  Already read Dropping the Mask
+306,825 72x50  Show details for Dropping the Mask
+29,983 165x248  Add Everyone on this train is a suspect
+37,1123 72x50  Add Everyone on this train is a suspect
+115,1123 72x50  Won’t read Everyone on this train is a suspect
+37,1179 72x50  Already read Everyone on this train is a suspect
+115,1179 72x50  Show details for Everyone on this train is a suspect
+220,983 165x248  Add Exiles
+228,1123 72x50  Add Exiles
+306,1123 72x50  Won’t read Exiles
+228,1179 72x50  Already read Exiles
+306,1179 72x50  Show details for Exiles
+29,1357 165x248  Add Hear me roar
+37,1496 72x50  Add Hear me roar
+115,1496 72x50  Won’t read Hear me roar
+37,1552 72x50  Already read Hear me roar
+115,1552 72x50  Show details for Hear me roar
+220,1357 165x248  Add Last one out
+228,1496 72x50  Add Last one out
+306,1496 72x50  Won’t read Last one out
+228,1552 72x50  Already read Last one out
+306,1552 72x50  Show details for Last one out
+29,1710 165x248  Add The book of two ways
+37,1850 72x50  Add The book of two ways
+115,1850 72x50  Won’t read The book of two ways
+37,1906 72x50  Already read The book of two ways
+115,1906 72x50  Show details for The book of two ways
+220,1710 165x248  Add The bookbinder of Jericho
+228,1850 72x50  Add The bookbinder of Jericho
+306,1850 72x50  Won’t read The bookbinder of Jericho
+228,1906 72x50  Already read The bookbinder of Jericho
+306,1906 72x50  Show details for The bookbinder of Jericho
+29,2084 165x248  Add The calamity club
+37,2223 72x50  Add The calamity club
+115,2223 72x50  Won’t read The calamity club
+37,2279 72x50  Already read The calamity club
+115,2279 72x50  Show details for The calamity club
+220,2084 165x248  Add The first time i saw him
+228,2223 72x50  Add The first time i saw him
+306,2223 72x50  Won’t read The first time i saw him
+228,2279 72x50  Already read The first time i saw him
+306,2279 72x50  Show details for The first time i saw him
+29,2457 165x248  Add The midnight estate
+37,2597 72x50  Add The midnight estate
+115,2597 72x50  Won’t read The midnight estate
+37,2653 72x50  Already read The midnight estate
+115,2653 72x50  Show details for The midnight estate
+220,2457 165x248  Add All the words we know
+228,2597 72x50  Add All the words we know
+306,2597 72x50  Won’t read All the words we know
+228,2653 72x50  Already read All the words we know
+306,2653 72x50  Show details for All the words we know
+29,2811 165x248  Add An ill wind
+37,2950 72x50  Add An ill wind
+115,2950 72x50  Won’t read An ill wind
+37,3006 72x50  Already read An ill wind
+115,3006 72x50  Show details for An ill wind
+220,2811 165x248  Add Before the swallows come back
+228,2950 72x50  Add Before the swallows come back
+306,2950 72x50  Won’t read Before the swallows come back
+228,3006 72x50  Already read Before the swallows come back
+306,3006 72x50  Show details for Before the swallows come back
+29,3184 165x248  Add Daisy Darker
+37,3324 72x50  Add Daisy Darker
+115,3324 72x50  Won’t read Daisy Darker
+37,3380 72x50  Already read Daisy Darker
+115,3380 72x50  Show details for Daisy Darker
+220,3184 165x248  Add Homecoming
+228,3324 72x50  Add Homecoming
+306,3324 72x50  Won’t read Homecoming
+228,3380 72x50  Already read Homecoming
+306,3380 72x50  Show details for Homecoming
+16,3537 382x44  Show more titles (8 remaining)
+0,840 138x56  Home
+138,840 138x56  Preferences
+276,840 138x56  Schedule

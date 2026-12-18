@@ -1,0 +1,469 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+304,71 44x44  Schedule actions
+354,71 44x44  Refresh page data
+16,125 171x44  Plan: 2027 reading plan
+19,182 56x38  Grid, not selected
+77,182 89x38  Meetings, not selected
+168,182 55x38  Kits, selected
+224,182 83x38  Member, not selected
+317,179 111x44  Clubs, 10
+433,179 128x44  Conflicts, 0
+567,179 115x44  Generate
+16,-4873 382x88  All the words we know, HBR-022A
+16,-4764 382x88  An afterlife for Rosemary Lamb, HBR-003A
+16,-4655 382x88  An afterlife for Rosemary Lamb, HBR-003B
+16,-4546 382x88  An ill wind, HBR-023A
+16,-4437 382x88  Atmosphere, HBR-004A
+16,-4328 382x88  Atmosphere, HBR-004B
+16,-4219 382x88  Beautiful ugly, HBR-001A
+16,-4110 382x88  Beautiful ugly, HBR-001B
+16,-4001 382x88  Before the swallows come back, HBR-024A
+16,-3892 382x88  Butter, HBR-005A
+16,-3783 382x88  Butter, HBR-005B
+16,-3674 382x88  Daisy Darker, HBR-025A
+16,-3565 382x88  Dear Debbie, HBR-006A
+16,-3456 382x88  Dear Debbie, HBR-006B
+16,-3347 382x88  Did I ever tell you this?, HBR-007A
+16,-3238 382x88  Did I ever tell you this?, HBR-007B
+16,-3129 382x88  Disgraceful, HBR-008A
+16,-3020 382x88  Disgraceful, HBR-008B
+16,-2911 382x88  Dropping the Mask, HBR-009A
+16,-2802 382x88  Everyone on this train is a suspect, HBR-010A
+16,-2693 382x88  Everyone on this train is a suspect, HBR-010B
+16,-2584 382x88  Exiles, HBR-011A
+16,-2475 382x88  Fourteen days, HBR-002A
+16,-2366 382x88  Fourteen days, HBR-002B
+16,-2257 382x88  Go as a river, HBR-026A
+16,-2148 382x88  Hear me roar, HBR-012A
+16,-2039 382x88  Hear me roar, HBR-012B
+16,-1930 382x88  Homecoming, HBR-027A
+16,-1821 382x88  Inheritance, HBR-028A
+16,-1712 382x88  Inside out, HBR-013A
+16,-1603 382x88  Inside out, HBR-013B
+16,-1494 382x88  It should have been you, HBR-029A
+16,-1385 382x88  Land, HBR-030A
+16,-1276 382x88  Last one out, HBR-014A
+16,-1167 382x88  My friends, HBR-031A
+16,-1058 382x88  None of this is true, HBR-032A
+16,-949 382x88  Sorrow and bliss, HBR-033A
+16,-840 382x88  The albatross, HBR-034A
+16,-731 382x88  The book of two ways, HBR-015A
+16,-622 382x88  The book of two ways, HBR-015B
+16,-513 382x88  The bookbinder of Jericho, HBR-016A
+16,-404 382x88  The bookbinder of Jericho, HBR-016B
+16,-295 382x88  The calamity club, HBR-017A
+16,-186 382x88  The calamity club, HBR-017B
+16,-77 382x88  The first time i saw him, HBR-018A
+16,32 382x88  The flight, HBR-035A
+16,141 382x88  The Inheritance, HBR-019A
+16,250 382x88  The Inheritance, HBR-019B
+65,392 55x26  December 1, 2026, not out
+121,392 55x26  December 2, 2026, not out
+176,392 55x26  December 3, 2026, not out
+232,392 55x26  December 4, 2026, out
+287,392 55x26  December 5, 2026, out
+343,392 55x26  December 6, 2026, out
+16,420 55x26  December 7, 2026, out
+71,420 55x26  December 8, 2026, out
+125,420 55x26  December 9, 2026, out
+180,420 55x26  December 10, 2026, out
+234,420 55x26  December 11, 2026, out
+289,420 55x26  December 12, 2026, out
+343,420 55x26  December 13, 2026, out
+16,448 54x26  December 14, 2026, out
+70,448 54x26  December 15, 2026, out
+125,448 54x26  December 16, 2026, out
+179,448 54x26  December 17, 2026, out
+233,448 56x26  December 18, 2026, out, today
+289,448 54x26  December 19, 2026, out
+344,448 54x26  December 20, 2026, out
+16,476 55x26  December 21, 2026, out
+71,476 55x26  December 22, 2026, out
+125,476 55x26  December 23, 2026, out
+180,476 55x26  December 24, 2026, out
+234,476 55x26  December 25, 2026, out
+289,476 55x26  December 26, 2026, out
+343,476 55x26  December 27, 2026, out
+16,504 57x26  December 28, 2026, out
+73,504 57x26  December 29, 2026, out
+130,504 57x26  December 30, 2026, out
+187,504 57x26  December 31, 2026, out
+224,588 58x26  January 1, 2027, out
+282,588 58x26  January 2, 2027, out
+340,588 58x26  January 3, 2027, out
+16,616 55x26  January 4, 2027, out
+71,616 55x26  January 5, 2027, out
+125,616 55x26  January 6, 2027, out
+180,616 55x26  January 7, 2027, out
+234,616 55x26  January 8, 2027, out
+289,616 55x26  January 9, 2027, not out
+343,616 55x26  January 10, 2027, not out
+16,644 55x26  January 11, 2027, not out
+71,644 55x26  January 12, 2027, not out
+125,644 55x26  January 13, 2027, not out
+180,644 55x26  January 14, 2027, not out
+234,644 55x26  January 15, 2027, not out
+289,644 55x26  January 16, 2027, not out
+343,644 55x26  January 17, 2027, not out
+16,672 55x26  January 18, 2027, not out
+71,672 55x26  January 19, 2027, not out
+125,672 55x26  January 20, 2027, not out
+180,672 55x26  January 21, 2027, not out
+234,672 55x26  January 22, 2027, not out
+289,672 55x26  January 23, 2027, not out
+343,672 55x26  January 24, 2027, out
+16,700 55x26  January 25, 2027, out
+71,700 55x26  January 26, 2027, out
+125,700 55x26  January 27, 2027, out
+180,700 55x26  January 28, 2027, out
+234,700 55x26  January 29, 2027, out
+289,700 55x26  January 30, 2027, out
+343,700 55x26  January 31, 2027, out
+16,784 55x26  February 1, 2027, out
+71,784 55x26  February 2, 2027, out
+125,784 55x26  February 3, 2027, out
+180,784 55x26  February 4, 2027, out
+234,784 55x26  February 5, 2027, out
+289,784 55x26  February 6, 2027, out
+343,784 55x26  February 7, 2027, out
+16,812 55x26  February 8, 2027, out
+71,812 55x26  February 9, 2027, out
+125,812 55x26  February 10, 2027, out
+180,812 55x26  February 11, 2027, out
+234,812 55x26  February 12, 2027, out
+289,812 55x26  February 13, 2027, out
+343,812 55x26  February 14, 2027, out
+16,840 55x26  February 15, 2027, out
+71,840 55x26  February 16, 2027, out
+125,840 55x26  February 17, 2027, out
+180,840 55x26  February 18, 2027, out
+234,840 55x26  February 19, 2027, out
+289,840 55x26  February 20, 2027, out
+343,840 55x26  February 21, 2027, out
+16,868 55x26  February 22, 2027, out
+71,868 55x26  February 23, 2027, out
+125,868 55x26  February 24, 2027, out
+180,868 55x26  February 25, 2027, out
+234,868 55x26  February 26, 2027, out
+289,868 55x26  February 27, 2027, out
+343,868 55x26  February 28, 2027, out
+16,952 55x26  March 1, 2027, out
+71,952 55x26  March 2, 2027, out
+125,952 55x26  March 3, 2027, out
+180,952 55x26  March 4, 2027, out
+234,952 55x26  March 5, 2027, not out
+289,952 55x26  March 6, 2027, not out
+343,952 55x26  March 7, 2027, not out
+16,980 55x26  March 8, 2027, not out
+71,980 55x26  March 9, 2027, not out
+125,980 55x26  March 10, 2027, not out
+180,980 55x26  March 11, 2027, not out
+234,980 55x26  March 12, 2027, not out
+289,980 55x26  March 13, 2027, not out
+343,980 55x26  March 14, 2027, not out
+16,1008 55x26  March 15, 2027, not out
+71,1008 55x26  March 16, 2027, not out
+125,1008 55x26  March 17, 2027, not out
+180,1008 55x26  March 18, 2027, not out
+234,1008 55x26  March 19, 2027, not out
+289,1008 55x26  March 20, 2027, not out
+343,1008 55x26  March 21, 2027, not out
+16,1036 55x26  March 22, 2027, not out
+71,1036 55x26  March 23, 2027, not out
+125,1036 55x26  March 24, 2027, not out
+180,1036 55x26  March 25, 2027, not out
+234,1036 55x26  March 26, 2027, not out
+289,1036 55x26  March 27, 2027, not out
+343,1036 55x26  March 28, 2027, not out
+16,1064 58x26  March 29, 2027, not out
+74,1064 58x26  March 30, 2027, not out
+132,1064 58x26  March 31, 2027, not out
+169,1148 57x26  April 1, 2027, not out
+227,1148 57x26  April 2, 2027, not out
+284,1148 57x26  April 3, 2027, not out
+341,1148 57x26  April 4, 2027, not out
+16,1176 55x26  April 5, 2027, not out
+71,1176 55x26  April 6, 2027, not out
+125,1176 55x26  April 7, 2027, not out
+180,1176 55x26  April 8, 2027, not out
+234,1176 55x26  April 9, 2027, not out
+289,1176 55x26  April 10, 2027, not out
+343,1176 55x26  April 11, 2027, not out
+16,1204 55x26  April 12, 2027, not out
+71,1204 55x26  April 13, 2027, not out
+125,1204 55x26  April 14, 2027, not out
+180,1204 55x26  April 15, 2027, not out
+234,1204 55x26  April 16, 2027, not out
+289,1204 55x26  April 17, 2027, not out
+343,1204 55x26  April 18, 2027, not out
+16,1232 55x26  April 19, 2027, not out
+71,1232 55x26  April 20, 2027, not out
+125,1232 55x26  April 21, 2027, not out
+180,1232 55x26  April 22, 2027, not out
+234,1232 55x26  April 23, 2027, not out
+289,1232 55x26  April 24, 2027, not out
+343,1232 55x26  April 25, 2027, not out
+16,1260 56x26  April 26, 2027, not out
+72,1260 56x26  April 27, 2027, not out
+129,1260 56x26  April 28, 2027, not out
+185,1260 56x26  April 29, 2027, not out
+241,1260 56x26  April 30, 2027, not out
+280,1344 59x26  May 1, 2027, not out
+339,1344 59x26  May 2, 2027, not out
+16,1372 55x26  May 3, 2027, not out
+71,1372 55x26  May 4, 2027, not out
+125,1372 55x26  May 5, 2027, not out
+180,1372 55x26  May 6, 2027, not out
+234,1372 55x26  May 7, 2027, not out
+289,1372 55x26  May 8, 2027, not out
+343,1372 55x26  May 9, 2027, not out
+16,1400 55x26  May 10, 2027, not out
+71,1400 55x26  May 11, 2027, not out
+125,1400 55x26  May 12, 2027, not out
+180,1400 55x26  May 13, 2027, not out
+234,1400 55x26  May 14, 2027, not out
+289,1400 55x26  May 15, 2027, not out
+343,1400 55x26  May 16, 2027, not out
+16,1428 55x26  May 17, 2027, not out
+71,1428 55x26  May 18, 2027, not out
+125,1428 55x26  May 19, 2027, not out
+180,1428 55x26  May 20, 2027, not out
+234,1428 55x26  May 21, 2027, not out
+289,1428 55x26  May 22, 2027, not out
+343,1428 55x26  May 23, 2027, not out
+16,1456 55x26  May 24, 2027, not out
+71,1456 55x26  May 25, 2027, not out
+125,1456 55x26  May 26, 2027, not out
+180,1456 55x26  May 27, 2027, not out
+234,1456 55x26  May 28, 2027, not out
+289,1456 55x26  May 29, 2027, not out
+343,1456 55x26  May 30, 2027, not out
+16,1484 60x26  May 31, 2027, not out
+65,1568 55x26  June 1, 2027, not out
+121,1568 55x26  June 2, 2027, not out
+176,1568 55x26  June 3, 2027, not out
+232,1568 55x26  June 4, 2027, not out
+287,1568 55x26  June 5, 2027, not out
+343,1568 55x26  June 6, 2027, not out
+16,1596 55x26  June 7, 2027, not out
+71,1596 55x26  June 8, 2027, not out
+125,1596 55x26  June 9, 2027, not out
+180,1596 55x26  June 10, 2027, not out
+234,1596 55x26  June 11, 2027, not out
+289,1596 55x26  June 12, 2027, not out
+343,1596 55x26  June 13, 2027, not out
+16,1624 55x26  June 14, 2027, not out
+71,1624 55x26  June 15, 2027, not out
+125,1624 55x26  June 16, 2027, not out
+180,1624 55x26  June 17, 2027, not out
+234,1624 55x26  June 18, 2027, not out
+289,1624 55x26  June 19, 2027, not out
+343,1624 55x26  June 20, 2027, not out
+16,1652 55x26  June 21, 2027, not out
+71,1652 55x26  June 22, 2027, not out
+125,1652 55x26  June 23, 2027, not out
+180,1652 55x26  June 24, 2027, not out
+234,1652 55x26  June 25, 2027, not out
+289,1652 55x26  June 26, 2027, not out
+343,1652 55x26  June 27, 2027, not out
+16,1680 58x26  June 28, 2027, not out
+74,1680 58x26  June 29, 2027, not out
+132,1680 58x26  June 30, 2027, not out
+169,1764 57x26  July 1, 2027, not out
+227,1764 57x26  July 2, 2027, not out
+284,1764 57x26  July 3, 2027, not out
+341,1764 57x26  July 4, 2027, not out
+16,1792 55x26  July 5, 2027, not out
+71,1792 55x26  July 6, 2027, not out
+125,1792 55x26  July 7, 2027, not out
+180,1792 55x26  July 8, 2027, not out
+234,1792 55x26  July 9, 2027, not out
+289,1792 55x26  July 10, 2027, not out
+343,1792 55x26  July 11, 2027, not out
+16,1820 55x26  July 12, 2027, not out
+71,1820 55x26  July 13, 2027, not out
+125,1820 55x26  July 14, 2027, not out
+180,1820 55x26  July 15, 2027, not out
+234,1820 55x26  July 16, 2027, not out
+289,1820 55x26  July 17, 2027, not out
+343,1820 55x26  July 18, 2027, not out
+16,1848 55x26  July 19, 2027, not out
+71,1848 55x26  July 20, 2027, not out
+125,1848 55x26  July 21, 2027, not out
+180,1848 55x26  July 22, 2027, not out
+234,1848 55x26  July 23, 2027, not out
+289,1848 55x26  July 24, 2027, not out
+343,1848 55x26  July 25, 2027, not out
+16,1876 55x26  July 26, 2027, not out
+71,1876 55x26  July 27, 2027, not out
+127,1876 55x26  July 28, 2027, not out
+182,1876 55x26  July 29, 2027, not out
+238,1876 55x26  July 30, 2027, not out
+293,1876 55x26  July 31, 2027, not out
+338,1960 60x26  August 1, 2027, not out
+16,1988 55x26  August 2, 2027, not out
+71,1988 55x26  August 3, 2027, not out
+125,1988 55x26  August 4, 2027, not out
+180,1988 55x26  August 5, 2027, not out
+234,1988 55x26  August 6, 2027, not out
+289,1988 55x26  August 7, 2027, not out
+343,1988 55x26  August 8, 2027, not out
+16,2016 55x26  August 9, 2027, not out
+71,2016 55x26  August 10, 2027, not out
+125,2016 55x26  August 11, 2027, not out
+180,2016 55x26  August 12, 2027, not out
+234,2016 55x26  August 13, 2027, not out
+289,2016 55x26  August 14, 2027, not out
+343,2016 55x26  August 15, 2027, not out
+16,2044 55x26  August 16, 2027, not out
+71,2044 55x26  August 17, 2027, not out
+125,2044 55x26  August 18, 2027, not out
+180,2044 55x26  August 19, 2027, not out
+234,2044 55x26  August 20, 2027, not out
+289,2044 55x26  August 21, 2027, not out
+343,2044 55x26  August 22, 2027, not out
+16,2072 55x26  August 23, 2027, not out
+71,2072 55x26  August 24, 2027, not out
+125,2072 55x26  August 25, 2027, not out
+180,2072 55x26  August 26, 2027, not out
+234,2072 55x26  August 27, 2027, not out
+289,2072 55x26  August 28, 2027, not out
+343,2072 55x26  August 29, 2027, not out
+16,2100 59x26  August 30, 2027, not out
+75,2100 59x26  August 31, 2027, not out
+117,2184 56x26  September 1, 2027, not out
+173,2184 56x26  September 2, 2027, not out
+229,2184 56x26  September 3, 2027, not out
+285,2184 56x26  September 4, 2027, not out
+342,2184 56x26  September 5, 2027, not out
+16,2212 55x26  September 6, 2027, not out
+71,2212 55x26  September 7, 2027, not out
+125,2212 55x26  September 8, 2027, out
+180,2212 55x26  September 9, 2027, out
+234,2212 55x26  September 10, 2027, out
+289,2212 55x26  September 11, 2027, out
+343,2212 55x26  September 12, 2027, out
+16,2240 55x26  September 13, 2027, out
+71,2240 55x26  September 14, 2027, out
+125,2240 55x26  September 15, 2027, out
+180,2240 55x26  September 16, 2027, out
+234,2240 55x26  September 17, 2027, out
+289,2240 55x26  September 18, 2027, out
+343,2240 55x26  September 19, 2027, out
+16,2268 55x26  September 20, 2027, out
+71,2268 55x26  September 21, 2027, out
+125,2268 55x26  September 22, 2027, out
+180,2268 55x26  September 23, 2027, out
+234,2268 55x26  September 24, 2027, out
+289,2268 55x26  September 25, 2027, out
+343,2268 55x26  September 26, 2027, out
+16,2296 57x26  September 27, 2027, out
+73,2296 57x26  September 28, 2027, out
+130,2296 57x26  September 29, 2027, out
+187,2296 57x26  September 30, 2027, out
+224,2380 58x26  October 1, 2027, out
+282,2380 58x26  October 2, 2027, out
+340,2380 58x26  October 3, 2027, out
+16,2408 55x26  October 4, 2027, out
+71,2408 55x26  October 5, 2027, out
+125,2408 55x26  October 6, 2027, out
+180,2408 55x26  October 7, 2027, out
+234,2408 55x26  October 8, 2027, out
+289,2408 55x26  October 9, 2027, out
+343,2408 55x26  October 10, 2027, out
+16,2436 55x26  October 11, 2027, out
+71,2436 55x26  October 12, 2027, out
+125,2436 55x26  October 13, 2027, out
+180,2436 55x26  October 14, 2027, out
+234,2436 55x26  October 15, 2027, out
+289,2436 55x26  October 16, 2027, out
+343,2436 55x26  October 17, 2027, out
+16,2464 55x26  October 18, 2027, out
+71,2464 55x26  October 19, 2027, out
+125,2464 55x26  October 20, 2027, out
+180,2464 55x26  October 21, 2027, not out
+234,2464 55x26  October 22, 2027, not out
+289,2464 55x26  October 23, 2027, not out
+343,2464 55x26  October 24, 2027, not out
+16,2492 55x26  October 25, 2027, not out
+71,2492 55x26  October 26, 2027, not out
+125,2492 55x26  October 27, 2027, not out
+180,2492 55x26  October 28, 2027, not out
+234,2492 55x26  October 29, 2027, not out
+289,2492 55x26  October 30, 2027, not out
+343,2492 55x26  October 31, 2027, not out
+16,2576 55x26  November 1, 2027, not out
+71,2576 55x26  November 2, 2027, not out
+125,2576 55x26  November 3, 2027, not out
+180,2576 55x26  November 4, 2027, not out
+234,2576 55x26  November 5, 2027, not out
+289,2576 55x26  November 6, 2027, not out
+343,2576 55x26  November 7, 2027, not out
+16,2604 55x26  November 8, 2027, not out
+71,2604 55x26  November 9, 2027, not out
+125,2604 55x26  November 10, 2027, not out
+180,2604 55x26  November 11, 2027, not out
+234,2604 55x26  November 12, 2027, not out
+289,2604 55x26  November 13, 2027, not out
+343,2604 55x26  November 14, 2027, not out
+16,2632 55x26  November 15, 2027, not out
+71,2632 55x26  November 16, 2027, not out
+125,2632 55x26  November 17, 2027, not out
+180,2632 55x26  November 18, 2027, not out
+234,2632 55x26  November 19, 2027, not out
+289,2632 55x26  November 20, 2027, not out
+343,2632 55x26  November 21, 2027, not out
+16,2660 55x26  November 22, 2027, not out
+71,2660 55x26  November 23, 2027, not out
+125,2660 55x26  November 24, 2027, not out
+180,2660 55x26  November 25, 2027, not out
+234,2660 55x26  November 26, 2027, not out
+289,2660 55x26  November 27, 2027, not out
+343,2660 55x26  November 28, 2027, not out
+16,2688 59x26  November 29, 2027, not out
+75,2688 59x26  November 30, 2027, not out
+117,2772 56x26  December 1, 2027, not out
+173,2772 56x26  December 2, 2027, not out
+229,2772 56x26  December 3, 2027, not out
+285,2772 56x26  December 4, 2027, not out
+342,2772 56x26  December 5, 2027, not out
+16,2800 55x26  December 6, 2027, not out
+71,2800 55x26  December 7, 2027, not out
+125,2800 55x26  December 8, 2027, not out
+180,2800 55x26  December 9, 2027, not out
+234,2800 55x26  December 10, 2027, not out
+289,2800 55x26  December 11, 2027, not out
+343,2800 55x26  December 12, 2027, not out
+16,2828 55x26  December 13, 2027, not out
+71,2828 55x26  December 14, 2027, not out
+125,2828 55x26  December 15, 2027, not out
+180,2828 55x26  December 16, 2027, not out
+234,2828 55x26  December 17, 2027, not out
+289,2828 55x26  December 18, 2027, not out
+343,2828 55x26  December 19, 2027, not out
+16,2856 55x26  December 20, 2027, not out
+71,2856 55x26  December 21, 2027, not out
+125,2856 55x26  December 22, 2027, not out
+180,2856 55x26  December 23, 2027, not out
+234,2856 55x26  December 24, 2027, not out
+289,2856 55x26  December 25, 2027, not out
+343,2856 55x26  December 26, 2027, not out
+16,2884 56x26  December 27, 2027, not out
+72,2884 56x26  December 28, 2027, not out
+129,2884 56x26  December 29, 2027, not out
+185,2884 56x26  December 30, 2027, not out
+241,2884 56x26  December 31, 2027, not out
+16,3103 382x88  The Irish goodbye, HBR-036A
+16,3212 382x88  The ledge, HBR-037A
+16,3321 382x88  The midnight estate, HBR-020A
+16,3430 382x88  The midnight estate, HBR-020B
+16,3539 382x88  The Midnight Library, HBR-038A
+16,3648 382x88  The names, HBR-040A
+16,3757 382x88  When lemons give you life, HBR-021A
+16,3866 382x88  When lemons give you life, HBR-021B
+0,840 84x56  Home
+84,840 84x56  Preferences
+167,840 84x56  Schedule
+251,840 84x56  Circulation
+334,840 80x56  More pages

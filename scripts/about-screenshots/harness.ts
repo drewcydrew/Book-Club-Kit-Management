@@ -135,7 +135,10 @@ export function chromePath(): string {
 export type Pending = { resolve: (value: Record<string, unknown>) => void; reject: (reason: Error) => void };
 export type ScreencastFrame = { data: string; metadata: { timestamp?: number }; sessionId: number };
 
-export async function connect() {
+// A recording's own answer to a request for another host, or null to have it handled as usual.
+export type Answer = (url: URL, request: { method: string; headers: Record<string, string>; postData?: string }) => Promise<{ status: number; type: string; body: Buffer } | null>;
+
+export async function connect(answer?: Answer) {
   let version: { webSocketDebuggerUrl: string } | undefined;
   for (let attempt = 0; attempt < 100 && !version; attempt++) {
     try { version = await fetch(`http://127.0.0.1:${debugPort}/json/version`).then((response) => response.json() as Promise<{ webSocketDebuggerUrl: string }>); }
@@ -154,7 +157,7 @@ export async function connect() {
     pending.set(next, { resolve, reject });
     socket.send(JSON.stringify({ id: next, method, params }));
   });
-  socket.addEventListener('message', (event) => {
+  socket.addEventListener('message', async (event) => {
     const message = JSON.parse(String(event.data)) as { id?: number; error?: unknown; result?: Record<string, unknown>; method?: string; params?: Record<string, any> };
     if (message.id) {
       const waiter = pending.get(message.id);
@@ -166,10 +169,16 @@ export async function connect() {
     // The preferences page guards unsaved edits with a beforeunload prompt, which would otherwise stall the next navigation.
     if (message.method === 'Page.javascriptDialogOpening') { send('Page.handleJavaScriptDialog', { accept: true }).catch(() => undefined); return; }
     if (message.method !== 'Fetch.requestPaused' || !message.params) return;
-    const { requestId, request } = message.params as { requestId: string; request: { url: string; method: string } };
+    const { requestId, request } = message.params as { requestId: string; request: { url: string; method: string; headers: Record<string, string>; postData?: string } };
     const url = new URL(request.url);
     if (url.origin === base || url.protocol === 'data:') { send('Fetch.continueRequest', { requestId }).catch(() => undefined); return; }
     const headers = [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Access-Control-Allow-Headers', value: '*' }, { name: 'Access-Control-Allow-Methods', value: '*' }];
+    const own = request.method === 'OPTIONS' ? null : await answer?.(url, request).catch(() => null);
+    if (own) {
+      send('Fetch.fulfillRequest', { requestId, responseCode: own.status, responseHeaders: [...headers, { name: 'Content-Type', value: own.type }], body: own.body.toString('base64') }).catch(() => undefined);
+      return;
+    }
+    if (answer && request.method === 'OPTIONS') { send('Fetch.fulfillRequest', { requestId, responseCode: 204, responseHeaders: headers }).catch(() => undefined); return; }
     if (url.hostname === 'identitytoolkit.googleapis.com' && url.pathname.endsWith('accounts:lookup')) {
       if (request.method === 'OPTIONS') { send('Fetch.fulfillRequest', { requestId, responseCode: 204, responseHeaders: headers }).catch(() => undefined); return; }
       const body = { kind: 'identitytoolkit#GetAccountInfoResponse', users: [{ localId: 'fixture-admin', email: 'admin@harbour.example', emailVerified: true, displayName: admin.name, providerUserInfo: [{ providerId: 'password', rawId: 'admin@harbour.example', email: 'admin@harbour.example', federatedId: 'admin@harbour.example' }], validSince: '1700000000', lastLoginAt: '1700000000000', createdAt: '1700000000000' }] };
@@ -386,11 +395,11 @@ export async function waitForCompactPdf(downloadDir: string, seen = new Set<stri
   return path.join(downloadDir, file);
 }
 
-export async function rasterisePdfPng(pdfPath: string, scale: number): Promise<Buffer> {
+export async function rasterisePdfPng(pdfPath: string, scale: number, pageNumber = 1): Promise<Buffer> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const { createCanvas } = await import('@napi-rs/canvas');
   const doc = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)), useSystemFonts: true, isEvalSupported: false }).promise;
-  const page = await doc.getPage(1);
+  const page = await doc.getPage(pageNumber);
   const viewport = page.getViewport({ scale });
   const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
   await page.render({ canvasContext: canvas.getContext('2d') as never, viewport }).promise;

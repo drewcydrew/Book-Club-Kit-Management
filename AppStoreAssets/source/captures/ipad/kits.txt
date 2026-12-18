@@ -1,0 +1,77 @@
+8,70 163x44  Home
+8,116 163x44  Catalog & kits
+8,162 163x44  Preferences
+8,208 163x44  Schedule
+8,254 163x44  Clubs
+8,300 163x44  Circulation
+8,346 163x44  Admin
+12,1316 50x44  Match device theme
+64,1316 50x44  Light theme
+117,1316 50x44  Dark theme
+980,12 36x36  Account settings
+309,70 167x36  Plan: 2027 reading plan
+938,70 36x36  Schedule actions
+980,70 36x36  Refresh page data
+199,119 52x30  Grid, not selected
+253,119 85x30  Meetings, not selected
+340,119 51x30  Kits, selected
+392,119 79x30  Member, not selected
+481,116 107x36  Clubs, 10
+593,116 124x36  Conflicts, 0
+723,116 111x36  Generate
+196,216 820x88  All the words we know, HBR-022A
+196,325 820x88  An afterlife for Rosemary Lamb, HBR-003A
+196,434 820x88  An afterlife for Rosemary Lamb, HBR-003B
+196,543 820x88  An ill wind, HBR-023A
+196,652 820x88  Atmosphere, HBR-004A
+196,761 820x88  Atmosphere, HBR-004B
+196,870 820x88  Beautiful ugly, HBR-001A
+196,979 820x88  Beautiful ugly, HBR-001B
+196,1088 820x88  Before the swallows come back, HBR-024A
+196,1197 820x88  Butter, HBR-005A
+196,1306 820x88  Butter, HBR-005B
+196,1415 820x88  Daisy Darker, HBR-025A
+196,1524 820x88  Dear Debbie, HBR-006A
+196,1633 820x88  Dear Debbie, HBR-006B
+196,1742 820x88  Did I ever tell you this?, HBR-007A
+196,1851 820x88  Did I ever tell you this?, HBR-007B
+196,1960 820x88  Disgraceful, HBR-008A
+196,2069 820x88  Disgraceful, HBR-008B
+196,2178 820x88  Dropping the Mask, HBR-009A
+196,2287 820x88  Everyone on this train is a suspect, HBR-010A
+196,2396 820x88  Everyone on this train is a suspect, HBR-010B
+196,2505 820x88  Exiles, HBR-011A
+196,2614 820x88  Fourteen days, HBR-002A
+196,2723 820x88  Fourteen days, HBR-002B
+196,2832 820x88  Go as a river, HBR-026A
+196,2941 820x88  Hear me roar, HBR-012A
+196,3050 820x88  Hear me roar, HBR-012B
+196,3159 820x88  Homecoming, HBR-027A
+196,3268 820x88  Inheritance, HBR-028A
+196,3377 820x88  Inside out, HBR-013A
+196,3486 820x88  Inside out, HBR-013B
+196,3595 820x88  It should have been you, HBR-029A
+196,3704 820x88  Land, HBR-030A
+196,3813 820x88  Last one out, HBR-014A
+196,3922 820x88  My friends, HBR-031A
+196,4031 820x88  None of this is true, HBR-032A
+196,4140 820x88  Sorrow and bliss, HBR-033A
+196,4249 820x88  The albatross, HBR-034A
+196,4358 820x88  The book of two ways, HBR-015A
+196,4467 820x88  The book of two ways, HBR-015B
+196,4576 820x88  The bookbinder of Jericho, HBR-016A
+196,4685 820x88  The bookbinder of Jericho, HBR-016B
+196,4794 820x88  The calamity club, HBR-017A
+196,4903 820x88  The calamity club, HBR-017B
+196,5012 820x88  The first time i saw him, HBR-018A
+196,5121 820x88  The flight, HBR-035A
+196,5230 820x88  The Inheritance, HBR-019A
+196,5339 820x88  The Inheritance, HBR-019B
+196,5448 820x88  The Irish goodbye, HBR-036A
+196,5557 820x88  The ledge, HBR-037A
+196,5666 820x88  The midnight estate, HBR-020A
+196,5775 820x88  The midnight estate, HBR-020B
+196,5884 820x88  The Midnight Library, HBR-038A
+196,5993 820x88  The names, HBR-040A
+196,6102 820x88  When lemons give you life, HBR-021A
+196,6211 820x88  When lemons give you life, HBR-021B

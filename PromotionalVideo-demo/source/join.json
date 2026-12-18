@@ -1,0 +1,16 @@
+{
+  "view": "phone",
+  "width": 828,
+  "height": 1792,
+  "fps": 50,
+  "seconds": 17.89,
+  "marks": {
+    "names": 0.51,
+    "name": 2.54,
+    "in": 4.43,
+    "schedule": 5.26,
+    "overview": 7.63,
+    "year": 12.13,
+    "books": 14.21
+  }
+}

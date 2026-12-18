@@ -1,0 +1,22 @@
+8,70 163x44  Home
+8,116 163x44  Preferences
+8,162 163x44  Schedule
+12,1316 50x44  Match device theme
+64,1316 50x44  Light theme
+117,1316 50x44  Dark theme
+980,12 36x36  Account settings
+938,70 36x36  Schedule actions
+980,70 36x36  Refresh page data
+199,119 85x30  Overview, not selected
+286,119 85x30  Meetings, not selected
+373,119 65x30  Books, selected
+213,179 786x118  An afterlife for Rosemary Lamb, Louise Wolhuter, 1 meeting
+213,309 786x118  Butter, Asako Yuzuki, 1 meeting
+213,439 786x118  Daisy Darker, Alice Feeney, 1 meeting
+213,569 786x118  Disgraceful, Rachel Fox McLeod, 1 meeting
+213,699 786x118  Go as a river, Shelley Read, 1 meeting
+213,829 786x118  Hear me roar, Erna Walraven, 1 meeting
+213,959 786x118  Inside out, Kathleen Folbigg; Tracy Chapman, 1 meeting
+213,1089 786x118  The Inheritance, Kate Horan, 1 meeting
+213,1219 786x118  The Irish goodbye, Heather Aimee O’Neill, 1 meeting
+213,1349 786x118  The Midnight Library, Matt Haig, 1 meeting

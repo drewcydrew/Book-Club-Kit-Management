@@ -1,0 +1,110 @@
+8,70 163x44  Home
+8,116 163x44  Catalog & kits
+8,162 163x44  Preferences
+8,208 163x44  Schedule
+8,254 163x44  Clubs
+8,300 163x44  Circulation
+8,346 163x44  Admin
+12,1316 50x44  Match device theme
+64,1316 50x44  Light theme
+117,1316 50x44  Dark theme
+980,12 36x36  Account settings
+309,70 167x36  Plan: 2027 reading plan
+797,70 135x36  Publish changes
+938,70 36x36  Schedule actions
+980,70 36x36  Refresh page data
+199,119 54x30  Grid, selected
+255,119 85x30  Meetings, not selected
+341,119 49x30  Kits, not selected
+392,119 79x30  Member, not selected
+480,116 107x36  Clubs, 10
+593,116 124x36  Conflicts, 0
+723,116 122x36  Generate, 1 meetings could not be assigned
+199,161 72x30  Covers, selected
+273,161 86x30  Compact, not selected
+284,236 36x36  Actions for Evening Chapter
+324,236 96x161  Evening Chapter, Dear Debbie, January 2027, priority 1, changed in draft
+428,236 96x161  Evening Chapter, Last one out, February 2027, priority 2, changed in draft
+532,236 96x175  Evening Chapter, Before the swallows come back, March 2027, priority 3, changed in draft
+636,236 96x161  Evening Chapter, Atmosphere, April 2027, priority 4, changed in draft
+740,236 96x161  Evening Chapter, Inside out, May 2027, priority 5, changed in draft
+844,236 96x161  Evening Chapter, Beautiful ugly, June 2027, priority 6, changed in draft
+948,236 96x161  Evening Chapter, Exiles, July 2027, priority 8, changed in draft
+1052,236 96x175  Evening Chapter, The Midnight Library, August 2027, priority 7, changed in draft
+1156,236 96x161  Evening Chapter, Butter, September 2027, priority 9, changed in draft
+1260,236 96x161  Evening Chapter, Inheritance, October 2027, priority 11, changed in draft
+1364,236 96x161  Evening Chapter, Homecoming, November 2027, priority 10, changed in draft
+1468,236 96x161  Evening Chapter, Sorrow and bliss, December 2027, priority 12, changed in draft
+284,426 36x36  Actions for Garden Gate Readers
+324,426 96x161  Garden Gate Readers, Beautiful ugly, January 2027, priority 1, changed in draft
+428,426 96x161  Garden Gate Readers, The Inheritance, February 2027, priority 2, changed in draft
+532,426 96x161  Garden Gate Readers, The albatross, March 2027, priority 3, changed in draft
+636,426 96x161  Garden Gate Readers, Last one out, April 2027, priority 4, changed in draft
+740,426 96x175  Garden Gate Readers, Did I ever tell you this?, May 2027, priority 6, changed in draft
+844,426 96x161  Garden Gate Readers, Land, June 2027, priority 5, changed in draft
+948,426 96x161  Garden Gate Readers, The ledge, July 2027, priority 8, changed in draft
+1052,426 96x175  Garden Gate Readers, It should have been you, August 2027, priority 9, changed in draft
+1156,426 96x161  Garden Gate Readers, Homecoming, September 2027, priority 7, changed in draft
+1260,426 96x161  Garden Gate Readers, Hear me roar, October 2027, priority 12, changed in draft
+1364,426 96x175  Garden Gate Readers, None of this is true, November 2027, priority 13, changed in draft
+1468,426 96x161  Garden Gate Readers, The Irish goodbye, December 2027, priority 10, changed in draft
+284,616 36x36  Actions for Harbour Readers
+324,616 96x161  Harbour Readers, The Inheritance, January 2027, priority 1, changed in draft
+428,616 96x161  Harbour Readers, Inside out, February 2027, priority 2, changed in draft
+532,616 96x161  Harbour Readers, The names, March 2027, priority 3, changed in draft
+636,616 96x161  Harbour Readers, Butter, April 2027, priority 4, changed in draft
+740,616 96x161  Harbour Readers, Disgraceful, May 2027, priority 5, changed in draft
+844,616 96x161  Harbour Readers, The Irish goodbye, June 2027, priority 7, changed in draft
+948,616 96x175  Harbour Readers, The Midnight Library, July 2027, priority 6, changed in draft
+1052,616 96x161  Harbour Readers, Daisy Darker, August 2027, priority 8, changed in draft
+1156,616 96x175  Harbour Readers, An afterlife for Rosemary Lamb, September 2027, priority 9, changed in draft
+1260,616 96x175  Harbour Readers, When lemons give you life, October 2027, priority 10, changed in draft
+1364,616 96x161  Harbour Readers, Go as a river, November 2027, priority 11, changed in draft
+1468,616 96x161  Harbour Readers, Hear me roar, December 2027, priority 12, changed in draft
+284,806 36x36  Actions for Lantern Lane Lit Club
+324,806 96x161  Lantern Lane Lit Club, Fourteen days, January 2027, priority 1, changed in draft
+428,806 96x161  Lantern Lane Lit Club, Disgraceful, February 2027, priority 2, changed in draft
+532,806 96x161  Lantern Lane Lit Club, Atmosphere, March 2027, priority 3, changed in draft
+636,806 96x161  Lantern Lane Lit Club, Land, April 2027, priority 4, changed in draft
+740,806 96x175  Lantern Lane Lit Club, The Midnight Library, May 2027, priority 5, changed in draft
+844,806 96x161  Lantern Lane Lit Club, The calamity club, June 2027, priority 6, changed in draft
+948,806 96x161  Lantern Lane Lit Club, Dear Debbie, July 2027, priority 7, changed in draft
+1052,806 96x175  Lantern Lane Lit Club, The midnight estate, August 2027, priority 8, changed in draft
+1156,806 96x161  Lantern Lane Lit Club, Sorrow and bliss, September 2027, priority 9, changed in draft
+1260,806 96x161  Lantern Lane Lit Club, The names, October 2027, priority 10, changed in draft
+1364,806 96x161  Lantern Lane Lit Club, Exiles, November 2027, priority 11, changed in draft
+1468,806 96x175  Lantern Lane Lit Club, The book of two ways, December 2027, priority 12, changed in draft
+284,996 36x36  Actions for Mystery Mondays
+324,996 96x161  Mystery Mondays, Daisy Darker, January 2027, priority 1, changed in draft
+428,996 96x161  Mystery Mondays, Beautiful ugly, February 2027, priority 2, changed in draft
+532,996 96x175  Mystery Mondays, All the words we know, March 2027, priority 3, changed in draft
+636,996 96x161  Mystery Mondays, The Inheritance, April 2027, priority 4, changed in draft
+740,996 96x161  Mystery Mondays, Fourteen days, May 2027, priority 5, changed in draft
+844,996 96x175  Mystery Mondays, An afterlife for Rosemary Lamb, June 2027, priority 6, changed in draft
+948,996 96x161  Mystery Mondays, Disgraceful, July 2027, priority 7, changed in draft
+1052,996 96x161  Mystery Mondays, The Irish goodbye, August 2027, priority 8, changed in draft
+1156,996 96x175  Mystery Mondays, Did I ever tell you this?, September 2027, priority 11, changed in draft
+1260,996 96x175  Mystery Mondays, Before the swallows come back, October 2027, priority 9, changed in draft
+1364,996 96x175  Mystery Mondays, It should have been you, November 2027, priority 10, changed in draft
+1468,996 96x161  Mystery Mondays, The flight, December 2027, priority 12, changed in draft
+284,1186 36x36  Actions for Riverside Reading Circle
+324,1186 96x161  Riverside Reading Circle, Hear me roar, January 2027, priority 1, changed in draft
+428,1186 96x161  Riverside Reading Circle, Dear Debbie, February 2027, priority 11, changed in draft
+532,1186 96x175  Riverside Reading Circle, Everyone on this train is a suspect, March 2027, priority 4, changed in draft
+636,1186 96x161  Riverside Reading Circle, Inside out, April 2027, priority 5, changed in draft
+740,1186 96x161  Riverside Reading Circle, Beautiful ugly, May 2027, priority 3, changed in draft
+844,1186 96x175  Riverside Reading Circle, The midnight estate, June 2027, priority 6, changed in draft
+948,1186 96x161  Riverside Reading Circle, Homecoming, July 2027, priority 7, changed in draft
+1052,1186 96x175  Riverside Reading Circle, An afterlife for Rosemary Lamb, August 2027, priority 8, changed in draft
+1156,1186 96x175  Riverside Reading Circle, The bookbinder of Jericho, September 2027, priority 9, changed in draft
+1260,1186 96x175  Riverside Reading Circle, When lemons give you life, October 2027, priority 10, changed in draft
+1364,1186 96x161  Riverside Reading Circle, Fourteen days, November 2027, priority 2, changed in draft
+1468,1186 96x175  Riverside Reading Circle, The first time i saw him, December 2027, priority 12, changed in draft
+180,60 852x1316  Close panel
+988,706 36x36  Close Generate schedule
+939,859 77x36  Change which clubs are included
+196,970 820x67  Prioritise clubs. Fill meetings, then improve the lowest club fairness scores.
+196,1047 820x67  Prioritise utilisation. Fill meetings, then use fewer kits, favour popular titles and consider fairness.
+196,1130 155x36  Regenerate in draft
+196,1241 146x36  Reconcile to rules
+196,1324 159x36  How generation works

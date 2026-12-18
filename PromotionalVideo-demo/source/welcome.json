@@ -1,0 +1,13 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 7.2,
+  "marks": {
+    "page": 0.51,
+    "open": 2.04,
+    "home": 2.47,
+    "tour": 5.69
+  }
+}

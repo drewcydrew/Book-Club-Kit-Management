@@ -579,6 +579,14 @@ To publish an edit on the About page:
 
 Keep the full-size render out of `public/`, since everything there is deployed with the site.
 
+### The demo-library promo
+
+`PromotionalVideo-demo\` holds a second promo, recorded from the demo library that any visitor can open. It follows members voting, staff generating and fixing a schedule, and sharing it as links and PDF handouts. Its `README.md` covers opening it in Resolve, rebuilding and recording again. Recording runs the real app and API against a throwaway local database:
+
+```powershell
+node --import tsx scripts/about-screenshots/demo-story.ts --fresh
+```
+
 ## Deploy the backend to Render
 
 Connect the repository to a Node web service with:

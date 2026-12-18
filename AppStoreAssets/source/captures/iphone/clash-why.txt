@@ -1,0 +1,157 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+304,71 44x44  Schedule actions
+354,71 44x44  Refresh page data
+16,125 171x44  Plan: 2027 reading plan
+19,182 58x38  Grid, selected
+79,182 89x38  Meetings, not selected
+169,182 53x38  Kits, not selected
+224,182 83x38  Member, not selected
+316,179 111x44  Clubs, 10
+433,179 124x44  Conflicts, 1
+562,179 115x44  Generate
+687,182 76x38  Covers, selected
+764,182 90x38  Compact, not selected
+96,265 44x44  Actions for Evening Chapter
+144,265 96x161  Evening Chapter, Dear Debbie, January 2027, priority 1
+248,265 96x161  Evening Chapter, Last one out, February 2027, priority 2
+352,265 96x175  Evening Chapter, Before the swallows come back, March 2027, priority 3
+456,265 96x161  Evening Chapter, Atmosphere, April 2027, priority 4
+560,265 96x161  Evening Chapter, Inside out, May 2027, priority 5, needs review
+664,265 96x161  Evening Chapter, Beautiful ugly, June 2027, priority 6
+768,265 96x161  Evening Chapter, Exiles, July 2027, priority 8
+872,265 96x175  Evening Chapter, The Midnight Library, August 2027, priority 7
+976,265 96x161  Evening Chapter, Butter, September 2027, priority 9
+1080,265 96x161  Evening Chapter, Inheritance, October 2027, priority 11
+1184,265 96x161  Evening Chapter, Homecoming, November 2027, priority 10
+1288,265 96x161  Evening Chapter, Sorrow and bliss, December 2027, priority 12
+96,455 44x44  Actions for Garden Gate Readers
+144,455 96x161  Garden Gate Readers, Beautiful ugly, January 2027, priority 1
+248,455 96x161  Garden Gate Readers, The Inheritance, February 2027, priority 2
+352,455 96x161  Garden Gate Readers, The albatross, March 2027, priority 3
+456,455 96x161  Garden Gate Readers, Last one out, April 2027, priority 4
+560,455 96x175  Garden Gate Readers, Did I ever tell you this?, May 2027, priority 6
+664,455 96x161  Garden Gate Readers, Land, June 2027, priority 5
+768,455 96x161  Garden Gate Readers, The ledge, July 2027, priority 8
+872,455 96x175  Garden Gate Readers, It should have been you, August 2027, priority 9
+976,455 96x161  Garden Gate Readers, Homecoming, September 2027, priority 7
+1080,455 96x161  Garden Gate Readers, Hear me roar, October 2027, priority 12
+1184,455 96x175  Garden Gate Readers, None of this is true, November 2027, priority 13
+1288,455 96x161  Garden Gate Readers, The Irish goodbye, December 2027, priority 10
+96,645 44x44  Actions for Harbour Readers
+144,645 96x161  Harbour Readers, The Inheritance, January 2027, priority 1
+248,645 96x161  Harbour Readers, Inside out, February 2027, priority 2
+352,645 96x161  Harbour Readers, The names, March 2027, priority 3
+456,645 96x161  Harbour Readers, Butter, April 2027, priority 4
+560,645 96x161  Harbour Readers, Disgraceful, May 2027, priority 5
+664,645 96x161  Harbour Readers, The Irish goodbye, June 2027, priority 7
+768,645 96x175  Harbour Readers, The Midnight Library, July 2027, priority 6
+872,645 96x161  Harbour Readers, Daisy Darker, August 2027, priority 8
+976,645 96x175  Harbour Readers, An afterlife for Rosemary Lamb, September 2027, priority 9
+1080,645 96x175  Harbour Readers, When lemons give you life, October 2027, priority 10
+1184,645 96x161  Harbour Readers, Go as a river, November 2027, priority 11
+1288,645 96x161  Harbour Readers, Hear me roar, December 2027, priority 12
+96,835 44x44  Actions for Lantern Lane Lit Club
+144,835 96x161  Lantern Lane Lit Club, Fourteen days, January 2027, priority 1
+248,835 96x161  Lantern Lane Lit Club, Disgraceful, February 2027, priority 2
+352,835 96x161  Lantern Lane Lit Club, Atmosphere, March 2027, priority 3
+456,835 96x161  Lantern Lane Lit Club, Land, April 2027, priority 4
+560,835 96x175  Lantern Lane Lit Club, The Midnight Library, May 2027, priority 5
+664,835 96x161  Lantern Lane Lit Club, The calamity club, June 2027, priority 6
+768,835 96x161  Lantern Lane Lit Club, Dear Debbie, July 2027, priority 7
+872,835 96x175  Lantern Lane Lit Club, The midnight estate, August 2027, priority 8
+976,835 96x161  Lantern Lane Lit Club, Sorrow and bliss, September 2027, priority 9
+1080,835 96x161  Lantern Lane Lit Club, The names, October 2027, priority 10
+1184,835 96x161  Lantern Lane Lit Club, Exiles, November 2027, priority 11
+1288,835 96x175  Lantern Lane Lit Club, The book of two ways, December 2027, priority 12
+96,1025 44x44  Actions for Mystery Mondays
+144,1025 96x161  Mystery Mondays, Daisy Darker, January 2027, priority 1
+248,1025 96x161  Mystery Mondays, Beautiful ugly, February 2027, priority 2
+352,1025 96x175  Mystery Mondays, All the words we know, March 2027, priority 3
+456,1025 96x161  Mystery Mondays, The Inheritance, April 2027, priority 4
+560,1025 96x161  Mystery Mondays, Fourteen days, May 2027, priority 5
+664,1025 96x175  Mystery Mondays, An afterlife for Rosemary Lamb, June 2027, priority 6
+768,1025 96x161  Mystery Mondays, Disgraceful, July 2027, priority 7
+872,1025 96x161  Mystery Mondays, The Irish goodbye, August 2027, priority 8
+976,1025 96x175  Mystery Mondays, Did I ever tell you this?, September 2027, priority 11
+1080,1025 96x175  Mystery Mondays, Before the swallows come back, October 2027, priority 9
+1184,1025 96x175  Mystery Mondays, It should have been you, November 2027, priority 10
+1288,1025 96x161  Mystery Mondays, The flight, December 2027, priority 12
+96,1215 44x44  Actions for Riverside Reading Circle
+144,1215 96x161  Riverside Reading Circle, Hear me roar, January 2027, priority 1
+248,1215 96x161  Riverside Reading Circle, Dear Debbie, February 2027, priority 11
+352,1215 96x175  Riverside Reading Circle, Everyone on this train is a suspect, March 2027, priority 4
+456,1215 96x161  Riverside Reading Circle, Inside out, April 2027, priority 5, needs review
+560,1215 96x161  Riverside Reading Circle, Beautiful ugly, May 2027, priority 3
+664,1215 96x175  Riverside Reading Circle, The midnight estate, June 2027, priority 6
+768,1215 96x161  Riverside Reading Circle, Homecoming, July 2027, priority 7
+872,1215 96x175  Riverside Reading Circle, An afterlife for Rosemary Lamb, August 2027, priority 8
+976,1215 96x175  Riverside Reading Circle, The bookbinder of Jericho, September 2027, priority 9
+1080,1215 96x175  Riverside Reading Circle, When lemons give you life, October 2027, priority 10
+1184,1215 96x161  Riverside Reading Circle, Fourteen days, November 2027, priority 2
+1288,1215 96x175  Riverside Reading Circle, The first time i saw him, December 2027, priority 12
+96,1405 44x44  Actions for Sunday Chapter
+144,1405 96x175  Sunday Chapter, All the words we know, January 2027, priority 1
+248,1405 96x175  Sunday Chapter, It should have been you, February 2027, priority 2
+352,1405 96x161  Sunday Chapter, Fourteen days, March 2027, priority 3
+456,1405 96x175  Sunday Chapter, When lemons give you life, April 2027, priority 4
+560,1405 96x175  Sunday Chapter, The book of two ways, May 2027, priority 5
+664,1405 96x175  Sunday Chapter, None of this is true, June 2027, priority 6
+768,1405 96x161  Sunday Chapter, Disgraceful, July 2027, priority 7
+872,1405 96x175  Sunday Chapter, Before the swallows come back, August 2027, priority 8
+976,1405 96x175  Sunday Chapter, The first time i saw him, September 2027, priority 9
+1080,1405 96x175  Sunday Chapter, Everyone on this train is a suspect, October 2027, priority 10
+1184,1405 96x175  Sunday Chapter, Did I ever tell you this?, November 2027, priority 11
+1288,1405 96x161  Sunday Chapter, Beautiful ugly, December 2027, priority 12
+96,1595 44x44  Actions for Tide and Tales
+144,1595 96x161  Tide and Tales, The Inheritance, January 2027, priority 1
+248,1595 96x161  Tide and Tales, Land, February 2027, priority 2
+352,1595 96x161  Tide and Tales, The calamity club, March 2027, priority 4
+456,1595 96x175  Tide and Tales, The midnight estate, April 2027, priority 5
+560,1595 96x161  Tide and Tales, Homecoming, May 2027, priority 3
+664,1595 96x161  Tide and Tales, Atmosphere, June 2027, priority 6
+768,1595 96x175  Tide and Tales, When lemons give you life, July 2027, priority 7
+872,1595 96x161  Tide and Tales, The names, August 2027, priority 8
+976,1595 96x161  Tide and Tales, An ill wind, September 2027, priority 9
+1080,1595 96x161  Tide and Tales, Butter, October 2027, priority 10
+1184,1595 96x161  Tide and Tales, Fourteen days, November 2027, priority 11
+1288,1595 96x161  Tide and Tales, Disgraceful, December 2027, priority 12
+96,1785 44x44  Actions for Wattle Street Readers
+144,1785 96x161  Wattle Street Readers, The flight, January 2027, priority 1
+248,1785 96x161  Wattle Street Readers, Homecoming, February 2027, priority 2
+352,1785 96x161  Wattle Street Readers, Beautiful ugly, March 2027, priority 4
+456,1785 96x161  Wattle Street Readers, The names, April 2027, priority 3
+560,1785 96x175  Wattle Street Readers, Everyone on this train is a suspect, May 2027, priority 5
+664,1785 96x175  Wattle Street Readers, Before the swallows come back, June 2027, priority 6
+768,1785 96x161  Wattle Street Readers, Inside out, July 2027, priority 7
+872,1785 96x175  Wattle Street Readers, The bookbinder of Jericho, August 2027, priority 8
+976,1785 96x161  Wattle Street Readers, Disgraceful, September 2027, priority 9
+1080,1785 96x161  Wattle Street Readers, The Irish goodbye, October 2027, priority 10
+1184,1785 96x161  Wattle Street Readers, My friends, November 2027, priority 11
+1288,1785 96x175  Wattle Street Readers, The Midnight Library, December 2027, priority 12
+96,1975 44x44  Actions for Westside Page Turners
+144,1975 96x161  Westside Page Turners, Hear me roar, January 2027, priority 12
+248,1975 96x161  Westside Page Turners, Disgraceful, February 2027, priority 2
+352,1975 96x161  Westside Page Turners, The ledge, March 2027, priority 4
+456,1975 96x161  Westside Page Turners, Beautiful ugly, April 2027, priority 3
+560,1975 96x175  Westside Page Turners, When lemons give you life, May 2027, priority 5
+664,1975 96x175  Westside Page Turners, Dropping the Mask, June 2027, priority 6
+768,1975 96x161  Westside Page Turners, Last one out, July 2027, priority 7
+872,1975 96x161  Westside Page Turners, Go as a river, August 2027, priority 8
+976,1975 96x175  Westside Page Turners, None of this is true, September 2027, priority 9
+1080,1975 96x161  Westside Page Turners, The Inheritance, October 2027, priority 10
+1184,1975 96x161  Westside Page Turners, Inside out, November 2027, priority 11
+1288,1975 96x161  Westside Page Turners, Dear Debbie, December 2027, priority 1
+0,61 414x778  Close panel
+362,303 44x44  Close Conflicts and changes
+19,370 110x38  Conflicts (1), selected
+131,370 108x38  Changes (0), not selected
+17,514 380x58  Inside out: Riverside Reading Circle → Evening Chapter · 6 days, needs more than 7
+29,662 112x44  Show in grid
+29,714 297x44  Edit Riverside Reading Circle, April 2027
+29,766 242x44  Edit Evening Chapter, May 2027
+0,840 84x56  Home
+84,840 84x56  Preferences
+167,840 84x56  Schedule
+251,840 84x56  Circulation
+334,840 80x56  More pages

@@ -1,0 +1,73 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+304,71 44x44  Schedule actions
+354,71 44x44  Refresh page data
+16,125 171x44  Plan: 2027 reading plan
+19,182 56x38  Grid, not selected
+77,182 89x38  Meetings, not selected
+168,182 55x38  Kits, selected
+224,182 83x38  Member, not selected
+317,179 111x44  Clubs, 10
+433,179 128x44  Conflicts, 0
+567,179 115x44  Generate
+16,308 382x88  All the words we know, HBR-022A
+16,417 382x88  An afterlife for Rosemary Lamb, HBR-003A
+16,526 382x88  An afterlife for Rosemary Lamb, HBR-003B
+16,635 382x88  An ill wind, HBR-023A
+16,744 382x88  Atmosphere, HBR-004A
+16,853 382x88  Atmosphere, HBR-004B
+16,962 382x88  Beautiful ugly, HBR-001A
+16,1071 382x88  Beautiful ugly, HBR-001B
+16,1180 382x88  Before the swallows come back, HBR-024A
+16,1289 382x88  Butter, HBR-005A
+16,1398 382x88  Butter, HBR-005B
+16,1507 382x88  Daisy Darker, HBR-025A
+16,1616 382x88  Dear Debbie, HBR-006A
+16,1725 382x88  Dear Debbie, HBR-006B
+16,1834 382x88  Did I ever tell you this?, HBR-007A
+16,1943 382x88  Did I ever tell you this?, HBR-007B
+16,2052 382x88  Disgraceful, HBR-008A
+16,2161 382x88  Disgraceful, HBR-008B
+16,2270 382x88  Dropping the Mask, HBR-009A
+16,2379 382x88  Everyone on this train is a suspect, HBR-010A
+16,2488 382x88  Everyone on this train is a suspect, HBR-010B
+16,2597 382x88  Exiles, HBR-011A
+16,2706 382x88  Fourteen days, HBR-002A
+16,2815 382x88  Fourteen days, HBR-002B
+16,2924 382x88  Go as a river, HBR-026A
+16,3033 382x88  Hear me roar, HBR-012A
+16,3142 382x88  Hear me roar, HBR-012B
+16,3251 382x88  Homecoming, HBR-027A
+16,3360 382x88  Inheritance, HBR-028A
+16,3469 382x88  Inside out, HBR-013A
+16,3578 382x88  Inside out, HBR-013B
+16,3687 382x88  It should have been you, HBR-029A
+16,3796 382x88  Land, HBR-030A
+16,3905 382x88  Last one out, HBR-014A
+16,4014 382x88  My friends, HBR-031A
+16,4123 382x88  None of this is true, HBR-032A
+16,4232 382x88  Sorrow and bliss, HBR-033A
+16,4341 382x88  The albatross, HBR-034A
+16,4450 382x88  The book of two ways, HBR-015A
+16,4559 382x88  The book of two ways, HBR-015B
+16,4668 382x88  The bookbinder of Jericho, HBR-016A
+16,4777 382x88  The bookbinder of Jericho, HBR-016B
+16,4886 382x88  The calamity club, HBR-017A
+16,4995 382x88  The calamity club, HBR-017B
+16,5104 382x88  The first time i saw him, HBR-018A
+16,5213 382x88  The flight, HBR-035A
+16,5322 382x88  The Inheritance, HBR-019A
+16,5431 382x88  The Inheritance, HBR-019B
+16,5540 382x88  The Irish goodbye, HBR-036A
+16,5649 382x88  The ledge, HBR-037A
+16,5758 382x88  The midnight estate, HBR-020A
+16,5867 382x88  The midnight estate, HBR-020B
+16,5976 382x88  The Midnight Library, HBR-038A
+16,6085 382x88  The names, HBR-040A
+16,6194 382x88  When lemons give you life, HBR-021A
+16,6303 382x88  When lemons give you life, HBR-021B
+0,840 84x56  Home
+84,840 84x56  Preferences
+167,840 84x56  Schedule
+251,840 84x56  Circulation
+334,840 80x56  More pages

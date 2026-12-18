@@ -1,0 +1,124 @@
+{
+ "name": "Book Club Paradise demo promo",
+ "fps": 25,
+ "beat": 12,
+ "music": "haze",
+ "sections": [
+  { "title": "Cold open", "bars": 2, "energy": "open", "items": [
+   { "type": "title", "beats": 4, "heading": "So many clubs.\n*So many opinions.*", "size": 116, "fadeIn": 8 },
+   { "type": "title", "beats": 4, "heading": "Who reads *what*, and *when?*", "size": 120 }
+  ] },
+  { "title": "Montage", "bars": 3, "energy": "build", "items": [
+   { "type": "clip", "beats": 4, "take": "choose", "from": "up1-0.3", "to": "up2+0.4", "chip": ["rank", "Vote"], "flash": true, "blur": true,
+     "camera": [[0, 1.9, 207, 480], [0.35, 1.3, 207, 480, "out"], [3.7, 1.37, 207, 480], [4, 1.95, 207, 480, "in"]] },
+   { "type": "clip", "beats": 2, "take": "compare", "from": "grid+0.4", "to": "grid+1.8", "chip": ["compare", "Compare"], "flash": true, "blur": true,
+     "camera": [[0, 2.6, 560, 400], [0.35, 1.8, 560, 400, "out"], [1.7, 1.88, 560, 400], [2, 2.65, 560, 400, "in"]] },
+   { "type": "clip", "beats": 2, "take": "generate", "from": "filled-0.2", "to": "filled+1.0", "chip": ["generate", "Schedule"], "flash": true, "blur": true,
+     "camera": [[0, 2.75, 560, 470], [0.35, 1.9, 560, 470, "out"], [1.7, 1.98, 560, 470], [2, 2.85, 560, 470, "in"]] },
+   { "type": "clip", "beats": 2, "take": "clash", "from": "why-0.3", "to": "why+0.9", "chip": ["clashes", "Fix"], "flash": true, "blur": true,
+     "camera": [[0, 2.5, 1100, 400], [0.35, 1.75, 1100, 400, "out"], [1.7, 1.83, 1100, 400], [2, 2.6, 1100, 400, "in"]] },
+   { "type": "clip", "beats": 2, "take": "join", "from": "overview+1.5", "to": "overview+3.1", "chip": ["share", "Share"], "flash": true, "blur": true,
+     "camera": [[0, 1.9, 207, 470], [0.35, 1.3, 207, 470, "out"], [1.7, 1.36, 207, 470], [2, 1.95, 207, 470, "in"]] }
+  ] },
+  { "title": "Book Club Paradise", "bars": 2, "energy": "drive", "items": [
+   { "type": "title", "beats": 8, "heading": "Book Club Paradise", "text": "Book club schedules everyone can get behind.", "badge": "logo", "sweep": true }
+  ] },
+  { "title": "Demo", "bars": 3, "energy": "calm", "items": [
+   { "type": "title", "beats": 4, "heading": "Try it with\n*a ready-made library*", "badge": "demo", "sweep": true },
+   { "type": "clip", "beats": 8, "take": "welcome", "from": "page+0.4", "to": "tour+1.4", "skip": [["home+0.9", "tour-1.6"]], "clicks": ["open"], "land": 0.5, "flash": true,
+     "camera": [[0, 1.5, 620, 300], ["open", 1.9, 560, 250], ["home+0.3", 1.35, 800, 380, "out"], ["tour", 1.5, 880, 360], [8, 1.55, 880, 360]],
+     "callouts": [
+      { "text": "Open the demo. *No account needed*", "from": 0.3, "to": "home" },
+      { "text": "Made-up clubs, *real things to try*", "from": "home+0.2", "to": 8 }] }
+  ] },
+  { "title": "Choose", "bars": 9, "energy": "calm", "items": [
+   { "type": "title", "beats": 5, "heading": "Your members get a say,\n*right from their phones*", "badge": "rank", "sweep": true },
+   { "type": "clip", "beats": 8, "take": "choose", "from": "as-0.5", "to": "member+1.0", "skip": [["as+0.5", "person-1.2"]], "steps": ["Pick", "Browse", "Rank"], "step": 1, "anchor": 0.68, "clicks": ["as", "person"], "land": 0.5, "flash": true,
+     "camera": [[0, 1.2, 207, 400], ["as+0.3", 1.3, 207, 420], ["person", 1.35, 207, 440], ["member", 1.25, 207, 420], [8, 1.3, 207, 420]],
+     "callouts": [
+      { "card": true, "text": "See it as\nany member,\n*like Jonas*", "from": 0.3, "to": 8 }] },
+   { "type": "clip", "beats": 9, "take": "choose", "from": "details-1.6", "to": "synopsis+1.3", "skip": [["details+0.75", "details+1.2"]], "steps": ["Pick", "Browse", "Rank"], "step": 2, "anchor": 0.68, "clicks": ["details"],
+     "camera": [[0, 1.25, 207, 470], ["details-0.3", 1.35, 207, 480], ["details+0.7", 1.5, 207, 330], ["synopsis-0.5", 1.5, 207, 400], ["synopsis+0.4", 1.55, 207, 540], [9, 1.6, 207, 550]],
+     "callouts": [
+      { "card": true, "text": "Read about\nevery book\n*before voting*", "from": 0.2, "to": 9 }] },
+   { "type": "clip", "beats": 14, "take": "choose", "from": "add2-0.6", "to": "moved+1.4", "skip": [["add2+0.6", "add3-0.5"], ["add3+0.7", "ranking-0.5"], ["ranking+0.6", "up1-0.6"], ["up1+0.6", "up2-0.5"]], "steps": ["Pick", "Browse", "Rank"], "step": 3, "anchor": 0.68, "clicks": ["add2", "add3", "ranking", "up1", "up2"],
+     "camera": [[0, 1.45, 207, 480], ["add3+0.4", 1.45, 207, 480], ["ranking", 1.5, 207, 330], ["up1-0.3", 1.4, 207, 480], ["moved", 1.35, 207, 400], [14, 1.4, 207, 400]],
+     "callouts": [
+      { "card": true, "text": "Add the ones\nthey'd love\n*to read*", "from": 0.2, "to": "ranking-0.1" },
+      { "card": true, "text": "Favourite first.\n*Saved as\nthey go*", "from": "ranking+0.1", "to": 14 }] }
+  ] },
+  { "title": "Compare", "bars": 7, "energy": "build", "items": [
+   { "type": "title", "beats": 4, "heading": "See what\n*every club wants to read*", "badge": "compare", "sweep": true },
+   { "type": "clip", "beats": 24, "take": "compare", "from": "grid+0.2", "to": "voted+1.8", "skip": [["grid+2.2", "menu-0.8"], ["sorted+0.3", "sorted+0.9"], ["demandOpen+0.8", "progress-0.55"]], "clicks": ["menu", "sort", "demand", "progress"], "land": 0.5, "flash": true,
+     "camera": [[0, 1.3, 620, 420], ["grid+1.2", 2.1, 560, 400], ["menu-0.5", 2.1, 600, 360], ["sort+0.2", 2.1, 600, 360], ["sorted+0.3", 2, 560, 420], ["demand-0.3", 2, 620, 360], ["demandOpen", 1.8, 1040, 420], ["progress-0.5", 1.8, 1040, 420], ["progress+0.1", 1.7, 500, 330], ["voted+0.4", 1.9, 480, 330], [24, 1.95, 480, 330]],
+     "callouts": [
+      { "text": "Every club's favourites, *side by side*", "from": 0.4, "to": "menu-0.3" },
+      { "text": "Sort by *any club's ranking*", "from": "menu", "to": "demand-0.3" },
+      { "text": "Find the books *several clubs want*", "from": "demand", "to": "progress-0.3" },
+      { "text": "Know *who has voted*", "from": "progress", "to": 24 }] }
+  ] },
+  { "title": "Generate", "bars": 10, "energy": "lift", "items": [
+   { "type": "title", "beats": 4, "heading": "A year of meetings,\n*from their votes*", "badge": "generate", "sweep": true },
+   { "type": "clip", "beats": 10, "take": "generate", "from": "open-1.5", "to": "press-0.4", "skip": [["open+0.75", "open+1.25"], ["kits+0.7", "kits+1.3"]], "steps": ["Choose", "Generate", "Explain"], "step": 1, "stepAt": "top", "clicks": ["open", "kits", "clubs"], "land": 0.5, "flash": true,
+     "camera": [[0, 1.2, 800, 480], ["open-0.5", 1.3, 900, 400], ["open+0.8", 1.9, 1040, 400], ["kits", 2, 1090, 400], [10, 2.04, 1090, 410]],
+     "callouts": [
+      { "text": "Next year's plan *starts empty*", "from": 0.2, "to": "open" },
+      { "text": "Choose *what matters most*", "from": "open+0.2", "to": 10 }] },
+   { "type": "clip", "beats": 8, "take": "generate", "from": "press-0.4", "to": "close+0.2", "skip": [["press+0.75", "press+1.35"]], "steps": ["Choose", "Generate", "Explain"], "step": 2, "stepAt": "top", "clicks": ["press", "confirm"],
+     "camera": [[0, 2.04, 1090, 410], ["press+0.1", 2.04, 1090, 440], ["confirm-0.4", 1.9, 800, 500], ["confirm+0.1", 1.95, 780, 500], ["filled+0.2", 1.9, 560, 480, "out"], [8, 1.95, 560, 480]],
+     "callouts": [
+      { "text": "Press *Generate*", "from": 0.2, "to": "filled-0.2" },
+      { "text": "Every meeting, *with a book*", "from": "filled+0.1", "to": 8 }] },
+   { "type": "clip", "beats": 18, "take": "generate", "from": "close+1.0", "to": "details+2.6", "steps": ["Choose", "Generate", "Explain"], "step": 3, "stepAt": "top", "clicks": ["meeting"],
+     "camera": [[0, 1.95, 560, 480], ["tour+0.3", 2.6, 440, 420], ["fairness+0.4", 2.8, 380, 400], ["meeting-0.9", 2.8, 400, 420], ["meeting-0.2", 2.4, 500, 420], ["details+0.2", 2, 1090, 360], [18, 2.05, 1090, 350]],
+     "callouts": [
+      { "text": "Each book shows *how the club ranked it*", "from": 0.2, "to": "fairness+0.2" },
+      { "text": "A fairness score *for every club*", "from": "fairness+0.4", "to": "meeting-0.2" },
+      { "text": "So you can *explain every choice*", "from": "meeting+0.2", "to": 18 }] }
+  ] },
+  { "title": "Clashes", "bars": 8, "energy": "drive", "items": [
+   { "type": "title", "beats": 4, "heading": "Spot a clash *before it happens*", "size": 104, "badge": "clashes", "sweep": true },
+   { "type": "clip", "beats": 12, "take": "clash", "from": "grid+0.7", "to": "explained+1.3", "skip": [["open+0.6", "conflict-0.6"], ["why+0.9", "meeting-0.5"]], "steps": ["Understand", "Fix"], "step": 1, "stepAt": "top", "clicks": ["open", "conflict", "meeting"], "land": 0.5, "flash": true,
+     "camera": [[0, 1.4, 800, 440], ["open", 1.8, 700, 340], ["conflict-0.2", 1.9, 1040, 400], ["why", 2.1, 1090, 400], ["meeting-0.4", 2.1, 1090, 400], ["meeting", 1.8, 900, 420], ["explained", 2, 1090, 420], [12, 2.05, 1090, 420]],
+     "callouts": [
+      { "text": "Two clubs, *one kit*", "from": 0.2, "to": "conflict-0.3" },
+      { "text": "The app says *exactly why*", "from": "conflict", "to": 12 }] },
+   { "type": "clip", "beats": 16, "take": "clash", "from": "edit-0.3", "to": "clear+1.4", "skip": [["edit+0.5", "pick-0.4"], ["options+1.0", "book-0.5"], ["kits+0.3", "kit-0.3"], ["kit+0.7", "save-0.5"], ["save+0.8", "shut-0.4"], ["shut+0.5", "none-0.4"]], "steps": ["Understand", "Fix"], "step": 2, "stepAt": "top", "clicks": ["edit", "pick", "book", "kit", "save", "shut", "none"],
+     "camera": [[0, 2, 1090, 420], ["pick", 1.8, 980, 440], ["options", 1.9, 1000, 420], ["save-0.3", 1.9, 1000, 420], ["save", 1.8, 800, 480], ["shut+0.2", 1.4, 820, 460], ["none", 1.7, 900, 380], ["clear", 1.95, 1040, 360], [16, 2, 1090, 350]],
+     "callouts": [
+      { "text": "Pick another book *the club ranked*", "from": 0.2, "to": "save+0.2" },
+      { "text": "Clash *sorted*", "from": "save+0.6", "to": 16 }] }
+  ] },
+  { "title": "Share", "bars": 12, "energy": "lift", "items": [
+   { "type": "title", "beats": 4, "heading": "A schedule\n*every club can see*", "badge": "share", "sweep": true },
+   { "type": "clip", "beats": 12, "take": "share", "from": "draft+0.4", "to": "copy+1.3", "skip": [["published+1.0", "menu-0.6"], ["menu+0.5", "choose-0.5"], ["panel+0.9", "copy-0.6"]], "clicks": ["publish", "menu", "choose", "copy"], "land": 0.5, "flash": true,
+     "camera": [[0, 1.4, 900, 420], ["publish", 2, 1090, 330], ["published+0.3", 1.8, 760, 380], ["menu-0.2", 1.9, 620, 440], ["choose", 1.9, 640, 520], ["panel", 2, 1090, 380], [12, 2.05, 1090, 380]],
+     "callouts": [
+      { "text": "Publish, and *members see it*", "from": 0.2, "to": "menu-0.2" },
+      { "text": "Send each club *one link*", "from": "menu", "to": 12 }] },
+   { "type": "clip", "beats": 13, "take": "join", "from": "names+0.5", "to": "books+1.4", "skip": [["name+0.6", "schedule-0.5"], ["schedule+0.5", "overview-0.4"], ["overview+0.5", "overview+1.6"], ["year+0.3", "books-0.5"]], "anchor": 0.68, "clicks": ["name", "schedule", "overview", "books"], "flash": true,
+     "camera": [[0, 1.3, 207, 380], ["name+0.3", 1.3, 207, 400], ["schedule", 1.25, 207, 480], ["overview+0.3", 1.3, 207, 430], ["books", 1.35, 207, 430], [13, 1.4, 207, 440]],
+     "callouts": [
+      { "card": true, "text": "They tap\ntheir name.\n*No account*", "from": 0.2, "to": "schedule-0.1" },
+      { "card": true, "text": "Their year,\n*on their phone*", "from": "schedule+0.1", "to": 13 }] },
+   { "type": "clip", "beats": 9, "take": "handouts", "from": "menu-0.4", "to": "made+1.2", "skip": [["menu+0.5", "export-0.5"], ["export+0.6", "compact-0.5"], ["compact+0.5", "make-0.5"]], "clicks": ["menu", "export", "compact", "make"], "flash": true,
+     "camera": [[0, 1.6, 1040, 360], ["export", 1.9, 1040, 340], ["compact", 2.1, 1090, 420], [9, 2.15, 1090, 440]],
+     "callouts": [{ "text": "Or print *a handout for every club*", "from": 0.2, "to": 9 }] },
+   { "type": "clip", "beats": 10, "pages": ["source/pages/overview-5.png", "source/pages/compact-3.png", "source/pages/overview-1.png", "source/pages/compact-2.png", "source/pages/overview-2.png"], "first_page": 0, "every": 1.5, "flash": true,
+     "callouts": [{ "text": "Books, dates and calendars, *one page each*", "from": 0.3, "to": 10 }] }
+  ] },
+  { "title": "Keep an eye", "bars": 6, "energy": "build", "items": [
+   { "type": "title", "beats": 4, "heading": "The whole year,\n*at a glance*", "badge": "calendar", "sweep": true },
+   { "type": "clip", "beats": 20, "take": "calendar", "from": "meetings-0.5", "to": "loans+2.8", "skip": [["months+0.3", "day-0.6"], ["shut+0.5", "kits-0.5"], ["list+0.3", "kit-0.6"], ["kit+0.5", "loans-0.3"]], "clicks": ["meetings", "day", "shut", "kits", "kit"], "land": 0.5, "flash": true,
+     "camera": [[0, 1.4, 700, 380], ["meetings+0.6", 1.5, 800, 480], ["day", 1.8, 900, 540], ["dayOpen", 2.2, 800, 480], ["shut", 2.1, 800, 480], ["kits", 1.6, 620, 360], ["kit", 1.6, 620, 480], ["loans", 1.75, 620, 440], [20, 1.8, 620, 460]],
+     "callouts": [
+      { "text": "Every pickup, meeting and return, *on one calendar*", "from": 0.3, "to": "day-0.2" },
+      { "text": "Tap a day *to see who's meeting*", "from": "day", "to": "kits-0.2" },
+      { "text": "And where *every kit* is headed next", "from": "kits+0.2", "to": 20 }] }
+  ] },
+  { "title": "Close", "bars": 3, "energy": "close", "items": [
+   { "type": "title", "beats": 10, "heading": "Explore the demo.\n*No account needed*", "badge": "logo", "button": "bookclubparadise.app", "sweep": true, "fadeOut": 12 },
+   { "type": "gap", "beats": 2 }
+  ] }
+ ]
+}

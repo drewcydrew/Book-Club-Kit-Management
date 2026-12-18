@@ -1,0 +1,22 @@
+8,70 163x44  Home
+8,116 163x44  Preferences
+8,162 163x44  Schedule
+12,1316 50x44  Match device theme
+64,1316 50x44  Light theme
+117,1316 50x44  Dark theme
+980,12 36x36  Account settings
+938,70 36x36  Schedule actions
+980,70 36x36  Refresh page data
+199,119 88x30  Overview, selected
+289,119 85x30  Meetings, not selected
+376,119 64x30  Books, not selected
+699,513 43x50  December 7, 2026, Pickup
+213,809 470x144  The Inheritance, Harbour Readers, January 2027
+911,830 44x50  January 2, 2027, Pickup
+699,884 43x50  January 4, 2027, Meeting
+699,938 43x50  January 11, 2027, Return
+913,1046 43x50  January 30, 2027, Pickup
+213,1180 470x144  Inside out, Harbour Readers, February 2027
+699,1201 43x50  February 1, 2027, Meeting
+699,1255 43x50  February 8, 2027, Return
+913,1363 43x50  February 27, 2027, Pickup

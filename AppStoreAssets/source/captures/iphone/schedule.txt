@@ -1,0 +1,71 @@
+298,8 44x44  Theme: Match device
+354,8 44x44  Account settings
+304,71 44x44  Schedule actions
+354,71 44x44  Refresh page data
+16,125 171x44  Plan: 2027 reading plan
+19,182 58x38  Grid, selected
+79,182 89x38  Meetings, not selected
+169,182 53x38  Kits, not selected
+224,182 83x38  Member, not selected
+316,179 111x44  Clubs, 10
+433,179 128x44  Conflicts, 0
+567,179 115x44  Generate
+691,182 76x38  Covers, selected
+769,182 90x38  Compact, not selected
+96,265 44x44  Actions for Evening Chapter
+144,265 96x161  Evening Chapter, Dear Debbie, January 2027, priority 1
+248,265 96x161  Evening Chapter, Last one out, February 2027, priority 2
+352,265 96x175  Evening Chapter, Before the swallows come back, March 2027, priority 3
+456,265 96x161  Evening Chapter, Atmosphere, April 2027, priority 4
+560,265 96x161  Evening Chapter, Inside out, May 2027, priority 5
+664,265 96x161  Evening Chapter, Beautiful ugly, June 2027, priority 6
+768,265 96x161  Evening Chapter, Exiles, July 2027, priority 8
+872,265 96x175  Evening Chapter, The Midnight Library, August 2027, priority 7
+976,265 96x161  Evening Chapter, Butter, September 2027, priority 9
+1080,265 96x161  Evening Chapter, Inheritance, October 2027, priority 11
+1184,265 96x161  Evening Chapter, Homecoming, November 2027, priority 10
+1288,265 96x161  Evening Chapter, Sorrow and bliss, December 2027, priority 12
+96,455 44x44  Actions for Garden Gate Readers
+144,455 96x161  Garden Gate Readers, Beautiful ugly, January 2027, priority 1
+248,455 96x161  Garden Gate Readers, The Inheritance, February 2027, priority 2
+352,455 96x161  Garden Gate Readers, The albatross, March 2027, priority 3
+456,455 96x161  Garden Gate Readers, Last one out, April 2027, priority 4
+560,455 96x175  Garden Gate Readers, Did I ever tell you this?, May 2027, priority 6
+664,455 96x161  Garden Gate Readers, Land, June 2027, priority 5
+768,455 96x161  Garden Gate Readers, The ledge, July 2027, priority 8
+872,455 96x175  Garden Gate Readers, It should have been you, August 2027, priority 9
+976,455 96x161  Garden Gate Readers, Homecoming, September 2027, priority 7
+1080,455 96x161  Garden Gate Readers, Hear me roar, October 2027, priority 12
+1184,455 96x175  Garden Gate Readers, None of this is true, November 2027, priority 13
+1288,455 96x161  Garden Gate Readers, The Irish goodbye, December 2027, priority 10
+96,645 44x44  Actions for Harbour Readers
+144,645 96x161  Harbour Readers, The Inheritance, January 2027, priority 1
+248,645 96x161  Harbour Readers, Inside out, February 2027, priority 2
+352,645 96x161  Harbour Readers, The names, March 2027, priority 3
+456,645 96x161  Harbour Readers, Butter, April 2027, priority 4
+560,645 96x161  Harbour Readers, Disgraceful, May 2027, priority 5
+664,645 96x161  Harbour Readers, The Irish goodbye, June 2027, priority 7
+768,645 96x175  Harbour Readers, The Midnight Library, July 2027, priority 6
+872,645 96x161  Harbour Readers, Daisy Darker, August 2027, priority 8
+976,645 96x175  Harbour Readers, An afterlife for Rosemary Lamb, September 2027, priority 9
+1080,645 96x175  Harbour Readers, When lemons give you life, October 2027, priority 10
+1184,645 96x161  Harbour Readers, Go as a river, November 2027, priority 11
+1288,645 96x161  Harbour Readers, Hear me roar, December 2027, priority 12
+96,835 44x44  Actions for Lantern Lane Lit Club
+144,835 96x161  Lantern Lane Lit Club, Fourteen days, January 2027, priority 1
+248,835 96x161  Lantern Lane Lit Club, Disgraceful, February 2027, priority 2
+352,835 96x161  Lantern Lane Lit Club, Atmosphere, March 2027, priority 3
+456,835 96x161  Lantern Lane Lit Club, Land, April 2027, priority 4
+560,835 96x175  Lantern Lane Lit Club, The Midnight Library, May 2027, priority 5
+664,835 96x161  Lantern Lane Lit Club, The calamity club, June 2027, priority 6
+768,835 96x161  Lantern Lane Lit Club, Dear Debbie, July 2027, priority 7
+872,835 96x175  Lantern Lane Lit Club, The midnight estate, August 2027, priority 8
+976,835 96x161  Lantern Lane Lit Club, Sorrow and bliss, September 2027, priority 9
+1080,835 96x161  Lantern Lane Lit Club, The names, October 2027, priority 10
+1184,835 96x161  Lantern Lane Lit Club, Exiles, November 2027, priority 11
+1288,835 96x175  Lantern Lane Lit Club, The book of two ways, December 2027, priority 12
+0,840 84x56  Home
+84,840 84x56  Preferences
+167,840 84x56  Schedule
+251,840 84x56  Circulation
+334,840 80x56  More pages

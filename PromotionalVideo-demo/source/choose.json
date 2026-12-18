@@ -1,0 +1,27 @@
+{
+  "view": "phone",
+  "width": 828,
+  "height": 1792,
+  "fps": 50,
+  "seconds": 37.18,
+  "marks": {
+    "home": 0.51,
+    "as": 1.34,
+    "person": 4.87,
+    "member": 6.46,
+    "preferences": 7.27,
+    "browse": 8.86,
+    "add1": 10.65,
+    "browsing": 11.99,
+    "details": 15.64,
+    "synopsis": 18.34,
+    "closed": 21.57,
+    "add2": 24.15,
+    "add3": 26.83,
+    "ranking": 28.55,
+    "up1": 31.24,
+    "up2": 33.48,
+    "moved": 35.57,
+    "saved": 35.57
+  }
+}
