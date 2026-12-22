@@ -1,0 +1,13 @@
+# Rebuilt by scripts/
+/clips/
+/clips-draft/
+/images/
+/audio/
+/layers/
+/frames/
+/review*.mp4
+/renders/
+/cache/
+node_modules/
+__pycache__/
+*.tmp

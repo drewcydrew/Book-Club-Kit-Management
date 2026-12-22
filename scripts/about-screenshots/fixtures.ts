@@ -279,6 +279,34 @@ export function buildHighlightShowcase(): { built: Built; showcase: Showcase } {
   throw new Error('No title allows a single clean turnaround clash; adjust the fixtures.');
 }
 
+// For the marketing film: the demo member has ranked only two titles, so adding more and reordering them is easy to follow.
+export function buildGatherShowcase(): Built {
+  const { built, memberId, clubId } = buildPreferenceDemoShowcase(build(true));
+  const ballot = built.shared.ballots.find((item) => item.personId === memberId && item.clubId === clubId)!;
+  ballot.ranking = ballot.ranking.slice(0, 2);
+  ballot.marks = Object.fromEntries(ballot.ranking.map((id) => [id, 'selected' as const]));
+  return built;
+}
+
+// For the marketing film: a clean schedule in which one meeting could be given a title whose nearest kit would clash,
+// while another copy is free. `club` and `from` name the meeting to edit, and `title` is the book to give it.
+export function buildAdjustShowcase(): { built: Built; club: string; from: string; title: string } {
+  const { built, showcase } = buildHighlightShowcase();
+  const { shared } = built;
+  const titleOf = (kitId: string) => shared.kits.find((kit) => kit.id === kitId)!.titleId;
+  const club = shared.clubs.find((item) => item.name === showcase.clash.collecting)!;
+  const meeting = flaggedAssignments(shared).find((item) => item.clubId === club.id)!;
+  const read = new Set(shared.assignments.filter((item) => item.clubId === club.id).map((item) => titleOf(item.kitId)));
+  for (const kit of shared.kits) {
+    if (read.has(kit.titleId)) continue;
+    const original = meeting.kitId;
+    meeting.kitId = kit.id;
+    if (flaggedAssignments(shared).length === 0) return { built, club: club.name, from: shared.titles.find((title) => title.id === kit.titleId)!.name, title: showcase.title };
+    meeting.kitId = original;
+  }
+  throw new Error('No other title fits that meeting without a clash; adjust the fixtures.');
+}
+
 // The active plan before anything is scheduled: clubs have ranked their titles and every meeting still needs a book.
 export function buildUnscheduledShowcase(): Built {
   const built = build(true);

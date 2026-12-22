@@ -1,0 +1,17 @@
+{
+  "view": "broad",
+  "width": 2752,
+  "height": 2064,
+  "fps": 50,
+  "seconds": 14.52,
+  "marks": {
+    "browse": 0.51,
+    "add1": 2.54,
+    "add2": 4.53,
+    "add3": 6.51,
+    "added": 7.71,
+    "lift": 9.09,
+    "liftDrop": 10.76,
+    "first": 12.08
+  }
+}

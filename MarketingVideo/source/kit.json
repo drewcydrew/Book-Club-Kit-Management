@@ -1,0 +1,20 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 17.34,
+  "marks": {
+    "catalog": 0.51,
+    "menu": 1.93,
+    "add": 3.45,
+    "title": 5.25,
+    "search": 6.87,
+    "choose": 9.13,
+    "barcode": 10.84,
+    "copies": 12.65,
+    "typed": 13.11,
+    "save": 14.41,
+    "saved": 14.63
+  }
+}

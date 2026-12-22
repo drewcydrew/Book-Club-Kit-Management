@@ -9,6 +9,9 @@ import { Segmented, StatusChip, Toolbar, type ChipTone } from "./toolbar";
 import { Action, Actions, Label, Note } from "./ui";
 import { PanelSection, WorkspacePage, type PagePanel } from "./workspace-page";
 import { RankingList } from "./ranking-list";
+import { RankingRows } from "./ranking-rows";
+import { RankingTray } from "./ranking-tray";
+import type { RankedItem } from "./ranking-types";
 import { TitleDetails } from "./title-details";
 import { TitleGallery, type GalleryTab } from "./title-gallery";
 import { galleryColumns } from "./gallery-columns";
@@ -416,7 +419,10 @@ export function MemberPreferences({ controller, wide, clubs, status, onClub }: {
         <PanelSection title="Voting"><Note>{`${status.label}. ${status.detail}`}</Note></PanelSection>
         <PanelSection title="Choosing titles">
           <Note>{Platform.OS === "web" ? "Hover a cover, or use the buttons with it, to add a title or set it aside." : "Tap + to add a title, or tap a cover for more actions."}</Note>
-          <Note>{Platform.OS === "web" ? "Drag a cover, or use its ← → buttons, to change your order. Your first choice is top left." : "Tap a cover in your ranking, then use ← → to change your order. Your first choice is top left."}</Note>
+          {!wide && <Note>Each title you add joins Your ranking at the bottom of the screen. Open it to put them in order.</Note>}
+          <Note>{wide ? "Drag a cover, or use its ← → buttons, to change your order. Your first choice is top left."
+            : Platform.OS === "web" ? "In your ranking, use Top, ↑ and ↓ to change your order, or drag a row by its handle. Your first choice is at the top."
+              : "In your ranking, use Top, ↑ and ↓ to change your order. Your first choice is at the top."}</Note>
           <Note>Titles you won&apos;t read or have already read move to their own tabs, where you can restore them.</Note>
         </PanelSection>
         <PanelSection title="Saving">
@@ -453,6 +459,20 @@ export function MemberPreferences({ controller, wide, clubs, status, onClub }: {
     {navigationMessage ? <Notice onDismiss={() => setNavigationMessage("")}>{navigationMessage}</Notice> : null}
   </>;
 
+  const rankedItems: RankedItem[] = (ballot?.ranking ?? []).map((titleId) => {
+    const title = data.titles.find((t) => t.id === titleId);
+    return {
+      id: titleId, label: title?.name ?? "Unavailable title", author: title?.author ?? "",
+      coverUrl: title?.coverUrl ?? null, isbn: title?.isbn ?? "",
+      kitLabels: title ? titleLabelSummary(title, labelById) : "Title unavailable.",
+      clubRead: club.history.includes(titleId),
+    };
+  });
+  const rankingProps = {
+    items: rankedItems, disabled: editingDisabled,
+    onReorder: (from: number, to: number) => changeBallot((current) => moveInRanking(current, from, to)),
+    onRemove: removeSelection, onShowDetails: setDetailTitleId,
+  };
   const ranking = <View key="ranking" style={[styles.column, wide ? styles.ranking : tab !== "ranking" && styles.hidden]}>
     {wide && <Text accessibilityRole="header" style={styles.heading}>{`Your ranking (${selectedCount})`}</Text>}
     <ScrollView style={styles.column} contentContainerStyle={styles.rankingContent} keyboardShouldPersistTaps="handled">
@@ -460,19 +480,8 @@ export function MemberPreferences({ controller, wide, clubs, status, onClub }: {
         {(ballot?.ranking.length ?? 0) === 0 ? <View style={styles.empty}>
           <Text style={styles.emptyTitle}>No choices yet</Text>
           <Note>{wide ? "Add titles on the left to start your ranking." : "Add titles to start your ranking."}</Note>
-        </View> : <RankingList key={currentKey} columns={wide && rankingWidth ? galleryColumns(rankingWidth) : undefined}
-          items={(ballot?.ranking ?? []).map((titleId) => {
-            const title = data.titles.find((t) => t.id === titleId);
-            return {
-              id: titleId, label: title?.name ?? "Unavailable title", author: title?.author ?? "",
-              coverUrl: title?.coverUrl ?? null, isbn: title?.isbn ?? "",
-              kitLabels: title ? titleLabelSummary(title, labelById) : "Title unavailable.",
-              clubRead: club.history.includes(titleId),
-            };
-          })}
-          disabled={editingDisabled}
-          onReorder={(from, to) => changeBallot((current) => moveInRanking(current, from, to))}
-          onRemove={removeSelection} onShowDetails={setDetailTitleId} />}
+        </View> : wide ? <RankingList key={currentKey} columns={rankingWidth ? galleryColumns(rankingWidth) : undefined} {...rankingProps} />
+          : <RankingRows key={currentKey} {...rankingProps} />}
       </View>
     </ScrollView>
   </View>;
@@ -492,6 +501,7 @@ export function MemberPreferences({ controller, wide, clubs, status, onClub }: {
             <Action title="Clear existing mark" disabled={editingDisabled} onPress={() => mark(title.id, null)} />
           </Actions>)}
         </>} />}
+    {!wide && tab === "browse" && <RankingTray items={rankedItems} onOpen={() => setTab("ranking")} />}
   </View>;
 
   const votingChip = <StatusChip tone={status.editable ? "info" : "warning"}>{status.deadline ?? status.label}</StatusChip>;

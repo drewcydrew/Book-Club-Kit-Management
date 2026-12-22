@@ -1,0 +1,8 @@
+{
+  "name": "book-club-paradise-marketing",
+  "private": true,
+  "description": "Builds the Book Club Paradise marketing video",
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}

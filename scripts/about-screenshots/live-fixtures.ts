@@ -4,7 +4,7 @@
 // write is still rejected.
 import type http from 'node:http';
 import { assignmentIssues, circulate } from '../../src/domain/logic';
-import type { Event } from '../../src/domain/model';
+import type { Cycle, Event, Kit } from '../../src/domain/model';
 import { applyDraft, type DraftPayload } from '../../src/domain/schedule-draft';
 import type { WorkingDraft } from '../../src/state/api';
 import { admin, toData, type Built } from './fixtures';
@@ -60,6 +60,23 @@ export function createLiveApi(built: Built) {
       }
       return false;
     }
+    // Setting a library up: a new plan starts inactive and closed to voting, and a new kit starts on the shelf.
+    if (call === 'POST cycles' && parts.length === 1) {
+      readBody<Pick<Cycle, 'id' | 'name' | 'startsOn' | 'endsOn' | 'slots'>>(request, (plan) => {
+        const cycle: Cycle = { ...plan, deadline: null, active: false, votingOpen: false, wasActive: false, finalized: {}, revision: 1 };
+        shared.cycles = [...shared.cycles, cycle];
+        json(response, 200, cycle);
+      });
+      return true;
+    }
+    if (call === 'POST kits' && parts.length === 1) {
+      readBody<Kit>(request, (kit) => {
+        const saved = { ...kit, status: 'available' as const, labelIds: shared.titles.find((title) => title.id === kit.titleId)?.labelIds ?? [], revision: 1 };
+        shared.kits = [...shared.kits, saved];
+        json(response, 200, saved);
+      });
+      return true;
+    }
     if (call === 'POST kits/events') {
       readBody<Event & { complete: boolean }>(request, (event) => {
         const kit = shared.kits.find((item) => item.id === id)!;
@@ -78,5 +95,9 @@ export function createLiveApi(built: Built) {
     }
     return false;
   };
-  return createApi(built, { write, draft: () => draft });
+  const api = createApi(built, { write, draft: () => draft });
+  // The Admin page lists who can manage the library: here, only the person signed in.
+  return ((request, response, pathname) => (request.method === 'GET' && pathname === '/api/library-access'
+    ? json(response, 200, [{ uid: 'fixture-admin', email: 'admin@harbour.example', createdAt: '2026-01-12T09:00:00.000Z', you: true }])
+    : api(request, response, pathname))) as typeof api;
 }

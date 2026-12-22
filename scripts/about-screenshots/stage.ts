@@ -11,6 +11,7 @@ const fps = 50;
 const views = {
   phone: { width: 414, height: 896 },
   slate: { width: 1194, height: 834 }, // a tablet held sideways
+  broad: { width: 1376, height: 1032 }, // a large tablet held sideways: wide enough for the two-column member pages
   desk: { width: 1600, height: 1000 }, // a desktop monitor
 };
 export type View = keyof typeof views;
@@ -89,13 +90,13 @@ export function createStage(client: Client, { frameRoot, sourceDir, stillsDir }:
     await sleep(1200);
   }
   // Eased and driven by the clock, so a move keeps its pace when a step is late.
-  async function moveTo(x: number, y: number, ms = 600) {
+  async function moveTo(x: number, y: number, ms = 600, buttons = 0) {
     const from = pointer;
     const begun = performance.now();
     for (;;) {
       const t = Math.min(1, (performance.now() - begun) / ms);
       const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-      await send({ type: 'mouseMoved', x: from.x + (x - from.x) * eased, y: from.y + (y - from.y) * eased });
+      await send({ type: 'mouseMoved', x: from.x + (x - from.x) * eased, y: from.y + (y - from.y) * eased, ...(buttons ? { button: 'left', buttons } : {}) });
       if (t === 1) break;
       await sleep(8);
     }
@@ -111,6 +112,21 @@ export function createStage(client: Client, { frameRoot, sourceDir, stillsDir }:
     if (!box) throw new Error(`Not on screen: ${finder}`);
     await moveTo(box.left + box.width / 2, box.top + box.height / 2, ms);
     return box;
+  }
+  // Holds the mouse down on one thing and lets go over another. `as` names the moment it is picked up.
+  async function drag(from: string, to: string, { as, ms = 1100, wait = 900 }: { as?: string; ms?: number; wait?: number } = {}) {
+    await over(from, 650);
+    await sleep(160);
+    if (as) await mark(as);
+    await send({ type: 'mousePressed', ...pointer, button: 'left', buttons: 1, clickCount: 1 });
+    await sleep(160);
+    const box = await boxOf(to);
+    if (!box) throw new Error(`Not on screen: ${to}`);
+    await moveTo(box.left + box.width * 0.35, box.top + box.height / 2, ms, 1);
+    await sleep(350);
+    if (as) await mark(`${as}Drop`);
+    await send({ type: 'mouseReleased', ...pointer, button: 'left', clickCount: 1 });
+    await sleep(wait);
   }
   async function mark(name: string) {
     if (!take) return;
@@ -185,7 +201,7 @@ export function createStage(client: Client, { frameRoot, sourceDir, stillsDir }:
       }
     }
   }
-  return { client, run, until, shows, boxOf, useView, go, moveTo, over, mark, tap, scrollBy, scrollTo, start, stop };
+  return { client, run, until, shows, boxOf, useView, go, moveTo, over, mark, tap, drag, scrollBy, scrollTo, start, stop };
 }
 
 export const option = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);

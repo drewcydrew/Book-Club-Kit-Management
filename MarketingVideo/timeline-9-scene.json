@@ -1,0 +1,538 @@
+{
+ "name": "Book Club Paradise marketing video",
+ "fps": 25,
+ "bpm": 125,
+ "music": "promo",
+ "alternatives": [
+  "dub"
+ ],
+ "note": "Scene lengths are in bars of the music: one bar is 1.92 seconds (48 frames) and one beat is 0.48 seconds (12 frames). Footage is read from ../PromotionalVideo-story/source (recorded 16 Dec 2026, made-up data). A plain stretch of footage has from and to (seconds in the recording) and at and dur (when and how long it plays in the scene). A stretch with keys is timed to the music instead: each key is [seconds in the recording, the beat of the scene it must land on, a name], and the build works out the speeds in between (lead is the speed before the first key). beats are a scene's other timed moments, in beats from its start. Scenes read all of these by name, so changing a beat here moves the recording, the hands and the animation together.",
+ "scenes": [
+  {
+   "name": "opening",
+   "title": "Questions",
+   "bars": 4,
+   "beats": {
+    "flip": 8,
+    "logo": 10,
+    "page": 11,
+    "hop": 13
+   }
+  },
+  {
+   "name": "define",
+   "title": "Define",
+   "bars": 6,
+   "footage": {
+    "monitor": [
+     {
+      "take": "source/plan.mp4",
+      "from": 1.5,
+      "to": 2.5,
+      "lead": 1,
+      "keys": [
+       [
+        1.92,
+        1,
+        "new"
+       ]
+      ]
+     },
+     {
+      "take": "source/plan.mp4",
+      "from": 4,
+      "to": 8.6,
+      "keys": [
+       [
+        5.18,
+        4,
+        "typed"
+       ],
+       [
+        6.58,
+        6,
+        "create"
+       ]
+      ]
+     },
+     {
+      "take": "source/kit.mp4",
+      "from": 3,
+      "to": 4.4,
+      "lead": 1,
+      "keys": [
+       [
+        3.45,
+        10,
+        "add"
+       ]
+      ]
+     },
+     {
+      "take": "source/kit.mp4",
+      "from": 11.5,
+      "to": 13.4,
+      "at": 5.76,
+      "dur": 1.1
+     },
+     {
+      "take": "source/kit.mp4",
+      "from": 14.1,
+      "to": 15.6,
+      "lead": 1,
+      "keys": [
+       [
+        14.41,
+        15,
+        "save"
+       ]
+      ]
+     },
+     {
+      "take": "source/invite.mp4",
+      "from": 1.5,
+      "to": 6.6,
+      "keys": [
+       [
+        1.93,
+        18,
+        "open"
+       ],
+       [
+        4.45,
+        21,
+        "copy"
+       ]
+      ]
+     }
+    ]
+   },
+   "beats": {}
+  },
+  {
+   "name": "gather",
+   "title": "Gather",
+   "bars": 8,
+   "footage": {
+    "phone": [
+     {
+      "take": "../PromotionalVideo-story/source/rank.mp4",
+      "from": 3.9,
+      "to": 7,
+      "lead": 1,
+      "keys": [
+       [
+        4.92,
+        3,
+        "details"
+       ]
+      ]
+     },
+     {
+      "take": "../PromotionalVideo-story/source/rank.mp4",
+      "from": 12,
+      "to": 15.6,
+      "keys": [
+       [
+        12.56,
+        8,
+        "add"
+       ],
+       [
+        14.6,
+        12,
+        "ranking"
+       ]
+      ]
+     },
+     {
+      "take": "../PromotionalVideo-story/source/rank.mp4",
+      "from": 17.3,
+      "to": 26.6,
+      "keys": [
+       [
+        17.83,
+        16,
+        "up1"
+       ],
+       [
+        19.65,
+        18,
+        "up2"
+       ],
+       [
+        20.74,
+        20,
+        "up3"
+       ],
+       [
+        22.54,
+        22,
+        "up4"
+       ],
+       [
+        23.6,
+        24,
+        "up5"
+       ],
+       [
+        25.31,
+        27,
+        "moved"
+       ]
+      ]
+     }
+    ]
+   },
+   "note": "Three stretches of one recording: opening a book, adding it, then moving it up the ranking. The scroll through the description and the scroll to the bottom of the ranking are left out.",
+   "beats": {
+    "card": 28,
+    "friend": 29,
+    "cardGoes": 30
+   }
+  },
+  {
+   "name": "compare",
+   "title": "Compare",
+   "bars": 6,
+   "footage": {
+    "monitor": [
+     {
+      "take": "../PromotionalVideo-story/source/compare.mp4",
+      "from": 0.6,
+      "to": 4.6,
+      "at": 0,
+      "dur": 2.78
+     },
+     {
+      "take": "../PromotionalVideo-story/source/compare.mp4",
+      "from": 4.6,
+      "to": 13.4,
+      "keys": [
+       [
+        5.69,
+        8,
+        "menu"
+       ],
+       [
+        7.18,
+        11,
+        "sort"
+       ],
+       [
+        10.52,
+        17,
+        "demand"
+       ]
+      ]
+     }
+    ]
+   },
+   "beats": {
+    "tealLands": 2,
+    "coralLands": 3
+   }
+  },
+  {
+   "name": "generate",
+   "title": "Generate",
+   "bars": 10,
+   "footage": {
+    "monitor": [
+     {
+      "take": "../PromotionalVideo-story/source/generate.mp4",
+      "from": 1.8,
+      "to": 10.6,
+      "keys": [
+       [
+        2.75,
+        3,
+        "open"
+       ],
+       [
+        4.7,
+        7,
+        "pickKits"
+       ],
+       [
+        6.53,
+        10,
+        "pickClubs"
+       ],
+       [
+        8.35,
+        13,
+        "press"
+       ],
+       [
+        10.19,
+        16,
+        "confirm"
+       ]
+      ]
+     },
+     {
+      "take": "../PromotionalVideo-story/source/generate.mp4",
+      "from": 12.95,
+      "to": 22.5,
+      "keys": [
+       [
+        14.23,
+        20,
+        "tour"
+       ],
+       [
+        17.1,
+        26,
+        "bottom"
+       ],
+       [
+        19.72,
+        31,
+        "meeting"
+       ]
+      ]
+     }
+    ]
+   },
+   "note": "The recording between 10.6 and 12.95 s is left out: the Generate panel shows \"Could not be assigned (1)\" there, which is a note about fairness and reads as a failure.",
+   "beats": {
+    "filled": 17,
+    "hop": 18
+   }
+  },
+  {
+   "name": "clashes",
+   "title": "Clashes",
+   "bars": 8,
+   "footage": {
+    "monitor": [
+     {
+      "take": "../PromotionalVideo-story/source/clash.mp4",
+      "from": 1.5,
+      "to": 6,
+      "keys": [
+       [
+        2.22,
+        2,
+        "open"
+       ],
+       [
+        4.49,
+        6,
+        "conflict"
+       ]
+      ]
+     },
+     {
+      "take": "../PromotionalVideo-story/source/clash.mp4",
+      "from": 10,
+      "to": 13.6,
+      "lead": 1,
+      "keys": [
+       [
+        10.61,
+        11,
+        "trace"
+       ]
+      ]
+     },
+     {
+      "take": "../PromotionalVideo-story/source/clash.mp4",
+      "from": 22.8,
+      "to": 26.6,
+      "keys": [
+       [
+        23.34,
+        20,
+        "kit"
+       ],
+       [
+        25.39,
+        24,
+        "save"
+       ]
+      ]
+     },
+     {
+      "take": "../PromotionalVideo-story/source/clash.mp4",
+      "from": 31,
+      "to": 33.6,
+      "at": 13.44,
+      "dur": 1.92
+     }
+    ]
+   },
+   "beats": {
+    "tug": 6,
+    "second": 20,
+    "fixed": 24,
+    "none": 28
+   }
+  },
+  {
+   "name": "kits",
+   "title": "Kits",
+   "bars": 8,
+   "footage": {
+    "tablet": [
+     {
+      "take": "../PromotionalVideo-story/source/loans.mp4",
+      "from": 6,
+      "to": 9.6,
+      "at": 0,
+      "dur": 2.88
+     },
+     {
+      "take": "../PromotionalVideo-story/source/desk.mp4",
+      "from": 1,
+      "to": 13.6,
+      "lead": 1,
+      "keys": [
+       [
+        1.96,
+        8,
+        "open"
+       ],
+       [
+        4,
+        12,
+        "pickup"
+       ],
+       [
+        6.52,
+        16,
+        "return"
+       ],
+       [
+        8.94,
+        20,
+        "inspect"
+       ],
+       [
+        11.08,
+        24,
+        "save"
+       ]
+      ]
+     }
+    ]
+   },
+   "beats": {
+    "arrives": 9,
+    "leaves": 13,
+    "back": 15,
+    "shelved": 27
+   }
+  },
+  {
+   "name": "publish",
+   "title": "Publish",
+   "bars": 8,
+   "footage": {
+    "monitor": [
+     {
+      "take": "../PromotionalVideo-story/source/publish.mp4",
+      "from": 3.4,
+      "to": 7.4,
+      "lead": 1,
+      "keys": [
+       [
+        4.4,
+        4,
+        "publish"
+       ]
+      ]
+     },
+     {
+      "take": "source/export.mp4",
+      "from": 1.5,
+      "to": 4.2,
+      "keys": [
+       [
+        1.96,
+        10,
+        "menu"
+       ],
+       [
+        3.58,
+        12,
+        "open"
+       ]
+      ]
+     },
+     {
+      "take": "source/export.mp4",
+      "from": 6.2,
+      "to": 11.6,
+      "keys": [
+       [
+        6.67,
+        14,
+        "compact"
+       ],
+       [
+        8.39,
+        17,
+        "pdf"
+       ],
+       [
+        9.75,
+        20,
+        "ready"
+       ]
+      ]
+     }
+    ],
+    "phone": [
+     {
+      "take": "../PromotionalVideo-story/source/member.mp4",
+      "from": 1.2,
+      "to": 6.6,
+      "at": 3.36,
+      "dur": 5.4
+     }
+    ]
+   },
+   "beats": {
+    "pulse": 5,
+    "tealLit": 7,
+    "coralLit": 8,
+    "hop": 9,
+    "fly": 25,
+    "caught": 28
+   }
+  },
+  {
+   "name": "close",
+   "title": "Close",
+   "bars": 4,
+   "beats": {
+    "give": 3,
+    "lit": 5,
+    "hop": 6,
+    "address": 7
+   },
+   "footage": {
+    "tablet": [
+     {
+      "take": "../PromotionalVideo-story/source/loans.mp4",
+      "from": 0.3,
+      "to": 1.75,
+      "at": 0,
+      "dur": 5.76
+     }
+    ],
+    "phone": [
+     {
+      "take": "../PromotionalVideo-story/source/member.mp4",
+      "from": 1.2,
+      "to": 6.6,
+      "at": 2.2,
+      "dur": 5.48
+     }
+    ]
+   }
+  }
+ ]
+}

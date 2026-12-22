@@ -1,0 +1,439 @@
+{
+ "name": "Book Club Paradise marketing video",
+ "fps": 25,
+ "bpm": 125,
+ "music": "promo",
+ "alternatives": [
+  "dub"
+ ],
+ "note": "Scene lengths are in bars of the music: one bar is 1.92 seconds (48 frames) and one beat is 0.48 seconds (12 frames). Footage is read from source/ and ../PromotionalVideo-story/source (recorded Dec 2026, made-up data). A plain stretch of footage has from and to (seconds in the recording) and at and dur (when and how long it plays in the scene). A stretch with keys is timed to the music instead: each key is [seconds in the recording, the beat of the scene it must land on, a name], and the build works out the speeds in between (lead is the speed before the first key). beats are a scene's other timed moments, in beats from its start. Scenes read all of these by name, so changing a beat here moves the recording, the hands and the animation together.",
+ "scenes": [
+  {
+   "name": "opening",
+   "title": "Questions",
+   "bars": 4,
+   "beats": {
+    "flip": 8,
+    "logo": 10,
+    "page": 11,
+    "hop": 13
+   }
+  },
+  {
+   "name": "define",
+   "title": "Define",
+   "bars": 8,
+   "footage": {
+    "monitor": [
+     {
+      "take": "source/plan.mp4",
+      "from": 1.5,
+      "to": 2.5,
+      "lead": 1,
+      "keys": [
+       [
+        1.92,
+        2,
+        "new"
+       ]
+      ]
+     },
+     {
+      "take": "source/plan.mp4",
+      "from": 4,
+      "to": 8.6,
+      "keys": [
+       [
+        5.18,
+        6,
+        "typed"
+       ],
+       [
+        6.58,
+        8,
+        "create"
+       ]
+      ]
+     },
+     {
+      "take": "source/kit.mp4",
+      "from": 3,
+      "to": 4.4,
+      "lead": 1,
+      "keys": [
+       [
+        3.45,
+        13,
+        "add"
+       ]
+      ]
+     },
+     {
+      "take": "source/kit.mp4",
+      "from": 11.5,
+      "to": 13.4,
+      "at": 7.44,
+      "dur": 1.7
+     },
+     {
+      "take": "source/kit.mp4",
+      "from": 14.1,
+      "to": 15.6,
+      "lead": 1,
+      "keys": [
+       [
+        14.41,
+        20,
+        "save"
+       ]
+      ]
+     },
+     {
+      "take": "source/invite.mp4",
+      "from": 1.5,
+      "to": 6.6,
+      "keys": [
+       [
+        1.93,
+        24,
+        "open"
+       ],
+       [
+        4.45,
+        28,
+        "copy"
+       ]
+      ]
+     }
+    ]
+   },
+   "beats": {}
+  },
+  {
+   "name": "gather",
+   "title": "Gather",
+   "bars": 8,
+   "footage": {
+    "phone": [
+     {
+      "take": "source/gather.mp4",
+      "from": 0.8,
+      "to": 14.6,
+      "keys": [
+       [
+        2.41,
+        5,
+        "add1"
+       ],
+       [
+        4.49,
+        9,
+        "add2"
+       ],
+       [
+        6.57,
+        13,
+        "add3"
+       ],
+       [
+        8.72,
+        17,
+        "open"
+       ],
+       [
+        10.95,
+        21,
+        "lift"
+       ],
+       [
+        12.61,
+        24,
+        "drop"
+       ]
+      ]
+     }
+    ]
+   },
+   "note": "One recording on a phone: three titles are added, each joining the ranking tray at the bottom of the screen; the ranking is opened, and the last title is dragged to first place. The end of the recording (a press of Top) is left out. The earlier tablet recording is kept as source/gather-tablet.mp4.",
+   "beats": {
+    "card": 28,
+    "friend": 29,
+    "cardGoes": 30
+   }
+  },
+  {
+   "name": "generate",
+   "title": "Generate",
+   "bars": 22,
+   "footage": {
+    "monitor": [
+     {
+      "take": "source/compare.mp4",
+      "from": 0.6,
+      "to": 4.6,
+      "at": 0,
+      "dur": 3.26
+     },
+     {
+      "take": "source/compare.mp4",
+      "from": 4.6,
+      "to": 10.2,
+      "keys": [
+       [
+        5.69,
+        9,
+        "menu"
+       ],
+       [
+        7.18,
+        12,
+        "sort"
+       ]
+      ]
+     },
+     {
+      "take": "source/generate.mp4",
+      "from": 1.8,
+      "to": 10.6,
+      "keys": [
+       [
+        2.75,
+        23,
+        "open"
+       ],
+       [
+        4.7,
+        27,
+        "pickKits"
+       ],
+       [
+        6.53,
+        30,
+        "pickClubs"
+       ],
+       [
+        8.35,
+        33,
+        "press"
+       ],
+       [
+        10.19,
+        36,
+        "confirm"
+       ]
+      ]
+     },
+     {
+      "take": "source/generate.mp4",
+      "from": 12.95,
+      "to": 14.2,
+      "at": 17.76,
+      "dur": 2.1
+     },
+     {
+      "take": "source/generate.mp4",
+      "from": 18.9,
+      "to": 21.6,
+      "lead": 1,
+      "keys": [
+       [
+        19.72,
+        43,
+        "meeting"
+       ]
+      ]
+     },
+     {
+      "take": "source/adjust.mp4",
+      "from": 1.4,
+      "to": 2.9,
+      "lead": 1,
+      "keys": [
+       [
+        1.93,
+        48,
+        "edit"
+       ]
+      ]
+     },
+     {
+      "take": "source/adjust.mp4",
+      "from": 5.7,
+      "to": 15.9,
+      "keys": [
+       [
+        6.1,
+        50,
+        "pick"
+       ],
+       [
+        8.35,
+        53,
+        "book"
+       ],
+       [
+        12.66,
+        64,
+        "kit"
+       ],
+       [
+        14.7,
+        68,
+        "save"
+       ]
+      ]
+     },
+     {
+      "take": "source/adjust.mp4",
+      "from": 17.6,
+      "to": 19.6,
+      "at": 33.84,
+      "dur": 2.4
+     }
+    ],
+    "tablet": [
+     {
+      "take": "source/pickup.mp4",
+      "from": 3.2,
+      "to": 9.6,
+      "keys": [
+       [
+        3.95,
+        79,
+        "pickup"
+       ],
+       [
+        6.39,
+        82,
+        "shut"
+       ]
+      ]
+     }
+    ]
+   },
+   "note": "Three parts at one desk. Compare: every club's ranking, sorted by one club. Generate: the scroll down the filled year (14.2 to 18.9 s) is left out, and so is the recording between 10.6 and 12.95 s (the panel shows \"Could not be assigned (1)\", a note about fairness that reads as a failure). Maintain: one meeting is given another book; the picker says which copy would clash and which is free, and the free one is saved. Then a kit is collected at the counter (source/pickup.mp4) and the list shows it out.",
+   "beats": {
+    "tealLands": 2,
+    "coralLands": 3,
+    "part2": 21,
+    "filled": 37,
+    "hop": 38,
+    "fair": 39,
+    "part3": 48,
+    "warn": 57,
+    "fixed": 69,
+    "counter": 76,
+    "handed": 80
+   }
+  },
+  {
+   "name": "publish",
+   "title": "Publish",
+   "bars": 8,
+   "footage": {
+    "monitor": [
+     {
+      "take": "source/publish.mp4",
+      "from": 3.4,
+      "to": 7.4,
+      "lead": 1,
+      "keys": [
+       [
+        4.4,
+        4,
+        "publish"
+       ]
+      ]
+     },
+     {
+      "take": "source/export.mp4",
+      "from": 1.5,
+      "to": 4.2,
+      "keys": [
+       [
+        1.96,
+        10,
+        "menu"
+       ],
+       [
+        3.58,
+        12,
+        "open"
+       ]
+      ]
+     },
+     {
+      "take": "source/export.mp4",
+      "from": 6.2,
+      "to": 11.6,
+      "keys": [
+       [
+        6.67,
+        14,
+        "compact"
+       ],
+       [
+        8.39,
+        17,
+        "pdf"
+       ],
+       [
+        9.75,
+        20,
+        "ready"
+       ]
+      ]
+     }
+    ],
+    "phone": [
+     {
+      "take": "source/member.mp4",
+      "from": 1.2,
+      "to": 6.6,
+      "at": 3.36,
+      "dur": 5.4
+     }
+    ]
+   },
+   "beats": {
+    "pulse": 5,
+    "tealLit": 7,
+    "coralLit": 8,
+    "hop": 9,
+    "fly": 25,
+    "caught": 28
+   }
+  },
+  {
+   "name": "close",
+   "title": "Close",
+   "bars": 4,
+   "beats": {
+    "give": 3,
+    "lit": 5,
+    "hop": 6,
+    "address": 7
+   },
+   "footage": {
+    "tablet": [
+     {
+      "take": "source/loans.mp4",
+      "from": 0.3,
+      "to": 1.75,
+      "at": 0,
+      "dur": 5.76
+     }
+    ],
+    "phone": [
+     {
+      "take": "source/member.mp4",
+      "from": 1.2,
+      "to": 6.6,
+      "at": 2.2,
+      "dur": 5.48
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+  "view": "phone",
+  "width": 828,
+  "height": 1792,
+  "fps": 50,
+  "seconds": 10.88,
+  "marks": {
+    "start": 0.51,
+    "overview": 1.65,
+    "books": 7.29
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "view": "phone",
+  "width": 828,
+  "height": 1792,
+  "fps": 50,
+  "seconds": 18.16,
+  "marks": {
+    "browse": 0.51,
+    "add1": 2.41,
+    "add2": 4.49,
+    "add3": 6.57,
+    "added": 7.89,
+    "open": 8.72,
+    "list": 10.12,
+    "lift": 10.95,
+    "liftDrop": 12.61,
+    "first": 13.92,
+    "top": 15.66,
+    "topped": 16.95
+  }
+}

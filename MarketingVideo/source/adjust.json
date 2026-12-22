@@ -1,0 +1,21 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 20.79,
+  "marks": {
+    "grid": 0.5,
+    "meeting": 1.93,
+    "edit": 4.04,
+    "pick": 6.1,
+    "options": 7.54,
+    "book": 8.35,
+    "kits": 9.65,
+    "kit": 12.66,
+    "save": 14.7,
+    "saved": 16.23,
+    "shut": 17.05,
+    "done": 18.98
+  }
+}

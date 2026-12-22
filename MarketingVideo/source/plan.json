@@ -1,0 +1,15 @@
+{
+  "view": "desk",
+  "width": 3200,
+  "height": 2000,
+  "fps": 50,
+  "seconds": 9.48,
+  "marks": {
+    "admin": 0.51,
+    "new": 1.92,
+    "name": 3.73,
+    "typed": 5.18,
+    "create": 6.58,
+    "created": 6.77
+  }
+}
