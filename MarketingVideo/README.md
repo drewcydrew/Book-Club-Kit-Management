@@ -13,10 +13,17 @@ It follows the Collection Paradise marketing video (`C:\CollectionParadise\Marke
 
 | Track | Holds |
 |---|---|
-| Video 1 | The six scenes, with a marker at the start of each |
-| Video 2 | Each scene's words (headlines, the step strip and the web address) on a clear background, so they can be turned off or replaced |
+| Video 1 | Background: the colour gradient, one clip for the whole film, with a marker at the start of each scene |
+| Video 2 | Scene: rooms, people, furniture, shelves and kits, and the small device a person holds |
+| Video 3 | Device: the big phone, monitor or tablet with its recording, and the tap marks drawn on it |
+| Video 4 | Close-ups: the enlarged pieces of a recording |
+| Video 5 | Extras: what moves in front of the devices (cards, links, pages, flying kits, ticks, the logo) |
+| Video 6 | Steps: the Define / Gather / Generate / Publish strip |
+| Video 7 | Headline: the headline with the dark band behind it, and the web address |
 | Audio 1 | Music (promo song): the track the film is cut to |
 | Audio 2 | Music (dub house): the alternative, muted. To use it, enable it and mute Audio 1 |
+
+Every layer above the background is a clip per scene on a clear background (`clips\<scene>-<layer>.mov`, named for example "Generate: close-ups"), so a layer can be turned off, trimmed or replaced on its own. A scene with nothing in a layer has no clip for it: the opening has no device, close-ups or steps.
 
 `review.mp4` is the film with the promo song, and `review-dub.mp4` is the same picture with the dub house track.
 
@@ -26,13 +33,15 @@ It follows the Collection Paradise marketing video (`C:\CollectionParadise\Marke
 node scripts\animate.mjs film --draft                 # half size, words baked in: review-draft.mp4
 node scripts\animate.mjs film --draft --scene gather  # re-render one scene, keep the rest
 node scripts\animate.mjs still generate 31.5 out.png  # one frame of a scene, at a time in seconds
-node scripts\animate.mjs film                         # full quality: clips/, both review files and the Resolve timeline
+node scripts\animate.mjs film                         # full quality: the layer clips, both review files and the Resolve timeline
+node scripts\animate.mjs layers generate 31.5 folder  # one frame as a picture per layer
+python scripts\layers_check.py folder                 # the layers, stacked, against the frame drawn in one go
 python scripts\music.py                               # the promo song, arranged to the film
 python scripts\music.py --song dub                    # the dub house alternative
 python scripts\check.py --isolation                   # checks the build, and that the projects it reads are untouched
 ```
 
-A scene's clip is reused until its code, its footage or its length changes. Use drafts while a change is being tried, then a full build. Needs Node, ffmpeg, Python with numpy, and Playwright (`npm install` once).
+A full build only redraws what changed. Each layer's pictures are stored by what they show (`cache\frames`), so a picture is drawn once however many frames hold it, and a change redraws only the pictures of the layer it touches; then that layer's clip and that scene's stacked picture (`clips\<scene>.mp4`) are made again, and the review files are joined without encoding the film again. A scene whose code, footage and length are unchanged is skipped outright. Use drafts while a change is being tried, then a full build. A full build also deletes clips, stored pictures and cut-up recordings that nothing uses any more. Needs Node, ffmpeg, Python with numpy, and Playwright (`npm install` once).
 
 The build reads, and never writes to:
 
@@ -45,7 +54,8 @@ The build reads, and never writes to:
 - `timeline.json` lists the scenes in order, each with its length in bars (one bar is 1.92 seconds, one beat is 0.48 seconds) and the app recordings its devices show.
 - The film is cut to the beat. Each tap in a recording, and each timed moment of the animation, is named in `timeline.json` with the beat it lands on. The build works out how fast each recording plays between its taps, and passes the times to the scene, so the recording, the hands and the animation always move together.
 - `scenes/` holds one file per scene. Each is a function of time that returns the whole frame, so any frame can be drawn on its own. `scenes/kit.js` has the shared parts: people, rooms, devices, kits, cards, headlines and the camera.
-- `scripts/animate.mjs` cuts the recordings into frames, draws every frame of every scene in a browser with a fixed clock, and joins the result with the music.
+- Each piece of a frame carries its layer: the shared parts mark themselves (`device`, `loupe`, `steps`, `headline`, `logoTile` in `scenes/kit.js`), a scene marks the rest with `layerG('extras', ...)` or `layerG('device', ...)`, and whatever is unmarked is the scene layer.
+- `scripts/animate.mjs` cuts the recordings into frames, draws each layer of every scene in a browser with a fixed clock, stacks the layers, and joins the result with the music.
 
 ## Change something
 

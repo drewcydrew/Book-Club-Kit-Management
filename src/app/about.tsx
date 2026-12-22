@@ -1,25 +1,10 @@
 import { useFonts } from 'expo-font';
-import React, { useEffect, useRef } from 'react';
-import { Platform, ScrollView, StyleSheet } from 'react-native';
+import React, { useRef } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Benefits, ClosingCta, Features, Footer, Header, Hero, Partner, Story } from '../components/about/sections';
+import { useDocumentMeta } from '../components/about/document-meta';
 import { colors, fontFiles, useAboutLayout } from '../components/about/theme';
-
-function useDocumentMeta(title: string, description: string) {
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const previousTitle = document.title;
-    document.title = title;
-    const existing = document.querySelector('meta[name="description"]');
-    const meta = existing ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'description' }));
-    const previousDescription = meta.getAttribute('content');
-    meta.setAttribute('content', description);
-    return () => {
-      document.title = previousTitle;
-      if (existing) existing.setAttribute('content', previousDescription ?? ''); else meta.remove();
-    };
-  }, [title, description]);
-}
 
 // A public promotional page: it deliberately sits outside the app's providers so it never needs sign-in or data.
 export default function About() {

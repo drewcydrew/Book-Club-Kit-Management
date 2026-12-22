@@ -58,7 +58,7 @@ for s in timeline['scenes']:
         if not 0 <= at <= length: bad(f'{s["name"]}: {name} is outside the scene')
     start += length
 
-# The timeline: every file exists and is as long as the timeline says; the scenes run end to end with no gap.
+# The timeline: every file exists and is as long as the timeline says; the main track runs the whole film.
 xml = ET.parse(ROOT / 'book-club-paradise-marketing.fcpxml').getroot()
 assets = {}
 for a in xml.iter('asset'):
@@ -74,9 +74,31 @@ at = Fraction(0)
 for clip in spine:
     if seconds(clip.get('offset')) != at: bad(f'"{clip.get("name")}" starts at {float(seconds(clip.get("offset"))):.2f} s, expected {float(at):.2f} s')
     at += seconds(clip.get('duration'))
-    if not any(c.get('lane') == '1' for c in clip): bad(f'"{clip.get("name")}" has no words layer')
-    if clip.find('marker') is None: bad(f'"{clip.get("name")}" has no marker')
-if at != Fraction(total, FPS): bad(f'the scenes add up to {float(at):.2f} s, not {total / FPS:.2f} s')
+if at != Fraction(total, FPS): bad(f'the main track is {float(at):.2f} s, not {total / FPS:.2f} s')
+# The background runs the whole film on the main track; above it each scene has its layers, one track per layer,
+# each starting where the scene starts and lasting as long as the scene; and each scene has a marker.
+LANES = {1: 'scene', 2: 'device', 3: 'close-ups', 4: 'extras', 5: 'steps', 6: 'headline'}
+back = spine[0]
+starts, first, bars = {}, 0, 0
+for s in timeline['scenes']:
+    bars += s['bars']
+    nxt = round(bars * 240 / timeline['bpm'] * FPS)
+    starts[s['title']] = (Fraction(first, FPS), Fraction(nxt - first, FPS))
+    first = nxt
+layers = [c for c in back.findall('asset-clip') if c.get('audioRole') != 'music']
+print(f'Layer clips: {len(layers)} on {len({c.get("lane") for c in layers})} tracks')
+seen = {}
+for c in layers:
+    title, _, label = c.get('name').partition(': ')
+    if title not in starts: bad(f'"{c.get("name")}" belongs to no scene'); continue
+    if LANES.get(int(c.get('lane'))) != label: bad(f'"{c.get("name")}" is on track {c.get("lane")}')
+    if (seconds(c.get('offset')), seconds(c.get('duration'))) != starts[title]: bad(f'"{c.get("name")}" does not sit on its scene')
+    seen.setdefault(title, set()).add(label)
+for title in starts:
+    for need in ('scene', 'headline'):
+        if need not in seen.get(title, set()): bad(f'"{title}" has no {need} layer')
+marks = [m.get('value') for m in back.findall('marker')]
+if marks != list(starts): bad(f'markers are {marks}, expected one for each scene')
 music = [c for c in spine.iter('asset-clip') if c.get('audioRole') == 'music']
 on = [c.get('name') for c in music if c.get('enabled') != '0']
 print(f'Music tracks: {", ".join(c.get("name") + ("" if c.get("enabled") != "0" else " (muted)") for c in music)}')

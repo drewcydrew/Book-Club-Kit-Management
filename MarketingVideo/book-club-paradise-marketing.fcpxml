@@ -3,51 +3,82 @@
 <fcpxml version="1.9">
   <resources>
     <format id="r0" name="FFVideoFormat1920x1080p25" frameDuration="1/25s" width="1920" height="1080"/>
-    <asset id="a1" name="music-promo.wav" start="0s" duration="2592/25s" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/audio/music-promo.wav"/></asset>
-    <asset id="a2" name="music-dub.wav" start="0s" duration="2592/25s" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/audio/music-dub.wav"/></asset>
-    <asset id="a3" name="opening.mp4" start="0s" duration="192/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/opening.mp4"/></asset>
-    <asset id="a4" name="opening-words.mov" start="0s" duration="192/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/opening-words.mov"/></asset>
-    <asset id="a5" name="define.mp4" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/define.mp4"/></asset>
-    <asset id="a6" name="define-words.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/define-words.mov"/></asset>
-    <asset id="a7" name="gather.mp4" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/gather.mp4"/></asset>
-    <asset id="a8" name="gather-words.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/gather-words.mov"/></asset>
-    <asset id="a9" name="generate.mp4" start="0s" duration="1056/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/generate.mp4"/></asset>
-    <asset id="a10" name="generate-words.mov" start="0s" duration="1056/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/generate-words.mov"/></asset>
-    <asset id="a11" name="publish.mp4" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/publish.mp4"/></asset>
-    <asset id="a12" name="publish-words.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/publish-words.mov"/></asset>
-    <asset id="a13" name="close.mp4" start="0s" duration="192/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/close.mp4"/></asset>
-    <asset id="a14" name="close-words.mov" start="0s" duration="192/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/close-words.mov"/></asset>
+    <asset id="a1" name="background.mp4" start="0s" duration="2592/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/background.mp4"/></asset>
+    <asset id="a2" name="opening-scene.mov" start="0s" duration="192/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/opening-scene.mov"/></asset>
+    <asset id="a3" name="opening-extras.mov" start="0s" duration="192/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/opening-extras.mov"/></asset>
+    <asset id="a4" name="opening-headline.mov" start="0s" duration="192/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/opening-headline.mov"/></asset>
+    <asset id="a5" name="define-scene.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/define-scene.mov"/></asset>
+    <asset id="a6" name="define-device.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/define-device.mov"/></asset>
+    <asset id="a7" name="define-closeups.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/define-closeups.mov"/></asset>
+    <asset id="a8" name="define-extras.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/define-extras.mov"/></asset>
+    <asset id="a9" name="define-steps.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/define-steps.mov"/></asset>
+    <asset id="a10" name="define-headline.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/define-headline.mov"/></asset>
+    <asset id="a11" name="gather-scene.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/gather-scene.mov"/></asset>
+    <asset id="a12" name="gather-device.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/gather-device.mov"/></asset>
+    <asset id="a13" name="gather-closeups.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/gather-closeups.mov"/></asset>
+    <asset id="a14" name="gather-extras.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/gather-extras.mov"/></asset>
+    <asset id="a15" name="gather-steps.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/gather-steps.mov"/></asset>
+    <asset id="a16" name="gather-headline.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/gather-headline.mov"/></asset>
+    <asset id="a17" name="generate-scene.mov" start="0s" duration="1056/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/generate-scene.mov"/></asset>
+    <asset id="a18" name="generate-device.mov" start="0s" duration="1056/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/generate-device.mov"/></asset>
+    <asset id="a19" name="generate-closeups.mov" start="0s" duration="1056/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/generate-closeups.mov"/></asset>
+    <asset id="a20" name="generate-extras.mov" start="0s" duration="1056/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/generate-extras.mov"/></asset>
+    <asset id="a21" name="generate-steps.mov" start="0s" duration="1056/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/generate-steps.mov"/></asset>
+    <asset id="a22" name="generate-headline.mov" start="0s" duration="1056/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/generate-headline.mov"/></asset>
+    <asset id="a23" name="publish-scene.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/publish-scene.mov"/></asset>
+    <asset id="a24" name="publish-device.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/publish-device.mov"/></asset>
+    <asset id="a25" name="publish-extras.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/publish-extras.mov"/></asset>
+    <asset id="a26" name="publish-steps.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/publish-steps.mov"/></asset>
+    <asset id="a27" name="publish-headline.mov" start="0s" duration="384/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/publish-headline.mov"/></asset>
+    <asset id="a28" name="close-scene.mov" start="0s" duration="192/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/close-scene.mov"/></asset>
+    <asset id="a29" name="close-extras.mov" start="0s" duration="192/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/close-extras.mov"/></asset>
+    <asset id="a30" name="close-headline.mov" start="0s" duration="192/25s" hasVideo="1" format="r0"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/clips/close-headline.mov"/></asset>
+    <asset id="a31" name="music-promo.wav" start="0s" duration="2592/25s" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/audio/music-promo.wav"/></asset>
+    <asset id="a32" name="music-dub.wav" start="0s" duration="2592/25s" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000"><media-rep kind="original-media" src="file:///C:/Book-Club-Kit-Management/MarketingVideo/audio/music-dub.wav"/></asset>
   </resources>
   <library>
     <event name="Book Club Paradise">
       <project name="Book Club Paradise marketing video">
         <sequence format="r0" duration="2592/25s" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
           <spine>
-            <asset-clip ref="a3" name="Questions" offset="0/25s" start="0s" duration="192/25s" format="r0" tcFormat="NDF">
-              <asset-clip ref="a4" lane="1" name="Questions (words)" offset="0s" start="0s" duration="192/25s" format="r0" tcFormat="NDF"/>
-              <asset-clip ref="a1" lane="-1" name="Music (promo song)" offset="0s" start="0s" duration="2592/25s" audioRole="music" tcFormat="NDF"/>
-              <asset-clip ref="a2" lane="-2" name="Music (dub house)" offset="0s" start="0s" duration="2592/25s" audioRole="music" tcFormat="NDF" enabled="0"/>
-              <marker start="0s" duration="1/25s" value="Questions"/>
-            </asset-clip>
-            <asset-clip ref="a5" name="Define" offset="192/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF">
-              <asset-clip ref="a6" lane="1" name="Define (words)" offset="0s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
-              <marker start="0s" duration="1/25s" value="Define"/>
-            </asset-clip>
-            <asset-clip ref="a7" name="Gather" offset="576/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF">
-              <asset-clip ref="a8" lane="1" name="Gather (words)" offset="0s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
-              <marker start="0s" duration="1/25s" value="Gather"/>
-            </asset-clip>
-            <asset-clip ref="a9" name="Generate" offset="960/25s" start="0s" duration="1056/25s" format="r0" tcFormat="NDF">
-              <asset-clip ref="a10" lane="1" name="Generate (words)" offset="0s" start="0s" duration="1056/25s" format="r0" tcFormat="NDF"/>
-              <marker start="0s" duration="1/25s" value="Generate"/>
-            </asset-clip>
-            <asset-clip ref="a11" name="Publish" offset="2016/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF">
-              <asset-clip ref="a12" lane="1" name="Publish (words)" offset="0s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
-              <marker start="0s" duration="1/25s" value="Publish"/>
-            </asset-clip>
-            <asset-clip ref="a13" name="Close" offset="2400/25s" start="0s" duration="192/25s" format="r0" tcFormat="NDF">
-              <asset-clip ref="a14" lane="1" name="Close (words)" offset="0s" start="0s" duration="192/25s" format="r0" tcFormat="NDF"/>
-              <marker start="0s" duration="1/25s" value="Close"/>
+            <asset-clip ref="a1" name="Background" offset="0s" start="0s" duration="2592/25s" format="r0" tcFormat="NDF">
+              <asset-clip ref="a2" lane="1" name="Questions: scene" offset="0/25s" start="0s" duration="192/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a3" lane="4" name="Questions: extras" offset="0/25s" start="0s" duration="192/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a4" lane="6" name="Questions: headline" offset="0/25s" start="0s" duration="192/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a5" lane="1" name="Define: scene" offset="192/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a6" lane="2" name="Define: device" offset="192/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a7" lane="3" name="Define: close-ups" offset="192/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a8" lane="4" name="Define: extras" offset="192/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a9" lane="5" name="Define: steps" offset="192/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a10" lane="6" name="Define: headline" offset="192/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a11" lane="1" name="Gather: scene" offset="576/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a12" lane="2" name="Gather: device" offset="576/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a13" lane="3" name="Gather: close-ups" offset="576/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a14" lane="4" name="Gather: extras" offset="576/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a15" lane="5" name="Gather: steps" offset="576/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a16" lane="6" name="Gather: headline" offset="576/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a17" lane="1" name="Generate: scene" offset="960/25s" start="0s" duration="1056/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a18" lane="2" name="Generate: device" offset="960/25s" start="0s" duration="1056/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a19" lane="3" name="Generate: close-ups" offset="960/25s" start="0s" duration="1056/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a20" lane="4" name="Generate: extras" offset="960/25s" start="0s" duration="1056/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a21" lane="5" name="Generate: steps" offset="960/25s" start="0s" duration="1056/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a22" lane="6" name="Generate: headline" offset="960/25s" start="0s" duration="1056/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a23" lane="1" name="Publish: scene" offset="2016/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a24" lane="2" name="Publish: device" offset="2016/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a25" lane="4" name="Publish: extras" offset="2016/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a26" lane="5" name="Publish: steps" offset="2016/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a27" lane="6" name="Publish: headline" offset="2016/25s" start="0s" duration="384/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a28" lane="1" name="Close: scene" offset="2400/25s" start="0s" duration="192/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a29" lane="4" name="Close: extras" offset="2400/25s" start="0s" duration="192/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a30" lane="6" name="Close: headline" offset="2400/25s" start="0s" duration="192/25s" format="r0" tcFormat="NDF"/>
+              <asset-clip ref="a31" lane="-1" name="Music (promo song)" offset="0s" start="0s" duration="2592/25s" audioRole="music" tcFormat="NDF"/>
+              <asset-clip ref="a32" lane="-2" name="Music (dub house)" offset="0s" start="0s" duration="2592/25s" audioRole="music" tcFormat="NDF" enabled="0"/>
+              <marker start="0/25s" duration="1/25s" value="Questions"/>
+              <marker start="192/25s" duration="1/25s" value="Define"/>
+              <marker start="576/25s" duration="1/25s" value="Gather"/>
+              <marker start="960/25s" duration="1/25s" value="Generate"/>
+              <marker start="2016/25s" duration="1/25s" value="Publish"/>
+              <marker start="2400/25s" duration="1/25s" value="Close"/>
             </asset-clip>
           </spine>
         </sequence>

@@ -39,7 +39,7 @@ scenes.opening = (t, { dur, K = {} }) => {
   const pop = settle(span(t, K.logo, K.logo + 0.5)), swap = ease(span(t, K.flip - 0.3, K.flip))
   return group(svg(staff), { opacity: Math.min(ease(t / 0.5), 1 - off), dx: -PUSH * gone })
     + group(svg(page_ + asks), { opacity: ease(t / 0.5) })
-    + group(svg(librarian + sheetOut + ticks) + logoTile(logo[0], logo[1], 170, { scale: 0.6 + 0.4 * pop, opacity: Math.min(1, pop * 2) }), pass(t, dur, { enter: false }))
+    + group(svg(librarian + layerG('extras', sheetOut + ticks)) + logoTile(logo[0], logo[1], 170, { scale: 0.6 + 0.4 * pop, opacity: Math.min(1, pop * 2) }), pass(t, dur, { enter: false }))
     + headline('Every club has a question. *One spreadsheet.*', { opacity: Math.min(ease(span(t, 0.4, 1.0)), 1 - swap), bandOpacity: ease(t / 0.6) })
     + headline('Or a schedule *you can stand behind.*', { opacity: Math.min(ease(span(t, K.flip + 0.1, K.flip + 0.5)), span(dur - t, 0, 0.25)), band: false })
 }

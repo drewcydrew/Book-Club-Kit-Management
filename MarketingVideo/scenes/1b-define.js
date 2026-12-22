@@ -35,7 +35,7 @@ scenes.define = (t, { dur, screens: shots = {}, segs = {}, K = {} }) => {
     + group(device('desk', 'monitor', { ...d, glow: c, src: shots.monitor })
       + lens([386, 236, 640, 196], K.create + 0.5, K.add - 0.55, { mag: 1.3, dx: 40, dy: 110 })
       + lens([1240, 396, 352, 164], K.save + 0.5, K.open - 0.3, { mag: 1.5, dx: -90, dy: 30 })
-      + lens([1240, 296, 352, 186], K.copy + 0.3, dur - 0.3, { mag: 1.5, dx: -90, dy: 60 }), late) + svg(links)
+      + lens([1240, 296, 352, 186], K.copy + 0.3, dur - 0.3, { mag: 1.5, dx: -90, dy: 60 }), late) + svg(layerG('extras', links))
     + steps(0, ease(span(t, 0.3, 0.8)))
     + headline('Set up your year and your kits, *then invite every club.*', { opacity: wordsIn(t, dur) })
 }

@@ -58,9 +58,10 @@ function sourceFiles(folder: string): string[] {
   });
 }
 
-// The About page has its own always-light palette.
+// The public About and privacy pages have their own always-light palette.
+const publicPages = ['about', 'privacy'];
 const appFiles = ['app', 'components', 'state'].flatMap((folder) => sourceFiles(path.join(src, folder)))
-  .filter((file) => !file.includes(`${path.sep}about${path.sep}`) && path.basename(file) !== 'about.tsx');
+  .filter((file) => !publicPages.some((page) => file.includes(`${path.sep}${page}${path.sep}`) || path.basename(file) === `${page}.tsx`));
 
 test('screens take their colours from the theme', () => {
   const found = appFiles.flatMap((file) => fs.readFileSync(file, 'utf8').split('\n').flatMap((line, index) =>

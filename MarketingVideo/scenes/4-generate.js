@@ -38,8 +38,8 @@ scenes.generate = (t, { dur, screens: shots = {}, segs = {}, K = {} }) => {
     + loupe(shots.monitor, 'desk', d, [500, 350, 620, 104], { mag: 1.5, colour: PAL.coral, dx: 0, dy: -60, k: warn })
     + loupe(shots.monitor, 'desk', d, [500, 462, 620, 56], { mag: 1.5, colour: PAL.teal, dx: 0, dy: 60, k: win(t, K.warn + 1.8, K.kit + 0.12) })
     + loupe(shots.monitor, 'desk', d, [470, 112, 400, 46], { mag: 2.1, colour: PAL.teal, dx: 60, dy: 90, k: win(t, K.fixed + 0.3, K.counter - 0.3) })
-    + mark('bang', d.x + 810 * d.scale - 296, d.y + 402 * d.scale - 60, { scale: 0.8 * settle(warn), opacity: Math.min(1, warn * 3) })
-    + mark('tick', d.x + 870 * d.scale * 1.0 + 250, d.y + 135 * d.scale + 90, { scale: 0.8 * settle(span(t, K.fixed + 0.4, K.fixed + 0.8)) * (1 - span(t, K.counter - 0.4, K.counter - 0.2)), opacity: Math.min(1, ok * 3) })
+    + layerG('extras', mark('bang', d.x + 810 * d.scale - 296, d.y + 402 * d.scale - 60, { scale: 0.8 * settle(warn), opacity: Math.min(1, warn * 3) })
+    + mark('tick', d.x + 870 * d.scale * 1.0 + 250, d.y + 135 * d.scale + 90, { scale: 0.8 * settle(span(t, K.fixed + 0.4, K.fixed + 0.8)) * (1 - span(t, K.counter - 0.4, K.counter - 0.2)), opacity: Math.min(1, ok * 3) }))
   // The counter: the tablet takes the monitor's place, a member arrives, and the kit leaves the shelf for their hands.
   const d2 = { x: 820, y: 214, scale: 0.66 }, M = { x: 1790, feet: 868, s: 1.0 }
   const from = [ROOM.x + SH.x + 2.5 * SH.w / 3, ROOM.y + SH.y + 150 * SH.s + 82 * SH.s], hands = [M.x - M.s * 92, M.feet - M.s * 250]
@@ -58,9 +58,9 @@ scenes.generate = (t, { dur, screens: shots = {}, segs = {}, K = {} }) => {
   const words = (text, a, b, band) => headline(text, { band, opacity: Math.min(ease(span(t, a, a + 0.4)), 1 - span(t, b - 0.3, b - 0.05)) })
   return camera(cam, group(svg(desk.room), main)
     + group(svg(beam(desk.from, kits > 0.5 ? [[d2.x - 14, d2.y - 30], [d2.x - 14, d2.y + 834 * d2.scale + 14]] : bigEdge(d), c)), { opacity: Math.min(leave.opacity, ease(span(t, 0.7, 1.1))) * Math.abs(1 - 2 * kits), dx: leave.dx })
-    + (kits < 1 ? group(device('desk', 'monitor', { ...d, glow: c, src: shots.monitor }) + svg(burst + lenses), { opacity: late.opacity * (1 - kits), dx: late.dx - 60 * kits }) : '')
-    + (kits > 0 ? group(device('slate', 'tablet', { ...d2, glow: c, src: shots.tablet }) + svg(counter), { opacity: leave.opacity * kits, dx: leave.dx + 60 * (1 - kits) }) + group(svg(member + tub), { opacity: leave.opacity, dx: leave.dx }) : '')
-    + svg(cards))
+    + (kits < 1 ? group(device('desk', 'monitor', { ...d, glow: c, src: shots.monitor }) + svg(layerG('device', burst) + lenses), { opacity: late.opacity * (1 - kits), dx: late.dx - 60 * kits }) : '')
+    + (kits > 0 ? group(device('slate', 'tablet', { ...d2, glow: c, src: shots.tablet }) + svg(counter), { opacity: leave.opacity * kits, dx: leave.dx + 60 * (1 - kits) }) + group(svg(layerG('extras', member + tub)), { opacity: leave.opacity, dx: leave.dx }) : '')
+    + svg(layerG('extras', cards)))
     + steps(2)
     + words('See what every club wants, *side by side.*', LATE.words, K.part2, true)
     + words('Then fill the year *in one press.*', K.part2 + 0.1, K.part3, false)

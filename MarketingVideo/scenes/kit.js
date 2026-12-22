@@ -53,6 +53,11 @@ function rng(seed) {                                                         // 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const gold = text => esc(text).replace(/\*([^*]+)\*/g, `<span style="color:${PAL.gold}">$1</span>`).replaceAll('\n', '<br>')
 let uid = 0
+// Layers: a piece of a frame carries the layer it belongs to (class L-<name>), so the build can draw each layer on
+// its own (scripts/animate.mjs): device, closeups, extras, steps, headline. Anything unmarked is the scene.
+// `layer` marks HTML and `layerG` marks drawing inside an svg; nothing in, nothing out.
+const layer = (name, html) => html ? `<div class="L-${name}" style="position:absolute;inset:0">${html}</div>` : ''
+const layerG = (name, inner) => inner ? `<g class="L-${name}">${inner}</g>` : ''
 
 // ---------------------------------------------------------------- people
 // A two-part arm or leg from `a` to `b`: returns the joint. `bend` is 1 or -1 for which way it folds.
@@ -183,7 +188,7 @@ function device(kind, name, { x, y, scale, glow, src = null, fit = 'fill' }) {
        <div style="position:absolute;left:${px(d.side + 30)};top:${px(d.side + 6)};color:#111;font:700 ${px(12)} 'Atkinson Hyperlegible Next'">9:41</div>`
   const stand = d.stand ? `<div style="position:absolute;left:50%;top:100%;width:${px(260)};height:${px(d.stand - 12)};margin-left:${px(-130)};background:linear-gradient(180deg,#59625f 0%,#a9b2af 26%,#c9d0ce 100%);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)"></div>
        <div style="position:absolute;left:50%;top:calc(100% + ${px(d.stand - 18)});width:${px(460)};height:${px(16)};margin-left:${px(-230)};border-radius:${px(8)} ${px(8)} ${px(4)} ${px(4)};background:linear-gradient(180deg,#e3e8e6,#8f9996)"></div>` : ''
-  return `<div style="position:absolute;left:${x - d.side * scale}px;top:${y - d.top * scale}px;width:${px(d.w + 2 * d.side)};height:${px(d.h + d.top + d.bottom)}">${stand}
+  return `<div class="L-device" style="position:absolute;left:${x - d.side * scale}px;top:${y - d.top * scale}px;width:${px(d.w + 2 * d.side)};height:${px(d.h + d.top + d.bottom)}">${stand}
     <div style="position:absolute;inset:0;border-radius:${px(d.radius)};background:#111715;box-shadow:0 ${px(30)} ${px(70)} ${px(-8)} rgba(5,12,20,.65), 0 0 0 2px #39433f inset${halo}"></div>${bar}
     <div style="position:absolute;left:${px(d.side)};top:${px(d.top)};width:${px(d.w)};height:${px(d.h)};overflow:hidden;border-radius:0 0 ${px(d.radius - d.side)} ${px(d.radius - d.side)};background:${src ? '#fff' : 'transparent'}">${fill}</div></div>`
 }
@@ -192,7 +197,7 @@ const beam = (from, to, colour) => `<polygon points="${[...from, ...to.slice().r
 
 // ---------------------------------------------------------------- words and backdrop
 // The dark band behind a headline stays on from scene to scene (bandOpacity), so only the words change at a cut.
-const headline = (text, { y = 980, size = 62, opacity = 1, rise = 0, band = true, bandOpacity = 1 } = {}) => (band ? `<div class="words" style="position:absolute;left:0;right:0;bottom:0;height:300px;opacity:${bandOpacity};background:linear-gradient(180deg,rgba(8,20,30,0),rgba(8,20,30,.82) 62%)"></div>` : '') + `<div class="words" style="position:absolute;left:0;right:0;top:${y + rise}px;transform:translateY(-50%);text-align:center;color:#fff;opacity:${opacity};
+const headline = (text, { y = 980, size = 62, opacity = 1, rise = 0, band = true, bandOpacity = 1 } = {}) => (band ? `<div class="words L-headline" style="position:absolute;left:0;right:0;bottom:0;height:300px;opacity:${bandOpacity};background:linear-gradient(180deg,rgba(8,20,30,0),rgba(8,20,30,.82) 62%)"></div>` : '') + `<div class="words L-headline" style="position:absolute;left:0;right:0;top:${y + rise}px;transform:translateY(-50%);text-align:center;color:#fff;opacity:${opacity};
   font:700 ${size}px/1.2 'Schibsted Grotesk';letter-spacing:-0.01em;text-shadow:0 4px 30px rgba(5,12,20,.45);text-wrap:balance;padding:0 140px">${gold(text)}</div>`
 
 const backdrop = `<div style="position:absolute;inset:0;background:linear-gradient(115deg,#0a4d52 0%,#0e8080 32%,#5f2a86 72%,#a0248c 100%)"></div>
@@ -219,7 +224,7 @@ function track(keys, t) {
 // A point k of the way from a to b, lifted into an arc.
 const arcAt = (a, b, k, lift = 0) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k) - Math.sin(Math.PI * k) * lift]
 // Looks at the frame through a camera: zoom z, centred on cx, cy. The headline stays outside it.
-const camera = ([z, cx, cy], inner) => `<div style="position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;will-change:transform;transform:translate(${(W / 2 - cx * z).toFixed(3)}px,${(H / 2 - cy * z).toFixed(3)}px) scale(${z.toFixed(5)})">${inner}</div>`
+const camera = ([z, cx, cy], inner) => `<div style="position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;transform:translate(${(W / 2 - cx * z).toFixed(3)}px,${(H / 2 - cy * z).toFixed(3)}px) scale(${z.toFixed(5)})">${inner}</div>`
 const group = (inner, { opacity = 1, dx = 0, dy = 0 } = {}) => `<div style="position:absolute;inset:0;opacity:${opacity.toFixed(4)};transform:translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px)">${inner}</div>`
 
 // ---------------------------------------------------------------- props
@@ -266,11 +271,12 @@ function badge(kind, colour, x, y, { scale = 1, rot = 0, opacity = 1 } = {}) {
   }[kind]
   return `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)})" opacity="${opacity.toFixed(3)}"><circle r="60" cy="10" fill="rgba(5,12,20,.4)" filter="url(#soft)"/><circle r="56" fill="${colour}"/>${art}</g>`
 }
-const logoTile = (x, y, size, { scale = 1, opacity = 1 } = {}) => `<div style="position:absolute;left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;border-radius:${size * 0.24}px;background:#fff;overflow:hidden;
-  box-shadow:0 30px 70px -18px rgba(0,0,0,.5);opacity:${opacity.toFixed(3)};transform:scale(${scale.toFixed(4)})"><img src="${LOGO}" style="width:100%;height:100%;display:block"></div>`
-const pill = (text, y, { opacity = 1, scale = 1 } = {}) => `<div class="words" style="position:absolute;left:0;right:0;top:${y}px;display:flex;justify-content:center;opacity:${opacity.toFixed(3)};transform:translateY(-50%) scale(${scale.toFixed(4)})"><div style="padding:16px 46px;border-radius:99px;background:${PAL.gold};color:#10302f;font:700 40px 'Atkinson Hyperlegible Next';box-shadow:0 22px 50px -14px rgba(0,0,0,.5)">${esc(text)}</div></div>`
+// The logo stands on the background with no tile behind it; the outlines around its speech bubbles are see-through.
+const logoTile = (x, y, size, { scale = 1, opacity = 1 } = {}) => `<img class="L-extras" src="${LOGO}" style="position:absolute;left:${x - size * 0.62}px;top:${y - size * 0.62}px;width:${size * 1.24}px;height:${size * 1.24}px;
+  filter:drop-shadow(0 22px 26px rgba(0,0,0,.42));opacity:${opacity.toFixed(3)};transform:scale(${scale.toFixed(4)})">`
+const pill = (text, y, { opacity = 1, scale = 1 } = {}) => `<div class="words L-headline" style="position:absolute;left:0;right:0;top:${y}px;display:flex;justify-content:center;opacity:${opacity.toFixed(3)};transform:translateY(-50%) scale(${scale.toFixed(4)})"><div style="padding:16px 46px;border-radius:99px;background:${PAL.gold};color:#10302f;font:700 40px 'Atkinson Hyperlegible Next';box-shadow:0 22px 50px -14px rgba(0,0,0,.5)">${esc(text)}</div></div>`
 // A caption that belongs to one part of the frame, not the whole of it.
-const caption = (text, x, y, { size = 50, opacity = 1 } = {}) => `<div class="words" style="position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);white-space:nowrap;color:#fff;opacity:${opacity.toFixed(3)};font:700 ${size}px/1.2 'Schibsted Grotesk';letter-spacing:-0.01em;text-shadow:0 4px 30px rgba(5,12,20,.45)">${gold(text)}</div>`
+const caption = (text, x, y, { size = 50, opacity = 1 } = {}) => `<div class="words L-headline" style="position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);white-space:nowrap;color:#fff;opacity:${opacity.toFixed(3)};font:700 ${size}px/1.2 'Schibsted Grotesk';letter-spacing:-0.01em;text-shadow:0 4px 30px rgba(5,12,20,.45)">${gold(text)}</div>`
 // A printed list: a page of lines, as it comes out of a printer.
 const page = (x, y, { rot = 0, scale = 1, opacity = 1 } = {}) => opacity <= 0 ? '' : `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)}) scale(${scale.toFixed(3)})" opacity="${opacity.toFixed(3)}"><rect x="-30" y="-40" width="60" height="80" rx="5" fill="#fffdf6" stroke="rgba(13,27,36,.2)" stroke-width="2"/>
   ${[0, 1, 2, 3, 4, 5].map(i => `<rect x="-21" y="${-30 + i * 11}" width="${i % 3 === 2 ? 26 : 42}" height="5" rx="2.5" fill="#b9c4c0"/>`).join('')}</g>`
@@ -345,7 +351,7 @@ function loupe(src, kind, d, rect, { mag = 1.5, colour = '#fff', k = 1, dx = 0, 
   if (k <= 0 || !src) return ''
   const [W, H] = { phone: [414, 896], tablet: [1032, 1376], slate: [1194, 834], broad: [1376, 1032], desk: [1600, 1000] }[kind], [x, y, w, h] = rect
   const s = d.scale * mag, pw = w * s, ph = h * s, cx = d.x + (x + w / 2) * d.scale + dx, cy = d.y + (y + h / 2) * d.scale + dy
-  return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${(0.7 + 0.3 * settle(k)).toFixed(4)})" opacity="${Math.min(1, k * 3).toFixed(3)}">
+  return `<g class="L-closeups" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${(0.7 + 0.3 * settle(k)).toFixed(4)})" opacity="${Math.min(1, k * 3).toFixed(3)}">
     <rect x="${-pw / 2 - 7}" y="${-ph / 2 + 5}" width="${pw + 14}" height="${ph + 14}" rx="14" fill="rgba(5,12,20,.45)" filter="url(#soft)"/>
     <rect x="${-pw / 2 - 7}" y="${-ph / 2 - 7}" width="${pw + 14}" height="${ph + 14}" rx="14" fill="${colour}"/>
     <svg x="${-pw / 2}" y="${-ph / 2}" width="${pw}" height="${ph}" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><image href="${src}" width="${W}" height="${H}" preserveAspectRatio="none"/></svg></g>`
@@ -422,7 +428,7 @@ function kitShelf(x, y, w, rows, cols, lit = rows * cols, s = 1, skip = -1) {
 }
 // The film's four steps, across the top of the frame, with the current one in gold. `now` is 0 to 3.
 const STEPS = ['Define', 'Gather', 'Generate', 'Publish']
-const steps = (now, opacity = 1) => `<div class="words" style="position:absolute;left:0;right:0;top:20px;display:flex;justify-content:center;align-items:center;gap:14px;opacity:${opacity.toFixed(3)};font:700 24px/1 'Schibsted Grotesk';letter-spacing:.01em">`
+const steps = (now, opacity = 1) => `<div class="words L-steps" style="position:absolute;left:0;right:0;top:20px;display:flex;justify-content:center;align-items:center;gap:14px;opacity:${opacity.toFixed(3)};font:700 24px/1 'Schibsted Grotesk';letter-spacing:.01em">`
   + STEPS.map((name, i) => `${i ? `<span style="width:34px;height:3px;border-radius:2px;background:rgba(255,255,255,${i <= now ? .7 : .28})"></span>` : ''}<span style="display:flex;align-items:center;gap:9px;padding:9px 18px 9px 10px;border-radius:24px;background:${i === now ? PAL.gold : 'rgba(8,20,30,.42)'};color:${i === now ? PAL.ink : i < now ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.5)'}">
     <span style="width:26px;height:26px;border-radius:50%;background:${i === now ? PAL.ink : 'rgba(255,255,255,.16)'};color:${i === now ? PAL.gold : 'inherit'};font-size:17px;line-height:26px;text-align:center">${i < now ? '&#10003;' : i + 1}</span>${name}</span>`).join('') + '</div>'
 // A link, as a pill in a member's colour: what the librarian sends each club, and what a member opens.

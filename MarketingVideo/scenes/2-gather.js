@@ -59,8 +59,8 @@ scenes.gather = (t, { dur, screens: shots = {}, segs = {}, K = {} }) => {
   return camera(cam, group(svg(panel(P.x, P.y, P.w, P.h, '#0f4a52', room)), main)
     + group(svg(beam([[tx + 44, ty - 92], [tx + 54, ty + 92]], [[d.x - 12, d.y - 34], [d.x - 12, d.y + 896 * d.scale + 12]], c)), { opacity: Math.min(leave.opacity, ease(span(t, 0.7, 1.1))), dx: leave.dx })
     + group(device('phone', 'phone', { ...d, glow: c, src: shots.phone })
-      + svg(marks + loupe(shots.phone, 'phone', d, [0, 726, 414, 122], { mag: 1.5, colour: c, dx: 0, dy: -60, k: win(t, K.add3 + 0.6, K.open - 0.15) })
-        + loupe(shots.phone, 'phone', d, [8, 212, 398, 214], { mag: 1.4, colour: PAL.gold, dx: 0, dy: 60, k: win(t, K.drop + 0.8, K.card - 0.2) })), pass(t, dur, { late: LATE.device })) + svg(cards + link))
+      + svg(layerG('device', marks) + loupe(shots.phone, 'phone', d, [0, 726, 414, 122], { mag: 1.5, colour: c, dx: 0, dy: -60, k: win(t, K.add3 + 0.6, K.open - 0.15) })
+        + loupe(shots.phone, 'phone', d, [8, 212, 398, 214], { mag: 1.4, colour: PAL.gold, dx: 0, dy: 60, k: win(t, K.drop + 0.8, K.card - 0.2) })), pass(t, dur, { late: LATE.device })) + svg(layerG('extras', cards + link)))
     + steps(1)
     + headline('Every member picks and ranks, *right from their phone.*', { opacity: wordsIn(t, dur) })
 }

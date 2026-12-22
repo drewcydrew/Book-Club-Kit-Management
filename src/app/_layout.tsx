@@ -27,6 +27,9 @@ const staffOnlyRoutes = ['/catalog', '/clubs', '/cycles', '/circulation', '/admi
 // Reachable before a library is open, and they load nothing from one.
 const openRoutes = ['/join', '/setup'];
 
+// Public pages anyone can open by address: the About page and the privacy policy.
+const publicPages = ['/about', '/privacy'];
+
 // The page last shown, kept above everything that restarts with the identity or library.
 const LastAddress = createContext<React.RefObject<string | null>>({ current: null });
 
@@ -108,7 +111,7 @@ function ThemedApp() {
 
 export default function Layout() {
   const pathname = usePathname();
-  // The public About page is always light, so it stays outside the theme.
-  if (pathname === '/about') return <View style={{ flex: 1 }}><StatusBar style="dark" /><Slot /></View>;
+  // Public pages are always light and need no sign-in or data, so they stay outside the theme and providers.
+  if (publicPages.includes(pathname)) return <View style={{ flex: 1 }}><StatusBar style="dark" /><Slot /></View>;
   return <ThemeProvider><ThemedApp /></ThemeProvider>;
 }
