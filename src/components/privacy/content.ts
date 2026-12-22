@@ -2,7 +2,7 @@
 // src/app/privacy.tsx only lays it out. Update `effectiveDate` whenever the policy changes.
 
 export const operator = 'Convivial Technologies Pty Ltd';
-export const contactEmail = 'andrew@convivialtech.com.au';
+export const contactEmail = 'andrewj@convivialtech.com.au';
 export const effectiveDate = '23 December 2026';
 
 const mail = { text: contactEmail, href: `mailto:${contactEmail}` };
