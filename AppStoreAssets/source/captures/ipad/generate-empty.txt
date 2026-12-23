@@ -113,3 +113,42 @@
 1260,1334 96x144  Sunday Chapter, October 2027, not assigned
 1364,1334 96x144  Sunday Chapter, November 2027, not assigned
 1468,1334 96x144  Sunday Chapter, December 2027, not assigned
+284,1524 36x36  Actions for Tide and Tales
+324,1524 96x144  Tide and Tales, January 2027, not assigned
+428,1524 96x144  Tide and Tales, February 2027, not assigned
+532,1524 96x144  Tide and Tales, March 2027, not assigned
+636,1524 96x144  Tide and Tales, April 2027, not assigned
+740,1524 96x144  Tide and Tales, May 2027, not assigned
+844,1524 96x144  Tide and Tales, June 2027, not assigned
+948,1524 96x144  Tide and Tales, July 2027, not assigned
+1052,1524 96x144  Tide and Tales, August 2027, not assigned
+1156,1524 96x144  Tide and Tales, September 2027, not assigned
+1260,1524 96x144  Tide and Tales, October 2027, not assigned
+1364,1524 96x144  Tide and Tales, November 2027, not assigned
+1468,1524 96x144  Tide and Tales, December 2027, not assigned
+284,1714 36x36  Actions for Wattle Street Readers
+324,1714 96x144  Wattle Street Readers, January 2027, not assigned
+428,1714 96x144  Wattle Street Readers, February 2027, not assigned
+532,1714 96x144  Wattle Street Readers, March 2027, not assigned
+636,1714 96x144  Wattle Street Readers, April 2027, not assigned
+740,1714 96x144  Wattle Street Readers, May 2027, not assigned
+844,1714 96x144  Wattle Street Readers, June 2027, not assigned
+948,1714 96x144  Wattle Street Readers, July 2027, not assigned
+1052,1714 96x144  Wattle Street Readers, August 2027, not assigned
+1156,1714 96x144  Wattle Street Readers, September 2027, not assigned
+1260,1714 96x144  Wattle Street Readers, October 2027, not assigned
+1364,1714 96x144  Wattle Street Readers, November 2027, not assigned
+1468,1714 96x144  Wattle Street Readers, December 2027, not assigned
+284,1904 36x36  Actions for Westside Page Turners
+324,1904 96x144  Westside Page Turners, January 2027, not assigned
+428,1904 96x144  Westside Page Turners, February 2027, not assigned
+532,1904 96x144  Westside Page Turners, March 2027, not assigned
+636,1904 96x144  Westside Page Turners, April 2027, not assigned
+740,1904 96x144  Westside Page Turners, May 2027, not assigned
+844,1904 96x144  Westside Page Turners, June 2027, not assigned
+948,1904 96x144  Westside Page Turners, July 2027, not assigned
+1052,1904 96x144  Westside Page Turners, August 2027, not assigned
+1156,1904 96x144  Westside Page Turners, September 2027, not assigned
+1260,1904 96x144  Westside Page Turners, October 2027, not assigned
+1364,1904 96x144  Westside Page Turners, November 2027, not assigned
+1468,1904 96x144  Westside Page Turners, December 2027, not assigned

@@ -99,6 +99,21 @@
 228,3380 72x50  Already read Homecoming
 306,3380 72x50  Show details for Homecoming
 16,3537 382x44  Show more titles (8 remaining)
+16,725 382x28  Open your ranking
+16,759 48x72  When lemons give you life, choice 1. Open your ranking
+72,759 48x72  Butter, choice 2. Open your ranking
+128,759 48x72  Land, choice 3. Open your ranking
+184,759 48x72  The Inheritance, choice 4. Open your ranking
+240,759 48x72  Inside out, choice 5. Open your ranking
+296,759 48x72  The names, choice 6. Open your ranking
+352,759 48x72  Fourteen days, choice 7. Open your ranking
+408,759 48x72  An afterlife for Rosemary Lamb, choice 8. Open your ranking
+464,759 48x72  It should have been you, choice 9. Open your ranking
+520,759 48x72  Disgraceful, choice 10. Open your ranking
+576,759 48x72  Sorrow and bliss, choice 11. Open your ranking
+632,759 48x72  Beautiful ugly, choice 12. Open your ranking
+688,759 48x72  Go as a river, choice 13. Open your ranking
+744,759 48x72  The Irish goodbye, choice 14. Open your ranking
 0,840 138x56  Home
 138,840 138x56  Preferences
 276,840 138x56  Schedule

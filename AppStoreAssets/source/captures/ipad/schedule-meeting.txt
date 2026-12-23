@@ -112,6 +112,45 @@
 1260,1334 96x175  Sunday Chapter, Everyone on this train is a suspect, October 2027, priority 10
 1364,1334 96x175  Sunday Chapter, Did I ever tell you this?, November 2027, priority 11
 1468,1334 96x161  Sunday Chapter, Beautiful ugly, December 2027, priority 12
+284,1524 36x36  Actions for Tide and Tales
+324,1524 96x161  Tide and Tales, The Inheritance, January 2027, priority 1
+428,1524 96x161  Tide and Tales, Land, February 2027, priority 2
+532,1524 96x161  Tide and Tales, The calamity club, March 2027, priority 4
+636,1524 96x175  Tide and Tales, The midnight estate, April 2027, priority 5
+740,1524 96x161  Tide and Tales, Homecoming, May 2027, priority 3
+844,1524 96x161  Tide and Tales, Atmosphere, June 2027, priority 6
+948,1524 96x175  Tide and Tales, When lemons give you life, July 2027, priority 7
+1052,1524 96x161  Tide and Tales, The names, August 2027, priority 8
+1156,1524 96x161  Tide and Tales, An ill wind, September 2027, priority 9
+1260,1524 96x161  Tide and Tales, Butter, October 2027, priority 10
+1364,1524 96x161  Tide and Tales, Fourteen days, November 2027, priority 11
+1468,1524 96x161  Tide and Tales, Disgraceful, December 2027, priority 12
+284,1714 36x36  Actions for Wattle Street Readers
+324,1714 96x161  Wattle Street Readers, The flight, January 2027, priority 1
+428,1714 96x161  Wattle Street Readers, Homecoming, February 2027, priority 2
+532,1714 96x161  Wattle Street Readers, Beautiful ugly, March 2027, priority 4
+636,1714 96x161  Wattle Street Readers, The names, April 2027, priority 3
+740,1714 96x175  Wattle Street Readers, Everyone on this train is a suspect, May 2027, priority 5
+844,1714 96x175  Wattle Street Readers, Before the swallows come back, June 2027, priority 6
+948,1714 96x161  Wattle Street Readers, Inside out, July 2027, priority 7
+1052,1714 96x175  Wattle Street Readers, The bookbinder of Jericho, August 2027, priority 8
+1156,1714 96x161  Wattle Street Readers, Disgraceful, September 2027, priority 9
+1260,1714 96x161  Wattle Street Readers, The Irish goodbye, October 2027, priority 10
+1364,1714 96x161  Wattle Street Readers, My friends, November 2027, priority 11
+1468,1714 96x175  Wattle Street Readers, The Midnight Library, December 2027, priority 12
+284,1904 36x36  Actions for Westside Page Turners
+324,1904 96x161  Westside Page Turners, Hear me roar, January 2027, priority 12
+428,1904 96x161  Westside Page Turners, Disgraceful, February 2027, priority 2
+532,1904 96x161  Westside Page Turners, The ledge, March 2027, priority 4
+636,1904 96x161  Westside Page Turners, Beautiful ugly, April 2027, priority 3
+740,1904 96x175  Westside Page Turners, When lemons give you life, May 2027, priority 5
+844,1904 96x175  Westside Page Turners, Dropping the Mask, June 2027, priority 6
+948,1904 96x161  Westside Page Turners, Last one out, July 2027, priority 7
+1052,1904 96x161  Westside Page Turners, Go as a river, August 2027, priority 8
+1156,1904 96x175  Westside Page Turners, None of this is true, September 2027, priority 9
+1260,1904 96x161  Westside Page Turners, The Inheritance, October 2027, priority 10
+1364,1904 96x161  Westside Page Turners, Inside out, November 2027, priority 11
+1468,1904 96x161  Westside Page Turners, Dear Debbie, December 2027, priority 1
 180,60 852x1316  Close panel
 988,995 36x36  Close Harbour Readers · January 2027
 196,1272 112x36  Edit meeting for Harbour Readers

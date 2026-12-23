@@ -65,6 +65,84 @@
 1080,835 96x144  Lantern Lane Lit Club, October 2027, not assigned
 1184,835 96x144  Lantern Lane Lit Club, November 2027, not assigned
 1288,835 96x144  Lantern Lane Lit Club, December 2027, not assigned
+96,1025 44x44  Actions for Mystery Mondays
+144,1025 96x144  Mystery Mondays, January 2027, not assigned
+248,1025 96x144  Mystery Mondays, February 2027, not assigned
+352,1025 96x144  Mystery Mondays, March 2027, not assigned
+456,1025 96x144  Mystery Mondays, April 2027, not assigned
+560,1025 96x144  Mystery Mondays, May 2027, not assigned
+664,1025 96x144  Mystery Mondays, June 2027, not assigned
+768,1025 96x144  Mystery Mondays, July 2027, not assigned
+872,1025 96x144  Mystery Mondays, August 2027, not assigned
+976,1025 96x144  Mystery Mondays, September 2027, not assigned
+1080,1025 96x144  Mystery Mondays, October 2027, not assigned
+1184,1025 96x144  Mystery Mondays, November 2027, not assigned
+1288,1025 96x144  Mystery Mondays, December 2027, not assigned
+96,1215 44x44  Actions for Riverside Reading Circle
+144,1215 96x144  Riverside Reading Circle, January 2027, not assigned
+248,1215 96x144  Riverside Reading Circle, February 2027, not assigned
+352,1215 96x144  Riverside Reading Circle, March 2027, not assigned
+456,1215 96x144  Riverside Reading Circle, April 2027, not assigned
+560,1215 96x144  Riverside Reading Circle, May 2027, not assigned
+664,1215 96x144  Riverside Reading Circle, June 2027, not assigned
+768,1215 96x144  Riverside Reading Circle, July 2027, not assigned
+872,1215 96x144  Riverside Reading Circle, August 2027, not assigned
+976,1215 96x144  Riverside Reading Circle, September 2027, not assigned
+1080,1215 96x144  Riverside Reading Circle, October 2027, not assigned
+1184,1215 96x144  Riverside Reading Circle, November 2027, not assigned
+1288,1215 96x144  Riverside Reading Circle, December 2027, not assigned
+96,1405 44x44  Actions for Sunday Chapter
+144,1405 96x144  Sunday Chapter, January 2027, not assigned
+248,1405 96x144  Sunday Chapter, February 2027, not assigned
+352,1405 96x144  Sunday Chapter, March 2027, not assigned
+456,1405 96x144  Sunday Chapter, April 2027, not assigned
+560,1405 96x144  Sunday Chapter, May 2027, not assigned
+664,1405 96x144  Sunday Chapter, June 2027, not assigned
+768,1405 96x144  Sunday Chapter, July 2027, not assigned
+872,1405 96x144  Sunday Chapter, August 2027, not assigned
+976,1405 96x144  Sunday Chapter, September 2027, not assigned
+1080,1405 96x144  Sunday Chapter, October 2027, not assigned
+1184,1405 96x144  Sunday Chapter, November 2027, not assigned
+1288,1405 96x144  Sunday Chapter, December 2027, not assigned
+96,1595 44x44  Actions for Tide and Tales
+144,1595 96x144  Tide and Tales, January 2027, not assigned
+248,1595 96x144  Tide and Tales, February 2027, not assigned
+352,1595 96x144  Tide and Tales, March 2027, not assigned
+456,1595 96x144  Tide and Tales, April 2027, not assigned
+560,1595 96x144  Tide and Tales, May 2027, not assigned
+664,1595 96x144  Tide and Tales, June 2027, not assigned
+768,1595 96x144  Tide and Tales, July 2027, not assigned
+872,1595 96x144  Tide and Tales, August 2027, not assigned
+976,1595 96x144  Tide and Tales, September 2027, not assigned
+1080,1595 96x144  Tide and Tales, October 2027, not assigned
+1184,1595 96x144  Tide and Tales, November 2027, not assigned
+1288,1595 96x144  Tide and Tales, December 2027, not assigned
+96,1785 44x44  Actions for Wattle Street Readers
+144,1785 96x144  Wattle Street Readers, January 2027, not assigned
+248,1785 96x144  Wattle Street Readers, February 2027, not assigned
+352,1785 96x144  Wattle Street Readers, March 2027, not assigned
+456,1785 96x144  Wattle Street Readers, April 2027, not assigned
+560,1785 96x144  Wattle Street Readers, May 2027, not assigned
+664,1785 96x144  Wattle Street Readers, June 2027, not assigned
+768,1785 96x144  Wattle Street Readers, July 2027, not assigned
+872,1785 96x144  Wattle Street Readers, August 2027, not assigned
+976,1785 96x144  Wattle Street Readers, September 2027, not assigned
+1080,1785 96x144  Wattle Street Readers, October 2027, not assigned
+1184,1785 96x144  Wattle Street Readers, November 2027, not assigned
+1288,1785 96x144  Wattle Street Readers, December 2027, not assigned
+96,1975 44x44  Actions for Westside Page Turners
+144,1975 96x144  Westside Page Turners, January 2027, not assigned
+248,1975 96x144  Westside Page Turners, February 2027, not assigned
+352,1975 96x144  Westside Page Turners, March 2027, not assigned
+456,1975 96x144  Westside Page Turners, April 2027, not assigned
+560,1975 96x144  Westside Page Turners, May 2027, not assigned
+664,1975 96x144  Westside Page Turners, June 2027, not assigned
+768,1975 96x144  Westside Page Turners, July 2027, not assigned
+872,1975 96x144  Westside Page Turners, August 2027, not assigned
+976,1975 96x144  Westside Page Turners, September 2027, not assigned
+1080,1975 96x144  Westside Page Turners, October 2027, not assigned
+1184,1975 96x144  Westside Page Turners, November 2027, not assigned
+1288,1975 96x144  Westside Page Turners, December 2027, not assigned
 0,840 84x56  Home
 84,840 84x56  Preferences
 167,840 84x56  Schedule

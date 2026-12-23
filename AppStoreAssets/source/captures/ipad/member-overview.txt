@@ -20,3 +20,41 @@
 699,1201 43x50  February 1, 2027, Meeting
 699,1255 43x50  February 8, 2027, Return
 913,1363 43x50  February 27, 2027, Pickup
+213,1497 470x144  The names, Harbour Readers, March 2027
+699,1518 43x50  March 1, 2027, Meeting
+699,1572 43x50  March 8, 2027, Return
+213,1868 470x144  Butter, Harbour Readers, April 2027
+912,1889 44x50  April 3, 2027, Pickup
+699,1943 43x50  April 5, 2027, Meeting
+699,1997 43x50  April 12, 2027, Return
+213,2239 470x144  Disgraceful, Harbour Readers, May 2027
+910,2260 44x50  May 1, 2027, Pickup
+699,2314 43x50  May 3, 2027, Meeting
+699,2368 43x50  May 10, 2027, Return
+213,2664 470x144  The Irish goodbye, Harbour Readers, June 2027
+913,2685 43x50  June 5, 2027, Pickup
+699,2739 43x50  June 7, 2027, Meeting
+699,2793 43x50  June 14, 2027, Return
+213,3035 470x144  The Midnight Library, Harbour Readers, July 2027
+912,3056 44x50  July 3, 2027, Pickup
+699,3110 43x50  July 5, 2027, Meeting
+699,3164 43x50  July 12, 2027, Return
+915,3272 43x50  July 31, 2027, Pickup
+213,3406 470x144  Daisy Darker, Harbour Readers, August 2027
+699,3481 43x50  August 2, 2027, Meeting
+699,3535 43x50  August 9, 2027, Return
+213,3831 470x144  An afterlife for Rosemary Lamb, Harbour Readers, September 2027
+912,3852 43x50  September 4, 2027, Pickup
+699,3906 43x50  September 6, 2027, Meeting
+699,3960 43x50  September 13, 2027, Return
+213,4202 470x144  When lemons give you life, Harbour Readers, October 2027
+911,4223 44x50  October 2, 2027, Pickup
+699,4277 43x50  October 4, 2027, Meeting
+699,4331 43x50  October 11, 2027, Return
+913,4439 43x50  October 30, 2027, Pickup
+213,4573 470x144  Go as a river, Harbour Readers, November 2027
+699,4594 43x50  November 1, 2027, Meeting
+699,4648 43x50  November 8, 2027, Return
+213,4944 470x144  Hear me roar, Harbour Readers, December 2027
+699,5019 43x50  December 6, 2027, Meeting
+699,5073 43x50  December 13, 2027, Return

@@ -20,3 +20,5 @@
 612,1014 55x34  August 2, 2027, 1 meeting
 213,1274 55x34  September 6, 2027, 1 meeting
 612,1274 55x34  October 4, 2027, 1 meeting
+213,1470 55x34  November 1, 2027, 1 meeting
+612,1502 55x34  December 6, 2027, 1 meeting

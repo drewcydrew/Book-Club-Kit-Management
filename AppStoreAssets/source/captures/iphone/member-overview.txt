@@ -6,6 +6,53 @@
 113,156 89x38  Meetings, not selected
 204,156 68x38  Books, not selected
 33,637 50x50  December 7, 2026, Pickup
+33,933 348x108  The Inheritance, Harbour Readers, January 2027
+279,1078 51x50  January 2, 2027, Pickup
+33,1132 50x50  January 4, 2027, Meeting
+33,1186 50x50  January 11, 2027, Return
+282,1294 50x50  January 30, 2027, Pickup
+33,1428 348x108  Inside out, Harbour Readers, February 2027
+33,1573 50x50  February 1, 2027, Meeting
+33,1627 50x50  February 8, 2027, Return
+282,1735 50x50  February 27, 2027, Pickup
+33,1869 348x108  The names, Harbour Readers, March 2027
+33,2014 50x50  March 1, 2027, Meeting
+33,2068 50x50  March 8, 2027, Return
+33,2364 348x108  Butter, Harbour Readers, April 2027
+280,2509 51x50  April 3, 2027, Pickup
+33,2563 50x50  April 5, 2027, Meeting
+33,2617 50x50  April 12, 2027, Return
+33,2859 348x108  Disgraceful, Harbour Readers, May 2027
+279,3004 51x50  May 1, 2027, Pickup
+33,3058 50x50  May 3, 2027, Meeting
+33,3112 50x50  May 10, 2027, Return
+33,3408 348x108  The Irish goodbye, Harbour Readers, June 2027
+281,3553 50x50  June 5, 2027, Pickup
+33,3607 50x50  June 7, 2027, Meeting
+33,3661 50x50  June 14, 2027, Return
+33,3903 348x108  The Midnight Library, Harbour Readers, July 2027
+280,4048 51x50  July 3, 2027, Pickup
+33,4102 50x50  July 5, 2027, Meeting
+33,4156 50x50  July 12, 2027, Return
+283,4264 50x50  July 31, 2027, Pickup
+33,4398 348x108  Daisy Darker, Harbour Readers, August 2027
+33,4597 50x50  August 2, 2027, Meeting
+33,4651 50x50  August 9, 2027, Return
+33,4947 348x108  An afterlife for Rosemary Lamb, Harbour Readers, September 2027
+280,5092 50x50  September 4, 2027, Pickup
+33,5146 50x50  September 6, 2027, Meeting
+33,5200 50x50  September 13, 2027, Return
+33,5442 348x108  When lemons give you life, Harbour Readers, October 2027
+279,5587 51x50  October 2, 2027, Pickup
+33,5641 50x50  October 4, 2027, Meeting
+33,5695 50x50  October 11, 2027, Return
+282,5803 50x50  October 30, 2027, Pickup
+33,5937 348x108  Go as a river, Harbour Readers, November 2027
+33,6082 50x50  November 1, 2027, Meeting
+33,6136 50x50  November 8, 2027, Return
+33,6432 348x108  Hear me roar, Harbour Readers, December 2027
+33,6631 50x50  December 6, 2027, Meeting
+33,6685 50x50  December 13, 2027, Return
 0,840 138x56  Home
 138,840 138x56  Preferences
 276,840 138x56  Schedule

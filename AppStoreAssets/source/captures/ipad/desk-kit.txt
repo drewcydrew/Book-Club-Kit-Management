@@ -10,11 +10,12 @@
 117,1316 50x44  Dark theme
 980,12 36x36  Account settings
 980,70 36x36  Refresh page data
-616,116 65x36  Out, 5
-687,116 108x36  Inspection, 1
-802,116 99x36  Reserved, 1
-907,116 109x36  Available, 54
-196,162 820x62  All the words we know, HBR-022A, Available
+196,116 418x36  Find a kit by barcode or title
+620,116 66x36  Out, 8
+691,116 108x36  Inspection, 1
+805,116 99x36  Reserved, 1
+911,116 105x36  Available, 51
+196,162 820x62  All the words we know, HBR-022A, Out, Due 2027-01-24
 196,224 820x62  An afterlife for Rosemary Lamb, HBR-003A, Inspection
 196,286 820x62  An afterlife for Rosemary Lamb, HBR-003B, Available
 196,348 820x62  An ill wind, HBR-023A, Available
@@ -25,7 +26,7 @@
 196,658 820x62  Before the swallows come back, HBR-024A, Available
 196,720 820x62  Butter, HBR-005A, Available
 196,782 820x62  Butter, HBR-005B, Available
-196,844 820x62  Daisy Darker, HBR-025A, Available
+196,844 820x62  Daisy Darker, HBR-025A, Out, Due 2027-01-25
 196,906 820x62  Dear Debbie, HBR-006A, Reserved
 196,968 820x62  Dear Debbie, HBR-006B, Available
 196,1030 820x62  Did I ever tell you this?, HBR-007A, Available
@@ -34,8 +35,50 @@
 196,1216 820x62  Disgraceful, HBR-008B, Available
 196,1278 820x62  Dropping the Mask, HBR-009A, Available
 196,1340 820x62  Dropping the Mask, HBR-009B, Available
+196,1402 820x62  Everyone on this train is a suspect, HBR-010A, Available
+196,1464 820x62  Everyone on this train is a suspect, HBR-010B, Available
+196,1526 820x62  Exiles, HBR-011A, Available
+196,1588 820x62  Exiles, HBR-011B, Available
+196,1650 820x62  Fourteen days, HBR-002A, Out, Due 2027-01-19
+196,1712 820x62  Fourteen days, HBR-002B, Available
+196,1774 820x62  Go as a river, HBR-026A, Available
+196,1836 820x62  Hear me roar, HBR-012A, Out, Due 2027-01-28
+196,1898 820x62  Hear me roar, HBR-012B, Out, Due 2027-01-20
+196,1960 820x62  Homecoming, HBR-027A, Available
+196,2022 820x62  Inheritance, HBR-028A, Available
+196,2084 820x62  Inside out, HBR-013A, Available
+196,2146 820x62  Inside out, HBR-013B, Available
+196,2208 820x62  It should have been you, HBR-029A, Available
+196,2270 820x62  Land, HBR-030A, Available
+196,2332 820x62  Last one out, HBR-014A, Available
+196,2394 820x62  Last one out, HBR-014B, Available
+196,2456 820x62  My friends, HBR-031A, Available
+196,2518 820x62  None of this is true, HBR-032A, Available
+196,2580 820x62  Sorrow and bliss, HBR-033A, Available
+196,2642 820x62  The albatross, HBR-034A, Available
+196,2704 820x62  The book of two ways, HBR-015A, Available
+196,2766 820x62  The book of two ways, HBR-015B, Available
+196,2828 820x62  The bookbinder of Jericho, HBR-016A, Available
+196,2890 820x62  The bookbinder of Jericho, HBR-016B, Available
+196,2952 820x62  The calamity club, HBR-017A, Available
+196,3014 820x62  The calamity club, HBR-017B, Available
+196,3076 820x62  The first time i saw him, HBR-018A, Available
+196,3138 820x62  The first time i saw him, HBR-018B, Available
+196,3200 820x62  The flight, HBR-035A, Out, Due 2027-02-02
+196,3262 820x62  The Inheritance, HBR-019A, Out, Due 2027-01-11
+196,3324 820x62  The Inheritance, HBR-019B, Out, Due 2027-01-08
+196,3386 820x62  The Irish goodbye, HBR-036A, Available
+196,3448 820x62  The ledge, HBR-037A, Available
+196,3510 820x62  The midnight estate, HBR-020A, Available
+196,3572 820x62  The midnight estate, HBR-020B, Available
+196,3634 820x62  The Midnight Library, HBR-038A, Available
+196,3696 820x62  The Miller women, HBR-039A, Available
+196,3758 820x62  The names, HBR-040A, Available
+196,3820 820x62  When lemons give you life, HBR-021A, Available
+196,3882 820x62  When lemons give you life, HBR-021B, Available
 180,60 852x1316  Close panel
-988,979 36x36  Close All the words we know
+988,979 36x36  Close An afterlife for Rosemary Lamb
+196,1195 820x44  Event notes, optional
 196,1249 75x36  Pick up
 279,1249 73x36  Deliver
 360,1249 79x36  Reserve

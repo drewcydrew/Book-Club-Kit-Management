@@ -1,22 +1,72 @@
 298,8 44x44  Theme: Match device
 354,8 44x44  Account settings
 354,71 44x44  Refresh page data
-242,153 69x44  Out, 5
-317,153 112x44  Inspection, 1
+16,153 220x44  Find a kit by barcode or title
+242,153 70x44  Out, 8
+318,153 112x44  Inspection, 1
 436,153 103x44  Reserved, 1
-545,153 113x44  Available, 54
-16,207 382x62  All the words we know, HBR-022A, Available
-16,269 382x62  An afterlife for Rosemary Lamb, HBR-003A, Inspection
-16,331 382x62  An afterlife for Rosemary Lamb, HBR-003B, Available
-16,393 382x62  An ill wind, HBR-023A, Available
-16,455 382x62  Atmosphere, HBR-004A, Available
-16,517 382x62  Atmosphere, HBR-004B, Available
-16,579 382x62  Beautiful ugly, HBR-001A, Available
-16,641 382x62  Beautiful ugly, HBR-001B, Available
-16,703 382x62  Before the swallows come back, HBR-024A, Available
-16,765 382x62  Butter, HBR-005A, Available
-16,827 382x62  Butter, HBR-005B, Available
-16,889 382x62  Daisy Darker, HBR-025A, Available
+545,153 109x44  Available, 51
+16,207 382x66  All the words we know, HBR-022A, Out, Due 2027-01-24
+16,273 382x62  An afterlife for Rosemary Lamb, HBR-003A, Inspection
+16,335 382x62  An afterlife for Rosemary Lamb, HBR-003B, Available
+16,397 382x62  An ill wind, HBR-023A, Available
+16,459 382x62  Atmosphere, HBR-004A, Available
+16,521 382x62  Atmosphere, HBR-004B, Available
+16,583 382x62  Beautiful ugly, HBR-001A, Available
+16,645 382x62  Beautiful ugly, HBR-001B, Available
+16,707 382x62  Before the swallows come back, HBR-024A, Available
+16,769 382x62  Butter, HBR-005A, Available
+16,831 382x62  Butter, HBR-005B, Available
+16,893 382x66  Daisy Darker, HBR-025A, Out, Due 2027-01-25
+16,959 382x62  Dear Debbie, HBR-006A, Reserved
+16,1021 382x62  Dear Debbie, HBR-006B, Available
+16,1083 382x62  Did I ever tell you this?, HBR-007A, Available
+16,1145 382x62  Did I ever tell you this?, HBR-007B, Available
+16,1207 382x62  Disgraceful, HBR-008A, Available
+16,1269 382x62  Disgraceful, HBR-008B, Available
+16,1331 382x62  Dropping the Mask, HBR-009A, Available
+16,1393 382x62  Dropping the Mask, HBR-009B, Available
+16,1455 382x62  Everyone on this train is a suspect, HBR-010A, Available
+16,1517 382x62  Everyone on this train is a suspect, HBR-010B, Available
+16,1579 382x62  Exiles, HBR-011A, Available
+16,1641 382x62  Exiles, HBR-011B, Available
+16,1703 382x66  Fourteen days, HBR-002A, Out, Due 2027-01-19
+16,1769 382x62  Fourteen days, HBR-002B, Available
+16,1831 382x62  Go as a river, HBR-026A, Available
+16,1893 382x66  Hear me roar, HBR-012A, Out, Due 2027-01-28
+16,1959 382x66  Hear me roar, HBR-012B, Out, Due 2027-01-20
+16,2025 382x62  Homecoming, HBR-027A, Available
+16,2087 382x62  Inheritance, HBR-028A, Available
+16,2149 382x62  Inside out, HBR-013A, Available
+16,2211 382x62  Inside out, HBR-013B, Available
+16,2273 382x62  It should have been you, HBR-029A, Available
+16,2335 382x62  Land, HBR-030A, Available
+16,2397 382x62  Last one out, HBR-014A, Available
+16,2459 382x62  Last one out, HBR-014B, Available
+16,2521 382x62  My friends, HBR-031A, Available
+16,2583 382x62  None of this is true, HBR-032A, Available
+16,2645 382x62  Sorrow and bliss, HBR-033A, Available
+16,2707 382x62  The albatross, HBR-034A, Available
+16,2769 382x62  The book of two ways, HBR-015A, Available
+16,2831 382x62  The book of two ways, HBR-015B, Available
+16,2893 382x62  The bookbinder of Jericho, HBR-016A, Available
+16,2955 382x62  The bookbinder of Jericho, HBR-016B, Available
+16,3017 382x62  The calamity club, HBR-017A, Available
+16,3079 382x62  The calamity club, HBR-017B, Available
+16,3141 382x62  The first time i saw him, HBR-018A, Available
+16,3203 382x62  The first time i saw him, HBR-018B, Available
+16,3265 382x66  The flight, HBR-035A, Out, Due 2027-02-02
+16,3331 382x66  The Inheritance, HBR-019A, Out, Due 2027-01-11
+16,3397 382x66  The Inheritance, HBR-019B, Out, Due 2027-01-08
+16,3463 382x62  The Irish goodbye, HBR-036A, Available
+16,3525 382x62  The ledge, HBR-037A, Available
+16,3587 382x62  The midnight estate, HBR-020A, Available
+16,3649 382x62  The midnight estate, HBR-020B, Available
+16,3711 382x62  The Midnight Library, HBR-038A, Available
+16,3773 382x62  The Miller women, HBR-039A, Available
+16,3835 382x62  The names, HBR-040A, Available
+16,3897 382x62  When lemons give you life, HBR-021A, Available
+16,3959 382x62  When lemons give you life, HBR-021B, Available
 0,840 84x56  Home
 84,840 84x56  Preferences
 167,840 84x56  Schedule

@@ -6,62 +6,76 @@
 113,156 111x38  Ranking (14), selected
 226,156 123x38  Won’t read (0), not selected
 351,156 135x38  Already read (0), not selected
-50,400 25x30  Move When lemons give you life earlier
-81,400 25x30  Move When lemons give you life later
-112,400 60x30  Show details for When lemons give you life
-78,436 67x30  Remove When lemons give you life from selections
-241,400 25x30  Move Butter earlier
-272,400 25x30  Move Butter later
-303,400 60x30  Show details for Butter
-269,436 67x30  Remove Butter from selections
-50,773 25x30  Move Land earlier
-81,773 25x30  Move Land later
-112,773 60x30  Show details for Land
-78,809 67x30  Remove Land from selections
-241,773 25x30  Move The Inheritance earlier
-272,773 25x30  Move The Inheritance later
-303,773 60x30  Show details for The Inheritance
-269,809 67x30  Remove The Inheritance from selections
-50,1127 25x30  Move Inside out earlier
-81,1127 25x30  Move Inside out later
-112,1127 60x30  Show details for Inside out
-78,1163 67x30  Remove Inside out from selections
-241,1127 25x30  Move The names earlier
-272,1127 25x30  Move The names later
-303,1127 60x30  Show details for The names
-269,1163 67x30  Remove The names from selections
-50,1501 25x30  Move Fourteen days earlier
-81,1501 25x30  Move Fourteen days later
-112,1501 60x30  Show details for Fourteen days
-78,1537 67x30  Remove Fourteen days from selections
-241,1501 25x30  Move An afterlife for Rosemary Lamb earlier
-272,1501 25x30  Move An afterlife for Rosemary Lamb later
-303,1501 60x30  Show details for An afterlife for Rosemary Lamb
-269,1537 67x30  Remove An afterlife for Rosemary Lamb from selections
-50,1875 25x30  Move It should have been you earlier
-81,1875 25x30  Move It should have been you later
-112,1875 60x30  Show details for It should have been you
-78,1911 67x30  Remove It should have been you from selections
-241,1875 25x30  Move Disgraceful earlier
-272,1875 25x30  Move Disgraceful later
-303,1875 60x30  Show details for Disgraceful
-269,1911 67x30  Remove Disgraceful from selections
-50,2248 25x30  Move Sorrow and bliss earlier
-81,2248 25x30  Move Sorrow and bliss later
-112,2248 60x30  Show details for Sorrow and bliss
-78,2284 67x30  Remove Sorrow and bliss from selections
-241,2248 25x30  Move Beautiful ugly earlier
-272,2248 25x30  Move Beautiful ugly later
-303,2248 60x30  Show details for Beautiful ugly
-269,2284 67x30  Remove Beautiful ugly from selections
-50,2602 25x30  Move Go as a river earlier
-81,2602 25x30  Move Go as a river later
-112,2602 60x30  Show details for Go as a river
-78,2638 67x30  Remove Go as a river from selections
-241,2602 25x30  Move The Irish goodbye earlier
-272,2602 25x30  Move The Irish goodbye later
-303,2602 60x30  Show details for The Irish goodbye
-269,2638 67x30  Remove The Irish goodbye from selections
+67,224 46x69  Show details for When lemons give you life
+123,265 45x32  Move When lemons give you life to top
+174,265 40x32  Move When lemons give you life earlier
+220,265 40x32  Move When lemons give you life later
+266,265 72x32  Remove When lemons give you life from selections
+67,327 46x69  Show details for Butter
+123,368 45x32  Move Butter to top
+174,368 40x32  Move Butter earlier
+220,368 40x32  Move Butter later
+266,368 72x32  Remove Butter from selections
+67,430 46x69  Show details for Land
+123,471 45x32  Move Land to top
+174,471 40x32  Move Land earlier
+220,471 40x32  Move Land later
+266,471 72x32  Remove Land from selections
+67,533 46x69  Show details for The Inheritance
+123,574 45x32  Move The Inheritance to top
+174,574 40x32  Move The Inheritance earlier
+220,574 40x32  Move The Inheritance later
+266,574 72x32  Remove The Inheritance from selections
+67,636 46x69  Show details for Inside out
+123,677 45x32  Move Inside out to top
+174,677 40x32  Move Inside out earlier
+220,677 40x32  Move Inside out later
+266,677 72x32  Remove Inside out from selections
+67,739 46x69  Show details for The names
+123,780 45x32  Move The names to top
+174,780 40x32  Move The names earlier
+220,780 40x32  Move The names later
+266,780 72x32  Remove The names from selections
+67,842 46x69  Show details for Fourteen days
+123,883 45x32  Move Fourteen days to top
+174,883 40x32  Move Fourteen days earlier
+220,883 40x32  Move Fourteen days later
+266,883 72x32  Remove Fourteen days from selections
+67,945 46x69  Show details for An afterlife for Rosemary Lamb
+123,986 45x32  Move An afterlife for Rosemary Lamb to top
+174,986 40x32  Move An afterlife for Rosemary Lamb earlier
+220,986 40x32  Move An afterlife for Rosemary Lamb later
+266,986 72x32  Remove An afterlife for Rosemary Lamb from selections
+67,1048 46x69  Show details for It should have been you
+123,1089 45x32  Move It should have been you to top
+174,1089 40x32  Move It should have been you earlier
+220,1089 40x32  Move It should have been you later
+266,1089 72x32  Remove It should have been you from selections
+67,1151 46x69  Show details for Disgraceful
+123,1192 45x32  Move Disgraceful to top
+174,1192 40x32  Move Disgraceful earlier
+220,1192 40x32  Move Disgraceful later
+266,1192 72x32  Remove Disgraceful from selections
+67,1254 46x69  Show details for Sorrow and bliss
+123,1295 45x32  Move Sorrow and bliss to top
+174,1295 40x32  Move Sorrow and bliss earlier
+220,1295 40x32  Move Sorrow and bliss later
+266,1295 72x32  Remove Sorrow and bliss from selections
+67,1357 46x69  Show details for Beautiful ugly
+123,1398 45x32  Move Beautiful ugly to top
+174,1398 40x32  Move Beautiful ugly earlier
+220,1398 40x32  Move Beautiful ugly later
+266,1398 72x32  Remove Beautiful ugly from selections
+67,1460 46x69  Show details for Go as a river
+123,1501 45x32  Move Go as a river to top
+174,1501 40x32  Move Go as a river earlier
+220,1501 40x32  Move Go as a river later
+266,1501 72x32  Remove Go as a river from selections
+67,1563 46x69  Show details for The Irish goodbye
+123,1604 45x32  Move The Irish goodbye to top
+174,1604 40x32  Move The Irish goodbye earlier
+220,1604 40x32  Move The Irish goodbye later
+266,1604 72x32  Remove The Irish goodbye from selections
 0,840 138x56  Home
 138,840 138x56  Preferences
 276,840 138x56  Schedule
