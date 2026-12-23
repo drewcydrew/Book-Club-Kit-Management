@@ -1,5 +1,6 @@
 import { useFonts } from 'expo-font';
 import { Redirect, router, Slot, useGlobalSearchParams, usePathname, type Href } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
@@ -17,6 +18,10 @@ import { AuthProvider, useAuth } from '../state/auth';
 import { LibraryServiceProvider, useLibraryService } from '../state/library-service';
 import { isRetiredLink } from '../state/member-link';
 import { MemberSessionProvider, useMemberSession } from '../state/member-session';
+
+// The splash screen stays up until the app can draw with its fonts, instead of showing a blank screen. It must be
+// called here, before any component renders.
+void SplashScreen.preventAutoHideAsync();
 
 const scopes: Record<string, ViewScope> = {
   '/': 'home', '/catalog': 'catalog', '/clubs': 'clubs',
@@ -102,7 +107,9 @@ function ThemedApp() {
   const { scheme } = useTheme();
   // On the web, text appears in a fallback font and swaps. Native text cannot swap, so it waits for the fonts.
   const [loaded, fontError] = useFonts(fontFiles);
-  if (Platform.OS !== 'web' && !loaded && !fontError) return null;
+  const ready = Platform.OS === 'web' || loaded || !!fontError;
+  useEffect(() => { if (ready) SplashScreen.hide(); }, [ready]);
+  if (!ready) return null;
   return <>
     <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     <AccountPanelProvider><AuthProvider><MemberSessionProvider><IdentityLayout /></MemberSessionProvider></AuthProvider></AccountPanelProvider>
@@ -111,7 +118,10 @@ function ThemedApp() {
 
 export default function Layout() {
   const pathname = usePathname();
+  const publicPage = publicPages.includes(pathname);
+  // Public pages draw in fallback fonts, so they can replace the splash screen straight away.
+  useEffect(() => { if (publicPage) SplashScreen.hide(); }, [publicPage]);
   // Public pages are always light and need no sign-in or data, so they stay outside the theme and providers.
-  if (publicPages.includes(pathname)) return <View style={{ flex: 1 }}><StatusBar style="dark" /><Slot /></View>;
+  if (publicPage) return <View style={{ flex: 1 }}><StatusBar style="dark" /><Slot /></View>;
   return <ThemeProvider><ThemedApp /></ThemeProvider>;
 }
