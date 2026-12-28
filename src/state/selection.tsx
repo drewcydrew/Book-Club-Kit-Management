@@ -21,7 +21,7 @@ type Selection = {
   reconcilePerson: (person: Person) => void;
 };
 
-const viewedKey = 'demo-viewed-member';
+export const viewedMemberKey = 'demo-viewed-member';
 const Context = createContext<Selection | null>(null);
 
 // Restarted whenever the identity or the library changes.
@@ -49,7 +49,7 @@ export function SelectionProvider({ children }: { children: React.ReactNode }) {
       // Reloading the page keeps showing the same member.
       if (demo && !restored.current) {
         restored.current = true;
-        setViewedId(await AsyncStorage.getItem(viewedKey).catch(() => null) ?? '');
+        setViewedId(await AsyncStorage.getItem(viewedMemberKey).catch(() => null) ?? '');
       }
       setPeople(users);
       setSelectedId(id);
@@ -68,7 +68,7 @@ export function SelectionProvider({ children }: { children: React.ReactNode }) {
   const viewAs = useCallback((personId: string | null) => {
     if (!demo) return;
     setViewedId(personId ?? '');
-    void (personId ? AsyncStorage.setItem(viewedKey, personId) : AsyncStorage.removeItem(viewedKey))
+    void (personId ? AsyncStorage.setItem(viewedMemberKey, personId) : AsyncStorage.removeItem(viewedMemberKey))
       .catch((reason: unknown) => console.error('Unable to remember the member being viewed:', reason));
   }, [demo]);
   const self = people.find((person) => person.id === selectedId);

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { isBlankSetup, newSetup, readSetup, setupRequest, setupSteps, stepProblem, type SetupDraft } from '../../domain/library-setup';
+import { isBlankSetup, newSetup, readSetup, setupRequest, setupSteps, setupStorageKey, stepProblem, type SetupDraft } from '../../domain/library-setup';
 import { ApiError, createLibrary, findCreatedLibrary } from '../../state/api';
 import { useLibraryService } from '../../state/library-service';
 import { Message } from '../message';
@@ -18,7 +18,7 @@ const report = (error: unknown) => console.error('Unable to save the setup on th
 
 // Loads any unfinished setup from this device first, so a refresh or a closed tab loses nothing.
 export function SetupWizard({ uid, onStep }: { uid: string; onStep: () => void }) {
-  const key = `library-setup:${uid}`;
+  const key = setupStorageKey(uid);
   const [saved, setSaved] = useState<SetupDraft | null>(null);
   useEffect(() => {
     let active = true;

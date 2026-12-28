@@ -272,6 +272,23 @@ export async function joinAnotherClub(code: string): Promise<{ id: string; name:
   return value;
 }
 export async function endMemberSession(): Promise<void> { await request('/api/member-session', 'DELETE'); }
+// Deletes the member this device is signed in as, with their votes.
+export async function deleteMemberDetails(): Promise<void> { await request('/api/member-session/person', 'DELETE'); }
+
+// What deleting the account would do to each of its libraries: only those nobody else can open are deleted.
+export type AccountLibrary = { id: string; name: string; demo: boolean; outcome: 'delete' | 'leave' };
+export async function loadAccountDeletion(): Promise<AccountLibrary[]> {
+  const value = await request('/api/account/deletion');
+  if (!isObject(value) || !Array.isArray(value.libraries) || !value.libraries.every((item): item is AccountLibrary =>
+    isObject(item) && isString(item.id) && isString(item.name) && typeof item.demo === 'boolean' && (item.outcome === 'delete' || item.outcome === 'leave'))) {
+    throw new Error('Server returned an invalid account deletion preview.');
+  }
+  return value.libraries;
+}
+// Deletes everything but the sign-in itself. Needs a sign-in from the last few minutes.
+export async function deleteAccountData(deleteLibraries: string[]): Promise<void> {
+  await request('/api/account', 'DELETE', { acknowledge: true, deleteLibraries });
+}
 // Links the signed-in account to a library.
 export async function redeemStaffCode(code: string): Promise<LibraryService> {
   const value = await request('/api/access-codes/redeem', 'POST', { code });

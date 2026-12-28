@@ -85,6 +85,7 @@ app.post('/api/library-services', requireAccount, async (request, response) => {
 });
 app.use('/api', libraryServices.router);
 app.use('/api', require('./routes/demo-library').router);
+app.use('/api', require('./routes/account'));
 // Everything after this runs inside one library: the one a member joined, or one the account can open.
 app.use('/api', async (request, _response, next) => {
   const serviceId = request.member?.serviceId ?? request.get('X-Library-Service-Id');

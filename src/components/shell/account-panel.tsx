@@ -16,6 +16,7 @@ import { AuthForm } from '../access/auth-form';
 import { CodeEntry } from '../access/code-entry';
 import { Action, Actions, Note } from '../ui';
 import { PanelFrame, PanelSection, panelWidth } from '../workspace-page';
+import { DeleteAccount, DeleteMemberDetails } from './delete-account';
 import { useAccountPanel } from './account-panel-state';
 
 // Who is using the app and which library they are in. Opened from the top bar on every page.
@@ -111,6 +112,8 @@ function AccountSettings() {
 
     {!auth.user && <PanelSection title="Library staff"><AuthForm disabled={disabled} run={leavePage} onDone={close} /></PanelSection>}
     <PanelSection title={auth.user ? 'Use an invite code' : member.session ? 'Join another club' : 'Use a code'}><CodeEntry run={go} /></PanelSection>
+    {auth.user ? <DeleteAccount disabled={disabled} run={leavePage} /> : <DeleteMemberDetails disabled={disabled} run={leavePage} />}
+    <PanelSection title="Privacy"><Actions><Action title="Privacy policy" disabled={disabled} onPress={() => go(() => router.navigate('/privacy'))} /></Actions></PanelSection>
     {message ? <Message accessibilityLiveRegion="polite">{message}</Message> : null}
     {saving && <Note>Wait for the change to finish saving first.</Note>}
   </>;

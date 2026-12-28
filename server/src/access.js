@@ -49,6 +49,32 @@ async function revokeAccess(client, serviceId, uid) {
   await client.query('DELETE FROM library_access WHERE library_service_id=$1 AND uid=$2', [serviceId, uid]);
 }
 
+// The libraries an account can open, and whether it is the only one that can.
+async function accountLibraries(client, uid) {
+  return (await client.query(`SELECT s.id,s.name,d.uid IS NOT NULL AS demo,
+    NOT EXISTS (SELECT 1 FROM library_access other WHERE other.library_service_id=s.id AND other.uid<>$1) AS sole
+    FROM library_services s JOIN library_access a ON a.library_service_id=s.id
+    LEFT JOIN demo_libraries d ON d.library_service_id=s.id WHERE a.uid=$1 ORDER BY demo,lower(s.name),s.id`, [uid])).rows;
+}
+// Every library that could mention an account. Those it was removed from still can, but their rows are
+// hidden until each library is selected, so only other people's demos are ruled out.
+async function librariesToClear(client, uid) {
+  return (await client.query(`SELECT s.id FROM library_services s LEFT JOIN demo_libraries d ON d.library_service_id=s.id
+    WHERE d.uid IS NULL OR d.uid=$1 ORDER BY s.id`, [uid])).rows.map((row) => row.id);
+}
+// Unlike revokeAccess, for an account that is being deleted. The caller handles the last account.
+async function removeAccess(client, serviceId, uid) {
+  await client.query('DELETE FROM library_access WHERE library_service_id=$1 AND uid=$2', [serviceId, uid]);
+}
+// What is left of a deleted account outside any one library.
+async function forgetAccount(client, uid) {
+  await client.query("DELETE FROM access_codes WHERE kind='staff' AND created_by=$1 AND used_at IS NULL", [uid]);
+  await client.query('UPDATE access_codes SET created_by=NULL WHERE created_by=$1', [uid]);
+  await client.query('UPDATE access_codes SET used_by=NULL WHERE used_by=$1', [uid]);
+  await client.query('UPDATE library_services SET created_by=NULL WHERE created_by=$1', [uid]);
+  await client.query('DELETE FROM demo_libraries WHERE uid=$1', [uid]);
+}
+
 // The code's row, or null when it is malformed, unknown, used or expired. lock holds it for redeeming.
 async function findCode(code, client = getPool(), { lock = false } = {}) {
   const normalised = normaliseCode(code);
@@ -116,7 +142,8 @@ async function endMemberSession(tokenHash) {
 }
 
 module.exports = {
-  normaliseCode, requireAccess, listLibraries, grantAccess, listAccess, revokeAccess, findCode, createStaffCode, useStaffCode,
+  normaliseCode, requireAccess, listLibraries, grantAccess, listAccess, revokeAccess,
+  accountLibraries, librariesToClear, removeAccess, forgetAccount, findCode, createStaffCode, useStaffCode,
   clubCode, clubCodes, createMemberSession, findMemberSession, endMemberSession,
   createGuest, findGuest, countGuests, expiredGuests,
 };

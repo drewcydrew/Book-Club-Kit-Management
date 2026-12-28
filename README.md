@@ -20,9 +20,15 @@ There are two ways in, and Home offers both.
 - Find a club's code on **Clubs** (open the club), or with **Share with members** in Schedule.
 - **Reset code** replaces it. The old code and link stop working, and everyone who joined with it has to join again. Their votes are kept, as long as they pick the same name.
 
+**Deleting an account.** Both are in **Account settings**, and can't be undone. `/delete-account` explains them publicly, for Google Play.
+
+- **Staff** choose **Delete account**, review what goes, and enter their password. It deletes their sign-in, their name in every library, their demo, and any library only they can open. Libraries with other staff are kept. To keep a library, invite a colleague first.
+- **Members** choose **Delete my details**, which deletes their name, memberships and votes in that library. Rankings a leader has finalised are kept.
+- The API deletes the data (`server/src/routes/account.js`), then the app deletes the Firebase sign-in, so account deletion must be allowed in Firebase under Authentication → Settings → User actions. If only that last step fails, the account is left empty and trying again finishes it.
+
 **Limits to know about:**
 
-- A club code is shared by the whole club, so anyone who has it can pick any member's name, including the leader's. They then see that person's other clubs in the same library.
+- A club code is shared by the whole club, so anyone who has it can pick any member's name, including the leader's. They then see that person's other clubs in the same library, and can change or delete that person's votes and details.
 - Codes are guessable only in theory (10 random characters, with attempts limited per address), but a leaked one works until it is reset.
 - Email addresses are sent a confirmation link, but confirming isn't required.
 
@@ -113,7 +119,7 @@ The legacy seed, import, enrichment, kit creation, reconciliation and schema-rep
 
 ## Configure Firebase sign-in
 
-Use a Firebase project with Email/Password authentication enabled and register a Firebase web app for its public configuration. To let new people sign up, allow account creation under Authentication → Settings → User actions. An account on its own opens nothing (see [Access](#access)), including accounts created through other apps in the same project. The app creates accounts and sends password-reset and confirmation emails; disable or delete accounts in Firebase.
+Use a Firebase project with Email/Password authentication enabled and register a Firebase web app for its public configuration. To let new people sign up, allow account creation under Authentication → Settings → User actions. An account on its own opens nothing (see [Access](#access)), including accounts created through other apps in the same project. The app creates accounts and sends password-reset and confirmation emails; people delete their own accounts in **Account settings**. Deleting one in Firebase instead leaves its data behind, including its libraries, so only do that to disable access in a hurry.
 
 Set `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID` and `EXPO_PUBLIC_FIREBASE_APP_ID` to the corresponding web app configuration values in the Expo environment. These values and `EXPO_PUBLIC_API_URL` are embedded in the app and are not secrets. Never put private credentials, passwords or service-account keys in these variables, the repository or chat.
 

@@ -1,10 +1,11 @@
 const express = require('express');
 const { randomUUID } = require('node:crypto');
 const access = require('../access');
-const { requireAccount } = require('../auth');
+const { requireAccount, requireMember } = require('../auth');
 const { withLibraryService, withTransaction } = require('../db');
 const { HttpError, object, text, boolean } = require('../http');
 const { rateLimit } = require('../rate-limit');
+const { deletePerson } = require('./users');
 const { id, one, transaction } = require('./workflow-util');
 
 const maxClubMembers = 200;
@@ -92,6 +93,15 @@ open.get('/member-session', async (req, res) => {
 });
 open.delete('/member-session', async (req, res) => {
   await access.endMemberSession(requireMemberSession(req).tokenHash);
+  res.status(204).end();
+});
+// Deletes the member themselves, with their votes. Every device signed in as them is signed out.
+open.delete('/member-session/person', async (req, res) => {
+  const { serviceId, personId } = requireMemberSession(req);
+  await withLibraryService(serviceId, () => transaction(async (c) => {
+    await requireMember(personId, c);
+    await deletePerson(c, personId);
+  }));
   res.status(204).end();
 });
 // Joins another club in the same library, as the person already signed in.

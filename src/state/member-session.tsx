@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Person } from '../domain/model';
-import { endGuestDemo, endMemberSession, joinClub, setApiDeviceSession, startGuestDemo, type LibraryService } from './api';
+import { deleteMemberDetails, endGuestDemo, endMemberSession, joinClub, setApiDeviceSession, startGuestDemo, type LibraryService } from './api';
 import { useAuth } from './auth';
 
 // This device signed in as a member, from a club code. It lasts until someone signs out or staff reset the code.
@@ -13,10 +13,13 @@ type MemberSessionState = {
   loading: boolean;
   // Why nobody is signed in, when that needs explaining. Home shows it.
   notice: string | null;
+  showNotice: (notice: string) => void;
   dismissNotice: () => void;
   // Returns whether there is voting to go to.
   join: (code: string, who: { personId: string } | { name: string }) => Promise<boolean>;
   signOut: () => Promise<void>;
+  // Deletes the member and their votes from the library, and signs them out.
+  deleteDetails: () => Promise<void>;
   startDemo: () => Promise<void>;
   // Deletes the guest's demo, and returns them to the welcome page.
   leaveDemo: () => Promise<void>;
@@ -98,6 +101,12 @@ export function MemberSessionProvider({ children }: { children: React.ReactNode 
     await remember(null);
     apply(null);
   }, [apply]);
+  const deleteDetails = useCallback(async () => {
+    // Unlike signing out, the session is kept if this fails, because it is needed to try again.
+    await deleteMemberDetails();
+    await remember(null);
+    apply(null);
+  }, [apply]);
   const startDemo = useCallback(async () => {
     const guest = await startGuestDemo();
     await remember({ guest });
@@ -112,11 +121,12 @@ export function MemberSessionProvider({ children }: { children: React.ReactNode 
     apply(null);
   }, [apply, device, loading, user]);
 
+  const showNotice = useCallback((next: string) => setNotice(keepNotice(next)), []);
   const dismissNotice = useCallback(() => setNotice(keepNotice(null)), []);
   const value = useMemo(() => ({
     session: device && 'session' in device ? device.session : null, guest: device && 'guest' in device ? device.guest : null,
-    loading, notice, dismissNotice, join, signOut: leave, startDemo, leaveDemo: leave,
-  }), [device, loading, notice, dismissNotice, join, leave, startDemo]);
+    loading, notice, showNotice, dismissNotice, join, signOut: leave, deleteDetails, startDemo, leaveDemo: leave,
+  }), [device, loading, notice, showNotice, dismissNotice, join, leave, deleteDetails, startDemo]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

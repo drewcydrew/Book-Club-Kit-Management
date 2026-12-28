@@ -4,7 +4,7 @@ import { deleteLibraryService, loadLibraryServices, openDemoLibrary, restartDemo
 import { useAuth } from './auth';
 import { useMemberSession } from './member-session';
 
-const storageKey = 'selected-library-service';
+export const libraryStorageKey = 'selected-library-service';
 type LibraryContext = {
   // The libraries this account can open, the one a member has joined, or a guest's demo.
   services: LibraryService[];
@@ -49,11 +49,11 @@ export function LibraryServiceProvider({ children }: { children: React.ReactNode
     setApiLibraryService(id);
     selectedRef.current = id;
     setSelectedId(id);
-    await (id ? AsyncStorage.setItem(storageKey, id) : AsyncStorage.removeItem(storageKey))
+    await (id ? AsyncStorage.setItem(libraryStorageKey, id) : AsyncStorage.removeItem(libraryStorageKey))
       .catch((reason: unknown) => console.error('Unable to remember the library:', reason));
   }, []);
   const load = useCallback(async () => {
-    const [next, stored] = await Promise.all([loadLibraryServices(), AsyncStorage.getItem(storageKey).catch(() => null)]);
+    const [next, stored] = await Promise.all([loadLibraryServices(), AsyncStorage.getItem(libraryStorageKey).catch(() => null)]);
     return { next, id: ([selectedRef.current, stored].find((id) => next.some((service) => service.id === id)) ?? next[0]?.id) ?? '' };
   }, []);
   const refresh = useCallback(async () => {

@@ -1,9 +1,9 @@
 import {
-  createUserWithEmailAndPassword, onIdTokenChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile, type User,
+  createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onIdTokenChanged, reauthenticateWithCredential, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile, type User,
 } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { setApiAuthentication } from './api';
+import { deleteAccountData, setApiAuthentication } from './api';
 import { createAuth } from './firebase-client';
 
 type AuthState = {
@@ -15,6 +15,8 @@ type AuthState = {
   signUp: (name: string, email: string, password: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
+  // Deletes the account's data, the libraries named, then the sign-in.
+  deleteAccount: (password: string, deleteLibraries: string[]) => Promise<void>;
 };
 
 const messages: Record<string, string> = {
@@ -127,6 +129,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!setup.auth) throw new Error('Firebase sign-in is unavailable.');
       await signOut(setup.auth);
       setError(null);
+    },
+    deleteAccount: async (password, deleteLibraries) => {
+      const current = setup.auth?.currentUser;
+      if (!current?.email) throw new Error('Sign in again to delete your account.');
+      setError(null);
+      await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, password)).catch((reason: unknown) => {
+        throw reason instanceof FirebaseError && ['auth/invalid-credential', 'auth/wrong-password'].includes(reason.code) ? new Error('The password isn’t right.') : readable(reason);
+      });
+      // The API checks how recently the token's owner signed in.
+      await current.getIdToken(true).catch((reason: unknown) => { throw readable(reason); });
+      await deleteAccountData(deleteLibraries);
+      // Last, because the steps above need it.
+      try { await deleteUser(current); }
+      catch (reason) {
+        console.error('Unable to delete the sign-in:', reason instanceof FirebaseError ? reason.code : reason);
+        const failure = 'Your details were deleted, but your sign-in wasn’t. Try again. If it keeps happening, contact us using the address in the privacy policy.';
+        // Kept here as well, because the account panel restarts once the libraries are gone.
+        setError(failure);
+        throw new Error(failure);
+      }
     },
   }), [user, loading, error, observerFailed, setup]);
   return <Context.Provider value={value}>{children}</Context.Provider>;

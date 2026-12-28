@@ -29,6 +29,9 @@ export type SetupDraft = {
   plan: SetupPlan;
 };
 
+// Where an account's unfinished setup is kept on this device.
+export const setupStorageKey = (uid: string) => `library-setup:${uid}`;
+
 export const setupSteps = ['Your library', 'Books', 'Clubs', 'Dates and voting', 'Review'] as const;
 
 // The same limits as server/src/routes/library-services.js.

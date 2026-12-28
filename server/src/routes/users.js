@@ -25,6 +25,14 @@ async function protectUserReferences(c, personId) {
     throw new HttpError(409, 'Cannot delete user: remove their club memberships first.');
   }
 }
+// Someone deleting themselves, so their votes go too. Rankings already finalised stay: they name nobody.
+async function deletePerson(c, personId) {
+  await c.query('DELETE FROM ballot_marks WHERE person_id=$1', [personId]);
+  await c.query('DELETE FROM ballots WHERE person_id=$1', [personId]);
+  const clubs = (await c.query('DELETE FROM memberships WHERE person_id=$1 RETURNING club_id', [personId])).rows;
+  for (const { club_id: clubId } of clubs) await incrementClubVersion(c, clubId);
+  await c.query('DELETE FROM people WHERE id=$1', [personId]);
+}
 async function protectMembershipBallots(c, clubId, retainedPersonIds) {
   const result = await c.query('SELECT 1 FROM ballots WHERE club_id=$1 AND NOT (person_id=ANY($2::text[])) LIMIT 1', [clubId, retainedPersonIds]);
   if (result.rowCount) throw new HttpError(409, 'Cannot remove membership: saved preferences (ballots) exist for this member and club.');
@@ -151,4 +159,4 @@ router.put('/clubs/:clubId/leader', async (req,res) => {
   });
   res.json({revision:next});
 });
-module.exports = router;
+module.exports = Object.assign(router, { deletePerson });

@@ -32,8 +32,8 @@ const staffOnlyRoutes = ['/catalog', '/clubs', '/cycles', '/circulation', '/admi
 // Reachable before a library is open, and they load nothing from one.
 const openRoutes = ['/join', '/setup'];
 
-// Public pages anyone can open by address: the About page and the privacy policy.
-const publicPages = ['/about', '/privacy'];
+// Public pages anyone can open by address: the About page, the privacy policy and how to delete an account.
+const publicPages = ['/about', '/privacy', '/delete-account'];
 
 // The page last shown, kept above everything that restarts with the identity or library.
 const LastAddress = createContext<React.RefObject<string | null>>({ current: null });

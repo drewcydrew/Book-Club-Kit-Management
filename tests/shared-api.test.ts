@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seed } from '../src/domain/seed';
 import {
-  activatePlan, ApiError, createPlan, duplicatePlan, openVoting, previewActivation, savePlan, validateDraft, deleteClub, deleteCycle, deleteUser, finalizeRanking, loadLeaderReview, loadShared, loadUsers, loadView, previewClubDeletion, saveBallot, saveEvent,
+  activatePlan, ApiError, createPlan, duplicatePlan, openVoting, previewActivation, savePlan, validateDraft, deleteClub, deleteCycle, deleteUser, deleteAccountData, deleteMemberDetails, loadAccountDeletion, finalizeRanking, loadLeaderReview, loadShared, loadUsers, loadView, previewClubDeletion, saveBallot, saveEvent,
   saveHistory, saveMemberships, saveSchedule, saveSettings, saveUser, previewKitLabelDeletion, setApiAuthentication, setApiLibraryService, setApiDeviceSession,
 } from '../src/state/api';
 
@@ -372,5 +372,30 @@ test('shared user, membership, cycle, settings, history and circulation APIs use
     globalThis.fetch = oldFetch;
     if (oldUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL;
     else process.env.EXPO_PUBLIC_API_URL = oldUrl;
+  }
+});
+
+test('account deletion checks the preview and names the libraries that go', async () => {
+  const oldUrl = process.env.EXPO_PUBLIC_API_URL;
+  const oldFetch = globalThis.fetch;
+  process.env.EXPO_PUBLIC_API_URL = 'https://demo.example';
+  const sent: unknown[] = [];
+  let answer: unknown = { libraries: [{ id: 'one', name: 'One', demo: false, outcome: 'delete' }] };
+  globalThis.fetch = async (input, init) => {
+    sent.push([init?.method, new URL(String(input)).pathname, init?.body ? JSON.parse(String(init.body)) : null]);
+    return init?.method === 'DELETE' ? new Response(null, { status: 204 }) : new Response(JSON.stringify(answer));
+  };
+  try {
+    assert.deepEqual((await loadAccountDeletion()).map((item) => item.outcome), ['delete']);
+    for (answer of [[], {}, { libraries: [{ id: 'one', name: 'One', demo: false, outcome: 'keep' }] }, { libraries: [{ id: 'one', name: 'One', outcome: 'leave' }] }]) {
+      await assert.rejects(loadAccountDeletion(), /invalid account deletion/);
+    }
+    sent.length = 0;
+    await deleteAccountData(['one']);
+    await deleteMemberDetails();
+    assert.deepEqual(sent, [['DELETE', '/api/account', { acknowledge: true, deleteLibraries: ['one'] }], ['DELETE', '/api/member-session/person', null]]);
+  } finally {
+    globalThis.fetch = oldFetch;
+    if (oldUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL; else process.env.EXPO_PUBLIC_API_URL = oldUrl;
   }
 });

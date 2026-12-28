@@ -1,9 +1,9 @@
 // The privacy policy shown at /privacy and linked from the app store listings. Edit the wording here; the page in
-// src/app/privacy.tsx only lays it out. Update `effectiveDate` whenever the policy changes.
+// src/components/privacy/policy-page.tsx only lays it out. Update `effectiveDate` whenever the policy changes.
 
 export const operator = 'Convivial Technologies Pty Ltd';
 export const contactEmail = 'andrewj@convivialtech.com.au';
-export const effectiveDate = '23 December 2026';
+export const effectiveDate = '29 December 2026';
 
 const mail = { text: contactEmail, href: `mailto:${contactEmail}` };
 
@@ -76,7 +76,9 @@ export const sections: Section[] = [
     heading: 'Keeping and deleting information',
     paragraphs: [
       'We keep a library\'s information while the library uses Book Club Paradise. Library staff can remove people, clubs and other records at any time. When a library stops using the service, we delete its information on request.',
-      ['To delete your staff account, email ', mail, ' from the address you sign in with. To have your details removed as a book club member, ask your library or contact us.'],
+      'Library staff can delete their account at any time in Account settings. This deletes their sign-in, email address and name, and any library that only they can open. Libraries that other staff can open are kept, with the account removed from them.',
+      'Book club members can delete their name, club memberships and votes in Account settings, or ask their library to. A final book ranking the club had already agreed is kept, and does not name them.',
+      ['Deleted information can remain in our database backups until those backups expire. ', { text: 'How to delete your account', href: '/delete-account' }, ' has the steps, and what to do if you can\'t sign in.'],
       'The demonstration library contains fictional clubs and members.',
     ],
   },

@@ -45,6 +45,7 @@ const memberRoutes = {
   ],
   DELETE: [
     /^\/member-session$/i,
+    /^\/member-session\/person$/i,
     /^\/users\/(?<person>[^/]+)\/clubs\/[^/]+$/i,
   ],
 };
