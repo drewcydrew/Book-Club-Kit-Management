@@ -3,7 +3,7 @@
 
 export const operator = 'Convivial Technologies Pty Ltd';
 export const contactEmail = 'andrewj@convivialtech.com.au';
-export const effectiveDate = '29 December 2026';
+export const effectiveDate = '31 December 2026';
 
 const mail = { text: contactEmail, href: `mailto:${contactEmail}` };
 
@@ -86,6 +86,12 @@ export const sections: Section[] = [
     heading: 'Access and correction',
     paragraphs: [
       ['You can ask to see or correct the personal information we hold about you by emailing ', mail, '. Your library may also be able to correct member records directly. We will respond within 30 days.'],
+    ],
+  },
+  {
+    heading: 'Reporting a concern',
+    paragraphs: [
+      ['Names that members enter can be seen by other members of their club. To report an offensive name or other content, use Report a concern in Account settings or email ', mail, '. We will respond within 2 business days. Library staff can remove a member and block them from rejoining with their old club code.'],
     ],
   },
   {

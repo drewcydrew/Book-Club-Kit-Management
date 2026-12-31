@@ -6,7 +6,7 @@ import { fetchIsbnCover } from '../state/api';
 
 const fontAsset = require('@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf');
 const boldFontAsset = require('@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf');
-const logoAsset = require('../../assets/Hume Libraries Logo - White Background.png');
+const logoAsset = require('../../assets/library-logo.png');
 export const xlsxType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const maxCoverBytes = 5 * 1024 * 1024;
 

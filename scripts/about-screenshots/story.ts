@@ -529,8 +529,8 @@ async function main() {
     const built = chapter.data();
     // Covers must be https for the compact PDF, so they come from a placeholder host answered from the local cache.
     for (const title of built.shared.titles) title.coverUrl = `https://${coverHost}/${title.isbn}.jpg`;
-    // The printed schedules carry a real library's logo. The library in the video is made up, and the app prints without a logo it can't load.
-    const server = await serve(createLiveApi(built), /Hume Libraries Logo/);
+    // The printed schedules carry a generic library logo. The app prints without a logo it can't load, which leaves these plainer.
+    const server = await serve(createLiveApi(built), /library-logo/);
     // The graphics card keeps frames coming quickly at twice the app's size.
     const chrome = launchChrome('story-profile', ['--use-angle=d3d11', '--enable-gpu-rasterization']);
     let client: Client | undefined;

@@ -12,6 +12,7 @@ const views = {
   phone: { width: 414, height: 896 },
   slate: { width: 1194, height: 834 }, // a tablet held sideways
   broad: { width: 1376, height: 1032 }, // a large tablet held sideways: wide enough for the two-column member pages
+  tablet: { width: 1032, height: 1376 }, // a 13-inch iPad held upright, the size of the App Store screenshots
   desk: { width: 1600, height: 1000 }, // a desktop monitor
 };
 export type View = keyof typeof views;

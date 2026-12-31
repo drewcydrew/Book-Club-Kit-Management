@@ -1,0 +1,4 @@
+# Large, and rebuilt by scripts/about-screenshots/review-story.ts
+*.mp4
+*.mov
+draft-*.json

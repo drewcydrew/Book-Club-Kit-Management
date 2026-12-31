@@ -186,8 +186,8 @@ async function main() {
   const onlyDevice = option('device') as Device | undefined;
   if (!process.argv.includes('--skip-build')) buildExport();
   let api: ReturnType<typeof createLiveApi> = createLiveApi(build(true));
-  // The printed schedules carry a real library's logo; the library here is made up, and the app prints without a logo it can't load.
-  const server = await serve((request, response, pathname) => api(request, response, pathname), /Hume Libraries Logo/);
+  // The printed schedules carry a generic library logo. The app prints without a logo it can't load, which leaves these plainer.
+  const server = await serve((request, response, pathname) => api(request, response, pathname), /library-logo/);
   const chrome = launchChrome('store-profile');
   const failures: string[] = [];
   try {

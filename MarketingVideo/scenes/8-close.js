@@ -25,6 +25,6 @@ scenes.close = (t, { dur, screens: shots = {}, K = {} }) => {
     + kitBag(PEOPLE.coral.colour, R + s * 84, feet - s * 150 - jump, { scale: 0.8 * b(1), rot: 5, opacity: b(1) })
   const pop = settle(span(t, 0.24, 0.8)), pill_ = span(t, K.address, K.address + 0.45)
   return group(svg(art + layerG('extras', pulses + sheet)), pass(t, dur, { exit: false })) + logoTile(960, 130, 150, { scale: 0.6 + 0.4 * pop, opacity: Math.min(1, pop * 2) })
-    + headline('A clear, fair schedule, *ready to hand out.*', { y: 902, size: 70, opacity: ease(span(t, 0.7, 1.3)), band: false })
+    + headline('The better way *you’ve been waiting for.*', { y: 902, size: 70, opacity: ease(span(t, 0.7, 1.3)), band: false })
     + pill('bookclubparadise.app', 1008, { opacity: Math.min(1, pill_ * 3), scale: 0.9 + 0.1 * settle(pill_) })
 }

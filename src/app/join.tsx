@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { AuthForm } from '../components/access/auth-form';
 import { CodeEntry } from '../components/access/code-entry';
 import { Message } from '../components/message';
+import { ReportConcern } from '../components/report-concern';
 import { Spinner } from '../components/spinner';
 import { Text } from '../components/text';
 import { Action, Actions, Card, Field, Label, Note, useUiStyles } from '../components/ui';
@@ -98,7 +99,7 @@ function ClubCode({ code, preview }: { code: string; preview: Extract<CodePrevie
     </Actions>
     {problem}
   </Card>;
-  return <Card>{title}
+  return <><Card>{title}
     {session && <Note>{`Joining signs this device out of ${session.service.name}.`}</Note>}
     {preview.members.length > 0 && <>
       <Label>Is your name here?</Label>
@@ -108,5 +109,7 @@ function ClubCode({ code, preview }: { code: string; preview: Extract<CodePrevie
     <Note>Other members of this club and your library can see the name you use.</Note>
     <Action tone="primary" title={busy ? 'Joining...' : `Join ${preview.club}`} disabled={busy || !name.trim()} onPress={() => enter({ name: name.trim() })} />
     {problem}
-  </Card>;
+  </Card>
+    <Card><ReportConcern library={preview.library} club={preview.club} /></Card>
+  </>;
 }

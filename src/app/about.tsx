@@ -2,7 +2,7 @@ import { useFonts } from 'expo-font';
 import React, { useRef } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Benefits, ClosingCta, Features, Footer, Header, Hero, Partner, Story } from '../components/about/sections';
+import { Benefits, ClosingCta, Features, Footer, Header, Hero, Story } from '../components/about/sections';
 import { useDocumentMeta } from '../components/about/document-meta';
 import { colors, fontFiles, useAboutLayout } from '../components/about/theme';
 
@@ -23,7 +23,6 @@ export default function About() {
       <Benefits layout={layout} />
       <Story layout={layout} />
       <Features layout={layout} onLayout={(y) => { featuresTop.current = y; }} />
-      <Partner layout={layout} />
       <ClosingCta layout={layout} />
       <Footer layout={layout} />
     </ScrollView>

@@ -1,14 +1,15 @@
 // Scene 1, "Questions": every club has a question, and the spreadsheet can't answer them; then the sheet folds up
-// into the app, and the librarian holds one clear schedule. Times come from timeline.json (K: flip, logo, page, hop).
+// into the app, and the librarian holds one clear schedule, with the same schedule in the app on a phone beside it.
+// Times come from timeline.json (K: flip, logo, page, phone, hop).
 const QUESTIONS = ['Why did they get it first?', "Where's our kit?", 'When do we meet?', "Didn't we read this?", 'Who has it now?']
-scenes.opening = (t, { dur, K = {} }) => {
+scenes.opening = (t, { dur, screens: shots = {}, K = {} }) => {
   // ---- the problem: questions pile up around a spreadsheet, and its cells turn red
   const sheet = [1270, 440], logo = [960, 150], feet = 850
   const off = span(t, K.flip, K.flip + 0.5), gone = off * off
   const tints = [PAL.teal, PAL.coral, PAL.pink, '#8f6fd6', '#4fb3c9']
   const spots = [[-330, -250], [230, -290], [-420, 20], [330, -40], [-120, 250]]
   const starts = [[-300, 200], [2200, 60], [-300, 700], [2200, 500], [900, 1200]]
-  let asks = '', ticks = '', red = 0
+  let asks = '', red = 0
   spots.forEach((spot, k) => {                                                // a question every 0.6 s, each turning more cells red
     const land = 0.7 + k * 0.6, f = span(t, land - 0.5, land), at = [sheet[0] + spot[0], sheet[1] + spot[1]]
     if (f <= 0) return
@@ -31,15 +32,13 @@ scenes.opening = (t, { dur, K = {} }) => {
   const librarian = a <= 0 ? '' : `<g transform="translate(${slide.toFixed(2)} 0)" opacity="${a.toFixed(3)}">` + shadow(X + 10, feet + 4, 150)
     + person('gold', { x: X, y: feet, scale: 1.3, lean: 2, hop, nod: -12 * got + 6 * glance(t, K.hop + 0.4, 1.2), near: [lerp(70, 150, got), lerp(-230, -300, got)], far: [lerp(40, 120, got), lerp(-220, -250, got)] }) + '</g>'
   const sheetOut = down <= 0 ? '' : pdfPage(0, at[0], at[1] - hop * 0.5, { scale: lerp(0.15, 1, settle(down)), rot: lerp(-16, 3, down), opacity: Math.min(1, down * 4), h: 540 })
-  // each question, answered
-  QUESTIONS.forEach((q, k) => {
-    const on = K.page + 0.25 + k * 0.16, f = settle(span(t, on, on + 0.35))
-    if (f > 0) ticks += mark('tick', 1420, 300 + k * 92, { scale: 0.95 * f }) + `<text x="1464" y="${311 + k * 92}" font-family="Atkinson Hyperlegible Next" font-weight="700" font-size="32" fill="#fff" opacity="${Math.min(1, f).toFixed(3)}">${q}</text>`
-  })
+  // the same schedule, in the app on a phone
+  const ph = { x: 1440, y: 262, scale: 0.6 }, up = settle(span(t, K.phone, K.phone + 0.5))
+  const phone = up <= 0 ? '' : group(device('phone', 'phone', { ...ph, glow: PAL.teal, src: shots.phone }), { opacity: Math.min(1, up * 3), dy: (1 - Math.min(1, up)) * 70 - hop * 0.3 })
   const pop = settle(span(t, K.logo, K.logo + 0.5)), swap = ease(span(t, K.flip - 0.3, K.flip))
   return group(svg(staff), { opacity: Math.min(ease(t / 0.5), 1 - off), dx: -PUSH * gone })
     + group(svg(page_ + asks), { opacity: ease(t / 0.5) })
-    + group(svg(librarian + layerG('extras', sheetOut + ticks)) + logoTile(logo[0], logo[1], 170, { scale: 0.6 + 0.4 * pop, opacity: Math.min(1, pop * 2) }), pass(t, dur, { enter: false }))
-    + headline('Every club has a question. *One spreadsheet.*', { opacity: Math.min(ease(span(t, 0.4, 1.0)), 1 - swap), bandOpacity: ease(t / 0.6) })
-    + headline('Or a schedule *you can stand behind.*', { opacity: Math.min(ease(span(t, K.flip + 0.1, K.flip + 0.5)), span(dur - t, 0, 0.25)), band: false })
+    + group(svg(librarian + layerG('extras', sheetOut)) + phone + logoTile(logo[0], logo[1], 170, { scale: 0.6 + 0.4 * pop, opacity: Math.min(1, pop * 2) }), pass(t, dur, { enter: false }))
+    + headline('Managing book clubs. *One complicated spreadsheet?*', { opacity: Math.min(ease(span(t, 0.4, 1.0)), 1 - swap), bandOpacity: ease(t / 0.6) })
+    + headline('Or a clear, fair schedule *you can stand behind.*', { opacity: Math.min(ease(span(t, K.flip + 0.1, K.flip + 0.5)), span(dur - t, 0, 0.25)), band: false })
 }

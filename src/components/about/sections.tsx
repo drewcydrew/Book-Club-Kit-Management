@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import type { StyleProp, TextStyle } from 'react-native';
 import { ArrowLink, Pill } from './controls';
-import { benefits, features, hume, promoVideo, screenshots, steps } from './content';
+import { benefits, features, promoVideo, screenshots, steps } from './content';
 import { Icon } from './icons';
 import { BrowserFrame, PhonePanel, VideoCard } from './media';
 import { colors, fonts, heroBackground, useAboutLayout } from './theme';
@@ -124,15 +124,6 @@ export function Features({ layout, onLayout }: { layout: Layout; onLayout: (y: n
   </View>;
 }
 
-export function Partner({ layout }: { layout: Layout }) {
-  return <Container gutter={layout.gutter}>
-    <View style={styles.partner}>
-      <Text style={styles.partnerHeading}>{hume.line}</Text>
-      <Image source={hume.logo} accessibilityLabel="Hume Libraries" resizeMode="contain" style={{ width: logoHeight * hume.logoRatio, height: logoHeight }} />
-    </View>
-  </Container>;
-}
-
 export function ClosingCta({ layout }: { layout: Layout }) {
   return <Container gutter={layout.gutter}>
     <View style={[styles.cta, layout.narrow && styles.ctaSmall]}>
@@ -158,8 +149,6 @@ export function Footer({ layout }: { layout: Layout }) {
 }
 
 const contentWidth = 1280;
-// Asset images default to their natural size, so the logo's box is set explicitly.
-const logoHeight = 60;
 
 const styles = StyleSheet.create({
   container: { width: '100%', alignSelf: 'center' },
@@ -233,9 +222,6 @@ const styles = StyleSheet.create({
   featureTitle: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 33, color: colors.heading, marginBottom: 14 },
   featureTitleSmall: { fontSize: 22, lineHeight: 28 },
   featureText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 27, color: colors.muted, maxWidth: 540, marginBottom: 12 },
-
-  partner: { alignItems: 'center', gap: 14, paddingVertical: 44, borderTopWidth: 1, borderTopColor: colors.border },
-  partnerHeading: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.muted, textAlign: 'center' },
 
   cta: { alignItems: 'center', gap: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 28, paddingVertical: 52, marginBottom: 56 },
   ctaSmall: { paddingHorizontal: 20, paddingVertical: 36 },

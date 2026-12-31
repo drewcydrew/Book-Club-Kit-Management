@@ -25,7 +25,7 @@ def probe(path, entry):
 bar = Fraction(240, timeline['bpm'])
 total = round(sum(s['bars'] for s in timeline['scenes']) * bar * FPS)
 print(f'Film: {len(timeline["scenes"])} scenes, {total} frames, {total / FPS:.2f} s')
-if not 90 <= total / FPS <= 120: bad(f'the film is {total / FPS:.2f} s, outside 90 to 120 s')
+if not 80 <= total / FPS <= 120: bad(f'the film is {total / FPS:.2f} s, outside 80 to 120 s')
 
 # The beat: every keyed action (a tap in a recording, or a timed moment of the animation) lands on a beat of the
 # music, to within a frame, and no recording is sped up or slowed down by more than it can take.

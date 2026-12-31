@@ -50,6 +50,6 @@ scenes.publish = (t, { dur, screens: shots = {}, segs = {}, K = {} }) => {
     + group(svg(pulses + members), { opacity: leave.opacity, dx: leave.dx })
     + group(svg(layerG('extras', pages)), { opacity: leave.opacity, dx: leave.dx })
     + steps(3, 1 - span(t, dur - 0.4, dur))
-    + headline('Publish, and *every member knows.*', { opacity: Math.min(wordsIn(t, dur), 1 - swap) })
+    + headline('Publish, and every member *can see instantly.*', { opacity: Math.min(wordsIn(t, dur), 1 - swap) })
     + headline('Export a page to print *for every club.*', { opacity: Math.min(ease(span(t, K.pdf + 0.05, K.pdf + 0.45)), span(dur - t, 0, 0.25)), band: false })
 }

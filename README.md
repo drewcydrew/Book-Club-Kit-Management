@@ -26,6 +26,11 @@ There are two ways in, and Home offers both.
 - **Members** choose **Delete my details**, which deletes their name, memberships and votes in that library. Rankings a leader has finalised are kept.
 - The API deletes the data (`server/src/routes/account.js`), then the app deletes the Firebase sign-in, so account deletion must be allowed in Firebase under Authentication → Settings → User actions. If only that last step fails, the account is left empty and trying again finishes it.
 
+**Reporting and blocking.** App stores require both, because club members can see each other's names.
+
+- **Report a concern** is in Account settings and on the page where members pick their name. It starts an email to the contact address in `src/components/privacy/content.ts`, and promises a response within 2 business days, so someone has to watch that inbox.
+- **Remove and block**, under **Members and staff** on Admin, deletes a member with their votes and signs them out. It also resets the codes of their clubs, so everyone else in those clubs has to join again with the new code. Their votes are kept. A blocked person who gets a new code from someone can still join under another name, because members have no account. **Delete** still refuses anyone who has voted.
+
 **Limits to know about:**
 
 - A club code is shared by the whole club, so anyone who has it can pick any member's name, including the leader's. They then see that person's other clubs in the same library, and can change or delete that person's votes and details.
@@ -442,7 +447,7 @@ Increasing the turnaround buffer is rejected if it would make existing assignmen
 
 Share **https://bookclubparadise.app/about** to introduce Book Club Paradise to library staff. It is an advertising page in the style of the sister product's site (https://collectionparadise.com.au): a hero, the reasons to use the app, feature sections with product screenshots, and **Try app** links that open the existing Home page at **https://bookclubparadise.app/**. It needs no sign-in or library selection, makes no API or Firebase requests, and renders outside the app's providers (see the `/about` check in `src/app/_layout.tsx`). Its sections and copy live in `src/components/about/`; the route itself is `src/app/about.tsx`.
 
-The page loads DM Sans and Source Serif 4 (from `@expo-google-fonts`) only on `/about`, and shows the wording "Developed with Hume Libraries" with the Hume logo. Confirm that wording and logo use with Hume Libraries; it is the `hume` entry in `src/components/about/content.ts`.
+The page loads DM Sans and Source Serif 4 (from `@expo-google-fonts`) only on `/about`.
 
 **Try app** opens Home, where visitors create an account or enter a code. See [Access](#access).
 
@@ -592,6 +597,10 @@ Keep the full-size render out of `public/`, since everything there is deployed w
 ```powershell
 node --import tsx scripts/about-screenshots/demo-story.ts --fresh
 ```
+
+### App Review pack
+
+`AppReview/` has the reply to Apple's questions, a checklist to finish before sending it, and a guide to filming the recording on an iPad. `scripts/about-screenshots/review-story.ts` records a rehearsal of it.
 
 ## Deploy the backend to Render
 

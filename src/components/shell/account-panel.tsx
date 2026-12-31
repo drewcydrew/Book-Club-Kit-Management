@@ -11,6 +11,7 @@ import { useHasRail } from '../../theme/layout';
 import { makeStyles } from '../../theme/make-styles';
 import { Message } from '../message';
 import { useNavigationGuard } from '../navigation-guard';
+import { ReportConcern } from '../report-concern';
 import { Text } from '../text';
 import { AuthForm } from '../access/auth-form';
 import { CodeEntry } from '../access/code-entry';
@@ -113,6 +114,7 @@ function AccountSettings() {
     {!auth.user && <PanelSection title="Library staff"><AuthForm disabled={disabled} run={leavePage} onDone={close} /></PanelSection>}
     <PanelSection title={auth.user ? 'Use an invite code' : member.session ? 'Join another club' : 'Use a code'}><CodeEntry run={go} /></PanelSection>
     {auth.user ? <DeleteAccount disabled={disabled} run={leavePage} /> : <DeleteMemberDetails disabled={disabled} run={leavePage} />}
+    <PanelSection title="Report a concern"><ReportConcern library={library.service?.name} /></PanelSection>
     <PanelSection title="Privacy"><Actions><Action title="Privacy policy" disabled={disabled} onPress={() => go(() => router.navigate('/privacy'))} /></Actions></PanelSection>
     {message ? <Message accessibilityLiveRegion="polite">{message}</Message> : null}
     {saving && <Note>Wait for the change to finish saving first.</Note>}

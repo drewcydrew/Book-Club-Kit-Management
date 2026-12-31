@@ -42,13 +42,6 @@ export const screenshots = {
   },
 } satisfies Record<string, Screenshot>;
 
-export const hume = {
-  logo: require('../../../assets/Hume Libraries Logo - White Background.png'),
-  logoRatio: 3171 / 1086,
-  // Wording needs the library's approval before it goes live.
-  line: 'Developed with Hume Libraries',
-};
-
 export const benefits = [
   { icon: 'ranking', title: 'Ranked choices', text: 'Every club ranks the books it wants to read, so schedules start from real preferences.' },
   { icon: 'kit', title: 'Kit availability', text: 'Schedules respect copies, loan dates and turnaround, so a kit is never double-booked.' },

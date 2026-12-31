@@ -4,6 +4,7 @@ const { getPool } = require('../db');
 const { HttpError, object, text, boolean } = require('../http');
 const { id, list, unique, expected, transaction, one, stale } = require('./workflow-util');
 const { requireMember } = require('../auth');
+const access = require('../access');
 const router = express.Router();
 const person = 'id,name,role,revision';
 function validate(body) {
@@ -69,6 +70,21 @@ router.delete('/users/:id', async (req, res) => {
     await c.query('DELETE FROM people WHERE id=$1', [req.params.id]);
   });
   res.status(204).end();
+});
+// Removes a member for good, votes and all, and replaces every code they could come back with.
+router.post('/users/:id/block', async (req, res) => {
+  const rev = expected(object(req.body).revision); const personId = id(req.params.id);
+  const clubIds = await transaction(async (c) => {
+    const row = await one(c, 'SELECT revision,role FROM people WHERE id=$1 FOR UPDATE', [personId], 'User'); stale(row.revision, rev);
+    if (row.role !== 'member') throw new HttpError(409, 'Only members can be blocked. Remove staff under People with access.');
+    // Only codes already in use, so blocking someone in a guest's demo doesn't make one.
+    const codes = (await c.query(`SELECT club_id FROM access_codes WHERE kind='club' AND library_service_id=$2 AND (club_id IN (SELECT club_id FROM memberships WHERE person_id=$1)
+      OR code_hash IN (SELECT code_hash FROM member_sessions WHERE person_id=$1)) ORDER BY club_id`, [personId, req.serviceId])).rows;
+    await deletePerson(c, personId);
+    for (const { club_id: clubId } of codes) await access.clubCode(c, { serviceId: req.serviceId, clubId, createdBy: req.auth.uid, reset: true });
+    return codes.map((item) => item.club_id);
+  });
+  res.json({ clubIds });
 });
 router.put('/clubs/:clubId/memberships', async (req, res) => {
   const b = object(req.body); const rev = expected(b.revision, true);

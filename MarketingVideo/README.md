@@ -1,6 +1,6 @@
 # Book Club Paradise marketing video
 
-A 1 min 44 s film for people who have never seen the app: a librarian leaves the book club spreadsheet behind, and in four steps (Define, Gather, Generate, Publish) ends with a clear schedule to hand out. Drawn people use the app, and real recordings of it play inside their devices. 1920 × 1080, 25 fps, cut to the promo song (125 BPM). No voice-over.
+A 1 min 26 s film for people who have never seen the app: a librarian leaves the book club spreadsheet behind, and in four steps (Define, Gather, Generate, Publish) ends with a clear schedule to hand out. Drawn people use the app, and real recordings of it play inside their devices. 1920 × 1080, 25 fps, cut to the promo song (125 BPM). No voice-over.
 
 It follows the Collection Paradise marketing video (`C:\CollectionParadise\MarketingVideo`): the same engine, drawing kit, fonts and look.
 

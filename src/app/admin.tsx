@@ -10,7 +10,7 @@ import { Action, Actions, Card, Field, Label, Note, Page } from '../components/u
 import { id } from '../domain/logic';
 import type { Library, Person, Role } from '../domain/model';
 import type { PickerOption } from '../domain/search';
-import { deleteUser, previewLibraryServiceDeletion, saveSettings, saveUser, type ServiceDeletionPreview } from '../state/api';
+import { blockUser, deleteUser, previewLibraryServiceDeletion, saveSettings, saveUser, type ServiceDeletionPreview } from '../state/api';
 import { useShared, useSharedStatus } from '../state/shared';
 import { useStore } from '../state/store';
 import { ScreenGate } from '../components/screen-gate';
@@ -42,6 +42,9 @@ function AdminContent() {
   const [userRole, setUserRole] = useState<Role>('member');
   const [editing, setEditing] = useState<Person | null>(null);
   const [deleting, setDeleting] = useState<Person | null>(null);
+  const [blocking, setBlocking] = useState<Person | null>(null);
+  // Shown beside the buttons, because the page's own message is a long way below them.
+  const [blockResult, setBlockResult] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
   const [message, setMessage] = useState('');
   const [managedId, setManagedId] = useState('');
   const person = data.people.find((p) => p.id === data.selectedPersonId);
@@ -131,6 +134,18 @@ function AdminContent() {
       .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Unable to delete user.'));
   }
 
+  function blockPerson(value: Person) {
+    setBlockResult(null);
+    void shared.mutate(() => blockUser(value.id, value.revision))
+      .then((clubIds) => {
+        setBlocking(null);
+        setManagedId('');
+        const names = data.clubs.filter((club) => clubIds.includes(club.id)).map((club) => club.name).join(', ');
+        setBlockResult({ tone: 'success', text: `${value.name} was removed and blocked.${names ? ` Send the new code to the other members of ${names}. It’s in Clubs.` : ''}` });
+      })
+      .catch((error: unknown) => setBlockResult({ tone: 'error', text: error instanceof Error ? error.message : 'Unable to block this member.' }));
+  }
+
   if (!canManage) return <Page title="Admin">
     {person && <PlansSection data={data} admin={false} />}
     <Card>
@@ -148,13 +163,18 @@ function AdminContent() {
       <Note>Everyone who votes or works in this library. Members appear here when they join with a club’s code.</Note>
       <Actions><Action tone="primary" title="Add member" disabled={busy} onPress={() => openUserForm()} /></Actions>
       <SearchPicker label="Person" options={personOptions} selectedId={managedId} groups={roleGroups} summary="Select someone to edit or delete" disabled={busy}
-        onSelect={(value) => { setManagedId(value); setDeleting(null); }} />
+        onSelect={(value) => { setManagedId(value); setDeleting(null); setBlocking(null); setBlockResult(null); }} />
       {managed && <Actions>
         {managed.firebaseManaged ? <Note>This person signs in with an account. Manage it under People with access.</Note> : <Action title="Edit" disabled={busy} onPress={() => openUserForm(managed)} />}
-        {!managed.firebaseManaged && <Action tone="danger" title="Delete" disabled={busy} onPress={() => setDeleting(managed)} />}
+        {!managed.firebaseManaged && <Action tone="danger" title="Delete" disabled={busy} onPress={() => { setBlocking(null); setDeleting(managed); }} />}
+        {!managed.firebaseManaged && managed.role === 'member' && <Action tone="danger" title="Remove and block" disabled={busy} onPress={() => { setDeleting(null); setBlocking(managed); }} />}
       </Actions>}
       {deleting && <><Note>Delete {deleting.name}? Existing preferences, memberships and history may restrict deletion.</Note>
         <Actions><Action tone="danger" title="Confirm delete" onPress={() => removePerson(deleting)} /><Action title="Cancel" onPress={() => setDeleting(null)} /></Actions></>}
+      {blocking && <><Note>{`Remove ${blocking.name} and block them from coming back? Their name, club memberships and votes are deleted, and they are signed out. This can’t be undone.`}</Note>
+        <Note>Their clubs get new codes, so everyone else in those clubs has to join again with the new one. Everyone else’s votes are kept.</Note>
+        <Actions><Action tone="danger" title={busy ? 'Blocking...' : 'Confirm remove and block'} disabled={busy} onPress={() => blockPerson(blocking)} /><Action title="Cancel" disabled={busy} onPress={() => setBlocking(null)} /></Actions></>}
+      {blockResult && <Message tone={blockResult.tone} accessibilityLiveRegion="polite">{blockResult.text}</Message>}
     </Card>
     {formOpen && <Modal transparent visible onRequestClose={confirmDiscard ? () => { setConfirmDiscard(false); setPendingNavigation(null); } : closeUserForm}
       accessibilityLabel={editing ? 'Edit person' : 'Add member'}>

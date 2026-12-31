@@ -133,6 +133,41 @@ test('accounts and members can delete themselves', { skip: !enabled, timeout: 60
     assert.equal((await call('/member-session', { member: tablet })).status, 401);
   });
 
+  await t.test('staff can remove and block a member who has voted', async () => {
+    const service = 'hume';
+    const people = (await inside(service, "SELECT p.id,p.revision FROM people p JOIN memberships m ON m.person_id=p.id WHERE m.club_id='c1' AND p.role='member' AND EXISTS (SELECT 1 FROM ballot_marks b WHERE b.person_id=p.id) ORDER BY p.id")).rows;
+    assert.ok(people.length >= 1);
+    const [target] = people;
+    const { code } = await ok('/clubs/c1/access-code', { as: 'staff', service, method: 'POST', body: {} });
+    const { token: member } = await ok('/member-sessions', { method: 'POST', body: { code, personId: target.id } }, 201);
+    const { token: other } = await ok('/member-sessions', { method: 'POST', body: { code, name: 'Bystander' } }, 201);
+    const kept = async () => (await inside(service, 'SELECT * FROM ballot_marks WHERE person_id<>$1 ORDER BY person_id,cycle_id,club_id,title_id', [target.id])).rows;
+    const before = await kept();
+    const block = (options, revision = target.revision) => call(`/users/${target.id}/block`, { method: 'POST', body: { revision }, ...options });
+    await create('outsider', 'Elsewhere');
+    assert.equal((await block({ member: other })).status, 403);
+    assert.equal((await block({ as: 'outsider', service })).status, 404);
+    assert.equal((await block({})).status, 401);
+    assert.equal((await block({ as: 'staff', service }, target.revision + 1)).status, 409);
+    await ok('/member-session', { member });
+
+    const { clubIds } = (await block({ as: 'staff', service })).json;
+    assert.ok(clubIds.includes('c1'));
+    for (const table of ['ballots', 'ballot_marks', 'memberships', 'member_sessions']) assert.equal((await inside(service, `SELECT 1 FROM ${table} WHERE person_id=$1`, [target.id])).rowCount, 0, table);
+    assert.equal((await inside(service, 'SELECT 1 FROM people WHERE id=$1', [target.id])).rowCount, 0);
+    assert.deepEqual(await kept(), before);
+    assert.equal((await call('/member-session', { member })).status, 401);
+    // Nobody can come in with the old code, and there is a new one to send.
+    assert.equal((await call('/member-session', { member: other })).status, 401);
+    assert.notEqual((await call('/access-codes/preview', { method: 'POST', body: { code } })).status, 200);
+    const { code: next } = await ok('/clubs/c1/access-code', { as: 'staff', service, method: 'POST', body: {} });
+    assert.notEqual(next, code);
+    await ok('/access-codes/preview', { method: 'POST', body: { code: next } });
+    // Accounts are managed under People with access instead.
+    const self = await ok('/session', { as: 'staff', service });
+    assert.equal((await call(`/users/${self.id}/block`, { as: 'staff', service, method: 'POST', body: { revision: self.revision } })).status, 409);
+  });
+
   await t.test('only accounts can use account deletion, and only members can use theirs', async () => {
     const { code } = await ok('/clubs/c1/access-code', { as: 'staff', service: 'hume', method: 'POST', body: {} });
     const { token: member } = await ok('/member-sessions', { method: 'POST', body: { code, name: 'New member' } }, 201);

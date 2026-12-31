@@ -305,8 +305,8 @@ async function main() {
   fs.mkdirSync(sourceDir, { recursive: true });
   const frameRoot = path.join(temp, 'demo-story-frames');
   const services = await startServices({ fresh: process.argv.includes('--fresh') });
-  // The printed schedules carry a real library's logo, which isn't this library's. The app prints without a logo it can't load.
-  const server = await serve(forward, /Hume Libraries Logo/);
+  // The printed schedules carry a generic library logo. The app prints without a logo it can't load, which leaves these plainer.
+  const server = await serve(forward, /library-logo/);
   try {
     for (const take of takes.filter(({ name }) => wanted.includes(name))) {
       const before = takes[takes.indexOf(take) - 1];

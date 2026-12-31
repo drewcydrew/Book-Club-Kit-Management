@@ -535,6 +535,13 @@ export async function deleteUser(id: string, revision: number): Promise<void> {
   await request(`/api/users/${encodeURIComponent(id)}`, 'DELETE', undefined, revision);
 }
 
+// Deletes a member with their votes. Returns the clubs whose codes were replaced, so they can't rejoin.
+export async function blockUser(id: string, revision: number): Promise<string[]> {
+  const value = await request(`/api/users/${encodeURIComponent(id)}/block`, 'POST', { revision });
+  if (!isObject(value) || !isStringArray(value.clubIds)) throw new Error('The member was blocked, but the server returned an invalid response; refresh to see the change.');
+  return value.clubIds;
+}
+
 export async function saveMemberships(clubId: string, members: Membership[], revision: number): Promise<number> {
   return requireRevision(await request(`/api/clubs/${encodeURIComponent(clubId)}/memberships`, 'PUT', {
     revision, members: members.map(({ personId, leader }) => ({ personId, leader })),

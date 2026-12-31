@@ -1,4 +1,4 @@
-"""Arranges the song's stems (125 BPM, 188 bars) to the film: 54 bars, 103.68 seconds.
+"""Arranges the song's stems (125 BPM, 188 bars) to the film: 45 bars, 86.4 seconds.
 
     python scripts/music.py [--song promo|dub] [--stems DIR] [--out PATH] [--table]
 
@@ -9,15 +9,15 @@ Both sets of stems are only read.
 The music is built from the separate stems, so its energy follows the film (see ARRANGEMENT below):
   Spreadsheet bars 1-4    two bars of chords, pad and break beat, muffled and quiet; then the filter opens,
                           riff, clap and hats arrive and a swell leads into the cut
-  Define      bars 5-12   kick, bass, chords, without the tune. Hats join half way
-  Gather      bars 13-20  the tune (riff) comes in; clap from the third bar
-  Generate    bars 21-42  compare (21-25): held back, no riff or clap. The Generate panel (26-29): everything, then
-                          the kick and bass stop for two bars and a swell rises. The drop (30-34): everything, with
-                          the break beat, and a crash on Confirm as the year fills; it carries on as a meeting is changed. The warning (35-37): the kick, clap
-                          and bass drop out while the warning is read; a swell brings everything back as the free
-                          copy is saved and the kit is collected (38-42)
-  Publish     bars 43-50  the peak: everything, with the break beat and the pad lifted. A crash on Publish
-  Close       bars 51-54  drums stop; chords, riff and pad ring out
+  Define      bars 5-8    kick, bass, chords, without the tune. Hats join half way
+  Gather      bars 9-14   the tune (riff) comes in; clap from the third bar
+  Generate    bars 15-33  compare (15-19): held back, no riff or clap. The Generate panel (20-21): everything, then
+                          the kick and bass stop for two bars and a swell rises. The drop (24-28): everything, with
+                          the break beat, and a crash on Confirm as the year fills; it carries on as a meeting is
+                          changed. The warning (29-31): the kick, clap and bass drop out while the warning is read;
+                          a swell brings everything back as the free copy is saved (32-33)
+  Publish     bars 34-41  the peak: everything, with the break beat and the pad lifted. A crash on Publish
+  Close       bars 42-45  drums stop; chords, riff and pad ring out
 The bass and riff repeat every 8 bars of the song, so every section starts at the start of that phrase.
 Joins sit 15 ms before the bar line so each downbeat keeps its attack. No sound is added that is not in the
 stems: the swell and the crash are both from the cymbal stem.
@@ -31,7 +31,7 @@ BAR = SR * 240 // 125               # 92160 samples: one bar at 125 BPM
 BEAT = BAR // 4
 START = int(0.050 * SR)             # the files start 50 ms before bar 1: measured at the first kick of bar 65
 PRE, FADE = int(0.015 * SR), int(0.010 * SR)
-BARS = 54
+BARS = 45
 TARGET, PEAK = -14.0, 0.89          # loudness in LUFS, and the highest sample allowed
 
 # The stems, by the number in their file name (measured: where each one's sound sits).
@@ -50,29 +50,29 @@ ARRANGEMENT = [
     (range(1, 3), 61, [CHORDS, BREAK], 0.8), (range(1, 3), 109, [PAD], 0.8),                          # Spreadsheet: the pile-up
     (range(3, 5), 63, [CHORDS, BREAK, RIFF], 1), (range(3, 5), 111, [PAD], 0.8),                      #   the fold: the build
     (range(3, 4), 63, [CLAP, HATS], 0.6), (range(4, 5), 64, [CLAP, HATS], 1),
-    (range(5, 13), 65, [KICK, BASS, CHORDS, PERC], 1), (range(9, 13), 69, [HATS], 0.8),               # Define: the groove, without the tune
-    (range(13, 21), 65, [KICK, BASS, RIFF, CHORDS, PERC, HATS], 1), (range(15, 21), 67, [CLAP], 1),   # Gather: the tune comes in
-    (range(21, 26), 73, [KICK, BASS, CHORDS, PERC, HATS, PAD], 1),                                    # Generate, part 1 (compare): held back
-    (range(26, 28), 77, [*DRUMS, *MUSIC, PAD], 1),                                                    #   the Generate panel
-    (range(28, 30), 79, [CLAP, HATS, PERC, RIFF, CHORDS, PAD], 1),                                    #   two bars without kick or bass: the build
-    (range(30, 35), 97, [*DRUMS, *MUSIC, BREAK, PAD], 1),                                             #   part 2: the drop, as the year fills
-    (range(35, 38), 81, [CHORDS, HATS, PERC, PAD], 1), (range(35, 38), 100, [BREAK], 1),              #   part 3 (a change, and the warning): the dip
-    (range(38, 43), 86, [*DRUMS, *MUSIC, PAD], 1),                                                    #   the free copy, and the counter
-    (range(43, 51), 97, [*DRUMS, *MUSIC, BREAK], 1), (range(43, 51), 91, [PAD], 1.3),                 # Publish: the peak
-    (range(51, 55), 113, [CHORDS, RIFF, PAD], 1),                                                     # Close
+    (range(5, 9), 65, [KICK, BASS, CHORDS, PERC], 1), (range(7, 9), 67, [HATS], 0.8),                 # Define: the groove, without the tune
+    (range(9, 15), 65, [KICK, BASS, RIFF, CHORDS, PERC, HATS], 1), (range(11, 15), 67, [CLAP], 1),    # Gather: the tune comes in
+    (range(15, 20), 73, [KICK, BASS, CHORDS, PERC, HATS, PAD], 1),                                    # Generate, part 1 (compare): held back
+    (range(20, 22), 77, [*DRUMS, *MUSIC, PAD], 1),                                                    #   the Generate panel
+    (range(22, 24), 79, [CLAP, HATS, PERC, RIFF, CHORDS, PAD], 1),                                    #   two bars without kick or bass: the build
+    (range(24, 29), 97, [*DRUMS, *MUSIC, BREAK, PAD], 1),                                             #   part 2: the drop, as the year fills
+    (range(29, 32), 81, [CHORDS, HATS, PERC, PAD], 1), (range(29, 32), 100, [BREAK], 1),              #   part 3 (a change, and the warning): the dip
+    (range(32, 34), 86, [*DRUMS, *MUSIC, PAD], 1),                                                    #   the free copy is saved
+    (range(34, 42), 97, [*DRUMS, *MUSIC, BREAK], 1), (range(34, 42), 91, [PAD], 1.3),                 # Publish: the peak
+    (range(42, 46), 113, [CHORDS, RIFF, PAD], 1),                                                     # Close
 ]
 # Short gaps: [stems, from beat, to beat], counted in beats from the start of the film (bar n starts at 4(n-1)).
 GAPS = [
     ([BREAK, CLAP, HATS, RIFF], 15, 16),        # the last beat before Define
-    ([KICK, BASS, HATS], 47, 48),               # before Gather
-    ([CLAP, HATS, RIFF], 115, 116),             # before the drop
-    ([BREAK, HATS], 147, 148),                  # before the free copy is saved
-    ([KICK, BASS, RIFF, CLAP], 167, 168),       # before Publish
-    ([KICK, BASS, RIFF, CLAP], 187, 188),       # before the pages come out
+    ([KICK, BASS, HATS], 31, 32),               # before Gather
+    ([CLAP, HATS, RIFF], 91, 92),               # before the drop
+    ([BREAK, HATS], 123, 124),                  # before the free copy is saved
+    ([KICK, BASS, RIFF, CLAP], 131, 132),       # before Publish
+    ([KICK, BASS, RIFF, CLAP], 151, 152),       # before the pages come out
 ]
 # The cymbal stem's swell (song bars 62-64, ending on the downbeat of 65) and crash (song bar 157).
-SWELLS = [(16, 1.3), (116, 1.6), (148, 1.5), (188, 1.3)]         # [the beat it ends on, gain]: Define, the drop, the fix, the pages
-CRASHES = [(16, 1.2), (48, 1.0), (116, 1.5), (132, 1.3), (148, 1.5), (168, 1.5), (172, 1.2), (188, 1.3), (200, 1.3)]
+SWELLS = [(16, 1.3), (92, 1.6), (124, 1.5), (152, 1.3)]          # [the beat it ends on, gain]: Define, the drop, the fix, the pages
+CRASHES = [(16, 1.2), (32, 1.0), (92, 1.5), (108, 1.3), (124, 1.5), (132, 1.5), (136, 1.2), (152, 1.3), (164, 1.3)]
 # The opening is muffled: a low-pass filter whose cutoff (Hz) moves between these [beat, cutoff] points.
 FILTER = [(0, 650), (8, 1000), (16, 19000)]
 
