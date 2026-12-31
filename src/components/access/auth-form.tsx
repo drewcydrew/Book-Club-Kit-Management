@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useAuth } from '../../state/auth';
 import { Message } from '../message';
 import { Segmented } from '../toolbar';
-import { Action, Actions, Input, Label, Note } from '../ui';
+import { Action, Actions, Input, Label } from '../ui';
 
 type Mode = 'signIn' | 'signUp';
 const modes = [{ value: 'signIn', title: 'Sign in' }, { value: 'signUp', title: 'Create an account' }] as const;
@@ -54,7 +54,6 @@ export function AuthForm({ initialMode = 'signIn', disabled = false, run = (acti
     <Input accessibilityLabel="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" editable={!busy} />
     <Label>Password</Label>
     <Input accessibilityLabel="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={creating ? 'new-password' : 'current-password'} editable={!busy} onSubmitEditing={submit} />
-    {creating && <Note>We’ll email you a link to confirm your address. You can start straight away.</Note>}
     <Actions>
       <Action title={busy ? 'Please wait...' : creating ? 'Create account' : 'Sign in'} tone="primary" disabled={off || !ready} onPress={submit} />
       {!creating && <Action title="Forgot password?" tone="quiet" disabled={off} onPress={reset} />}

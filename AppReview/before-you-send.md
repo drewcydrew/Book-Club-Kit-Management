@@ -35,7 +35,4 @@
 
 ## Also worth fixing
 
-- **Hume Libraries logo in videos:** the app and its PDFs no longer use it, but these files in `public/media` still show it on the sample PDFs:
-  - `promo-hero.mp4` and `promo-hero.webm`, about 1:08 to 1:12. This one plays at the top of the About page.
-  - `Book Club Paradise promo.mp4`, at the same point. Not used by a page, but it is published with the site.
-  - `promo.mp4` and `promo.webm`, around 1:52. Also published but not used by a page.
+- **Hume Libraries logo in videos:** done. No video in `public/media` shows it any more. Deploy the website so the old copies stop being served.

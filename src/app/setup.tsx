@@ -15,7 +15,7 @@ export default function Setup() {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // A long step leaves the page scrolled down, so each one starts from the top.
   const toTop = useCallback(() => scroll.current?.scrollTo({ y: 0, animated: false }), []);
-  return <ScrollView ref={scroll} keyboardShouldPersistTaps="handled">
+  return <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
     <View style={[styles.page, { maxWidth: 820 }]}>
       <Text accessibilityRole="header" style={styles.heading}>{created ? `${created.name} is ready` : 'Create a library'}</Text>
       {created ? <ShareStep library={created} /> : user ? <SetupWizard key={user.uid} uid={user.uid} onStep={toTop} /> : <Card>

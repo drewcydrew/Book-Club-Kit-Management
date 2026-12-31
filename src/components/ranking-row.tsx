@@ -6,7 +6,7 @@ import { makeStyles } from '../theme/make-styles';
 import { Text } from './text';
 
 // One line of the compact ranking used on narrow screens: place, cover, title, and buttons to move or remove it.
-// `handle` is the web's drag handle; the native app moves rows with the buttons only.
+// `handle` is what the row is dragged by, which the web and the native app each make their own way.
 export function RankingRow({ item, index, count, disabled, active, target, handle, onMove, onRemove, onShowDetails }: {
   item: RankedItem; index: number; count: number; disabled: boolean; active?: boolean; target?: boolean; handle?: ReactNode;
   onMove: (to: number) => void; onRemove: () => void; onShowDetails: () => void;

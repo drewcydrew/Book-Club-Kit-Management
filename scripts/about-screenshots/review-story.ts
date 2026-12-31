@@ -172,7 +172,11 @@ async function record({ client, useView, go, start, stop, moveTo, scrollBy, mark
   await sleep(1800);
   await reach('Join Harbour Readers', { as: 'join', wait: 0 });
 
-  // 5. Member: rank books, then the schedule.
+  // 5. Member: Home, rank books, then the schedule.
+  await shows(says(`Welcome, ${joiner}`), 'the member home page');
+  await mark('memberHome');
+  await sleep(1800);
+  await page('Preferences');
   await shows(control(/^Add /), 'the books to rank');
   await mark('memberVoting');
   await sleep(1300);

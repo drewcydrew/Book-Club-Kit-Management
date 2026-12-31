@@ -247,7 +247,7 @@ export async function findCreatedLibrary(requestId: string): Promise<CreatedLibr
 
 export type CodePreview = { kind: 'staff'; library: string } |
   { kind: 'club'; library: string; serviceId: string; club: string; members: { id: string; name: string }[] };
-export type JoinedMember = { token: string; service: LibraryService; person: Person; votingOpen: boolean };
+export type JoinedMember = { token: string; service: LibraryService; person: Person };
 
 export async function previewCode(code: string): Promise<CodePreview> {
   const value = await request('/api/access-codes/preview', 'POST', { code });
@@ -261,10 +261,10 @@ export async function previewCode(code: string): Promise<CodePreview> {
 // Joins a club as someone already in it, or as a new member.
 export async function joinClub(code: string, who: { personId: string } | { name: string }): Promise<JoinedMember> {
   const value = await request('/api/member-sessions', 'POST', { code, ...who });
-  if (!isObject(value) || !isString(value.token) || !isLibraryService(value.service) || !isPerson(value.person) || typeof value.votingOpen !== 'boolean') {
+  if (!isObject(value) || !isString(value.token) || !isLibraryService(value.service) || !isPerson(value.person)) {
     throw new Error('Server returned an invalid membership. Try again.');
   }
-  return { token: value.token, service: value.service, person: value.person, votingOpen: value.votingOpen };
+  return { token: value.token, service: value.service, person: value.person };
 }
 export async function joinAnotherClub(code: string): Promise<{ id: string; name: string }> {
   const value = await request('/api/member-session/clubs', 'POST', { code });

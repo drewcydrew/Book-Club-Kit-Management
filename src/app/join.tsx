@@ -19,7 +19,7 @@ export default function Join() {
   const styles = useUiStyles();
   const params = useGlobalSearchParams<{ code?: string | string[] }>();
   const code = readCode(params.code);
-  return <ScrollView keyboardShouldPersistTaps="handled">
+  return <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
     <View style={[styles.page, { maxWidth: 620 }]}>
       <Text accessibilityRole="header" style={styles.heading}>Join with a code</Text>
       {code ? <CodeDetails key={code} code={code} /> : <Card>
@@ -79,8 +79,8 @@ function ClubCode({ code, preview }: { code: string; preview: Extract<CodePrevie
     void action().catch((reason: unknown) => setError(reasonText(reason))).finally(() => setBusy(false));
   };
   const enter = (who: { personId: string } | { name: string }) => run(async () => {
-    const votingOpen = await join(code, who);
-    router.replace(votingOpen ? '/preferences' : '/schedule');
+    await join(code, who);
+    router.replace('/');
   });
   const problem = error ? <Message accessibilityRole="alert">{error}</Message> : null;
   const title = <><Label>{preview.club}</Label><Note>{preview.library}</Note></>;

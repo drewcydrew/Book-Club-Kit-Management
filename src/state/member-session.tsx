@@ -15,8 +15,7 @@ type MemberSessionState = {
   notice: string | null;
   showNotice: (notice: string) => void;
   dismissNotice: () => void;
-  // Returns whether there is voting to go to.
-  join: (code: string, who: { personId: string } | { name: string }) => Promise<boolean>;
+  join: (code: string, who: { personId: string } | { name: string }) => Promise<void>;
   signOut: () => Promise<void>;
   // Deletes the member and their votes from the library, and signs them out.
   deleteDetails: () => Promise<void>;
@@ -88,11 +87,10 @@ export function MemberSessionProvider({ children }: { children: React.ReactNode 
   }, [apply]);
 
   const join = useCallback(async (code: string, who: { personId: string } | { name: string }) => {
-    const { votingOpen, ...session } = await joinClub(code, who);
+    const session = await joinClub(code, who);
     await remember({ session });
     apply({ session });
     setNotice(keepNotice(null));
-    return votingOpen;
   }, [apply]);
   const leave = useCallback(async () => {
     if (!current.current) return;

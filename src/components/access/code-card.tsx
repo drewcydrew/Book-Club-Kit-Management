@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import React, { useState } from 'react';
 import { Platform, Share, View, type TextStyle } from 'react-native';
 import { joinUrl } from '../../state/member-link';
@@ -12,18 +13,16 @@ export function CodeCard({ code, label, message, disabled = false, children }: {
   const [copied, setCopied] = useState<'link' | 'code' | 'failed' | null>(null);
   const url = Platform.OS === 'web' ? joinUrl(window.location.origin, code) : null;
   function copy(kind: 'link' | 'code', text: string) {
-    if (!navigator.clipboard) { setCopied('failed'); return; }
-    void navigator.clipboard.writeText(text).then(() => setCopied(kind), () => setCopied('failed'));
+    void Clipboard.setStringAsync(text).then((saved) => setCopied(saved ? kind : 'failed'), () => setCopied('failed'));
   }
   return <View style={styles.card}>
     <Text style={styles.label}>{label}</Text>
     <Text selectable accessibilityLabel={`${label}: ${[...code].join(' ')}`} style={styles.code}>{code}</Text>
     {url && <Text selectable style={styles.link as TextStyle}>{url}</Text>}
     <Actions>
-      {url ? <>
-        <Action tone="primary" title={copied === 'link' ? 'Link copied' : 'Copy link'} accessibilityLabel={`Copy link for ${label}`} disabled={disabled} onPress={() => copy('link', url)} />
-        <Action title={copied === 'code' ? 'Code copied' : 'Copy code'} accessibilityLabel={`Copy code for ${label}`} disabled={disabled} onPress={() => copy('code', code)} />
-      </> : <Action tone="primary" title="Share code" accessibilityLabel={`Share code for ${label}`} disabled={disabled} onPress={() => { void Share.share({ message: `${message} Code: ${code}` }).catch(() => undefined); }} />}
+      {url ? <Action tone="primary" title={copied === 'link' ? 'Link copied' : 'Copy link'} accessibilityLabel={`Copy link for ${label}`} disabled={disabled} onPress={() => copy('link', url)} />
+        : <Action tone="primary" title="Share code" accessibilityLabel={`Share code for ${label}`} disabled={disabled} onPress={() => { void Share.share({ message: `${message} Code: ${code}` }).catch(() => undefined); }} />}
+      <Action title={copied === 'code' ? 'Code copied' : 'Copy code'} accessibilityLabel={`Copy code for ${label}`} disabled={disabled} onPress={() => copy('code', code)} />
       {children}
     </Actions>
     {copied === 'failed' && <Note>It could not be copied. Select it above and copy it.</Note>}

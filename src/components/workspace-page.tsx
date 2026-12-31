@@ -125,7 +125,8 @@ export function PanelFrame({ panel, sheet, role = 'region', style }: { panel: Pa
       <Text accessibilityRole="header" numberOfLines={2} style={styles.panelTitle}>{panel.title}</Text>
       <IconButton icon="close" label={`Close ${panel.title}`} onPress={panel.onClose} />
     </View>
-    <ScrollView key={panel.key} style={styles.panelScroll} contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">{panel.content}</ScrollView>
+    {/* A sheet already moves above the iOS keyboard; a side panel stays put, so its content scrolls clear instead. */}
+    <ScrollView key={panel.key} automaticallyAdjustKeyboardInsets={!sheet} style={styles.panelScroll} contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">{panel.content}</ScrollView>
     {panel.footer && <View style={styles.panelFooter}>{panel.footer}</View>}
   </View>;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePreventRemove } from "expo-router";
-import { Modal, Platform, ScrollView, View } from "react-native";
+import { Modal, Platform, View } from "react-native";
 import { Banner, Notice, Toast } from "./banner";
 import { LabelFilter } from "./catalog/label-filter";
 import { MenuButton, OverflowMenu } from "./menu";
@@ -10,6 +10,7 @@ import { Action, Actions, Label, Note } from "./ui";
 import { PanelSection, WorkspacePage, type PagePanel } from "./workspace-page";
 import { RankingList } from "./ranking-list";
 import { RankingRows } from "./ranking-rows";
+import { RankingScroll } from "./ranking-scroll";
 import { RankingTray } from "./ranking-tray";
 import type { RankedItem } from "./ranking-types";
 import { TitleDetails } from "./title-details";
@@ -421,8 +422,7 @@ export function MemberPreferences({ controller, wide, clubs, status, onClub }: {
           <Note>{Platform.OS === "web" ? "Hover a cover, or use the buttons with it, to add a title or set it aside." : "Tap + to add a title, or tap a cover for more actions."}</Note>
           {!wide && <Note>Each title you add joins Your ranking at the bottom of the screen. Open it to put them in order.</Note>}
           <Note>{wide ? "Drag a cover, or use its ← → buttons, to change your order. Your first choice is top left."
-            : Platform.OS === "web" ? "In your ranking, use Top, ↑ and ↓ to change your order, or drag a row by its handle. Your first choice is at the top."
-              : "In your ranking, use Top, ↑ and ↓ to change your order. Your first choice is at the top."}</Note>
+            : "In your ranking, use Top, ↑ and ↓ to change your order, or drag a row by its handle. Your first choice is at the top."}</Note>
           <Note>Titles you won&apos;t read or have already read move to their own tabs, where you can restore them.</Note>
         </PanelSection>
         <PanelSection title="Saving">
@@ -475,7 +475,7 @@ export function MemberPreferences({ controller, wide, clubs, status, onClub }: {
   };
   const ranking = <View key="ranking" style={[styles.column, wide ? styles.ranking : tab !== "ranking" && styles.hidden]}>
     {wide && <Text accessibilityRole="header" style={styles.heading}>{`Your ranking (${selectedCount})`}</Text>}
-    <ScrollView style={styles.column} contentContainerStyle={styles.rankingContent} keyboardShouldPersistTaps="handled">
+    <RankingScroll style={styles.column} contentContainerStyle={styles.rankingContent} keyboardShouldPersistTaps="handled">
       <View onLayout={(event) => setRankingWidth(event.nativeEvent.layout.width)}>
         {(ballot?.ranking.length ?? 0) === 0 ? <View style={styles.empty}>
           <Text style={styles.emptyTitle}>No choices yet</Text>
@@ -483,7 +483,7 @@ export function MemberPreferences({ controller, wide, clubs, status, onClub }: {
         </View> : wide ? <RankingList key={currentKey} columns={rankingWidth ? galleryColumns(rankingWidth) : undefined} {...rankingProps} />
           : <RankingRows key={currentKey} {...rankingProps} />}
       </View>
-    </ScrollView>
+    </RankingScroll>
   </View>;
   const markedRead = clubRead.filter((title) => ballot?.marks[title.id]);
   const palette = <View key="palette" style={[styles.column, !wide && tab === "ranking" && styles.hidden]} onLayout={(event) => setPaletteWidth(event.nativeEvent.layout.width)}>

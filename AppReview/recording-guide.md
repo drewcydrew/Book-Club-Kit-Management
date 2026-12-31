@@ -27,7 +27,7 @@ Start the screen recording from the Home Screen, **then** open the app. Apple as
 | 4. Join as a member | 1:10 | **Clubs > Harbour Readers:** write down the code. Close the panel. |
 | | 1:15 | Person icon (top right) > **Sign out**. Under **I have a code**, enter the code and tap **Continue**. |
 | | 1:23 | Pause here, so the names and **Report a concern** can be seen. Type *Test Member* and tap **Join Harbour Readers**. |
-| 5. Member features | 1:30 | Add three books. Open **Schedule** and scroll. |
+| 5. Member features | 1:30 | You arrive on **Home** (the draft goes straight to the next page). Open **Preferences** and add three books. Open **Schedule** and scroll. |
 | 6. Report | 1:46 | Person icon > **Report a concern**. Tap it so the email opens, then cancel the email and return to the app. |
 | 7. Block | 1:55 | Sign out, and sign in again with the account from step 1. |
 | | 2:04 | **Admin > Members and staff:** choose *Test Member*, tap **Remove and block**, then **Confirm remove and block**. Wait for the green message. |

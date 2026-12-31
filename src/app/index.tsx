@@ -28,7 +28,7 @@ export default function Home() {
   const { notice, dismissNotice } = useMemberSession();
   const { link } = useLocalSearchParams<{ link?: string }>();
   const oldLink = link === 'old' && !person;
-  return <ScrollView keyboardShouldPersistTaps="handled">
+  return <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
     <View style={styles.page}>
       <Text accessibilityRole="header" style={styles.heading}>{person ? `Welcome, ${person.name}` : 'Welcome'}</Text>
       {notice ? <Notice onDismiss={dismissNotice}>{notice}</Notice>

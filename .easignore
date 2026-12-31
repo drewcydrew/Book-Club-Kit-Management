@@ -1,0 +1,30 @@
+# What EAS uploads to build the app: everything is left out except the files listed below.
+# EAS uses this file INSTEAD of .gitignore, so never list .env or keys here.
+# Leaving out .git matters too: it holds every video ever committed, which alone can pass the 2 GB limit.
+# If a build can't find a file from a new top-level folder, add that folder here, without a slash at the end.
+/*
+
+!/app.json
+!/eas.json
+!/package.json
+!/package-lock.json
+!/metro.config.js
+!/tsconfig.json
+!/src
+!/assets
+
+# The website's files aren't in the app, except this PDF, which the app opens.
+!/public
+/public/*
+!/public/schedule-instructions.pdf
+
+# In case any of these end up inside a folder above.
+.env*
+.DS_Store
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision

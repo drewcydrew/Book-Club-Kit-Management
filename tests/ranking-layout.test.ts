@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { rankingGridTarget } from '../src/components/ranking-layout';
+import { edgeScrollStep, rankingGridTarget } from '../src/components/ranking-layout';
 
 test('grid targets prefer the slot under the pointer and fall back to the nearest slot', () => {
   const rects = [
@@ -23,4 +23,14 @@ test('in a single-column list, a drop above, between or below rows picks the nea
   assert.equal(rankingGridTarget(rows, 3, x, 230), 0);
   assert.equal(rankingGridTarget(rows, 0, x, 290), 1);
   assert.equal(rankingGridTarget(rows, 0, x, 382), 2);
+});
+
+test('dragging near the edge of a list scrolls it, faster closer to the edge', () => {
+  assert.equal(edgeScrollStep(400, 100, 700), 0);
+  assert.equal(edgeScrollStep(180, 100, 700), 0);
+  assert.equal(edgeScrollStep(140, 100, 700), -6);
+  assert.equal(edgeScrollStep(660, 100, 700), 6);
+  assert.equal(edgeScrollStep(20, 100, 700), -12);
+  assert.equal(edgeScrollStep(900, 100, 700), 12);
+  assert.equal(edgeScrollStep(100, 100, 100), 0);
 });
